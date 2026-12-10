@@ -224,3 +224,20 @@ export function AppIntro({ app }: { app: string }) {
   if (hide) return null;
   return <div className="intro" role="note"><span>{INTROS[app]}</span><button className="link" onClick={() => { try { localStorage.setItem(key, '1'); } catch {} setHide(true); }}>Got it</button></div>;
 }
+
+export function LockScreen() {
+  const { cloud, unlock, signOut } = useStore();
+  const [pw, setPw] = useState(''); const [err, setErr] = useState('');
+  return (
+    <div className="signin" style={{ placeItems: 'center' }}>
+      <form className="si-card" style={{ maxWidth: 380 }} onSubmit={async (e) => { e.preventDefault(); setErr(await unlock(pw)); setPw(''); }}>
+        <img src="logo.png" alt="Nivas" style={{ height: 34 }} />
+        <h2 style={{ marginTop: 10 }}>Locked</h2>
+        <p className="muted" style={{ margin: '6px 0 12px' }}>Locked after 10 minutes without use. Enter the password for {cloud.profile?.login} to continue.</p>
+        <input id="lock-pw" className="input" type="password" value={pw} onChange={(e) => setPw(e.target.value)} autoFocus autoComplete="current-password" aria-label="Password" />
+        {err && <p style={{ color: 'var(--bad)', fontSize: 14, marginTop: 8 }}>{err}</p>}
+        <div style={{ display: 'flex', gap: 8, marginTop: 14 }}><button className="btn btn-pri">Unlock</button><button type="button" className="btn" onClick={signOut}>Sign out</button></div>
+      </form>
+    </div>
+  );
+}

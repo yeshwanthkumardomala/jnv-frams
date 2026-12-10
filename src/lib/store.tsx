@@ -25,6 +25,8 @@ type Ctx = {
   cloudSignIn: (login: string, password: string) => Promise<string>;
   cloudSync: () => Promise<void>;
   cloudMfa: (code: string) => Promise<string>;
+  locked: boolean;
+  unlock: (pw: string) => Promise<string>;
   signIn: (login: string, password: string, remember?: boolean) => string;
   prefs: Prefs;
   attest: (pw: string) => boolean;
@@ -153,6 +155,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     try { await attach(data.user.id); } catch (e: any) { return e.message; }
     return '';
   };
+  const [locked, setLocked] = useState(false);
+  useEffect(() => {
+    if (!cloud.on || demo || !signedIn) { setLocked(false); return; }
+    let t: any; const arm = () => { clearTimeout(t); t = setTimeout(() => setLocked(true), 10 * 60 * 1000); };
+    const ev = ['pointerdown', 'keydown', 'touchstart']; ev.forEach((e) => window.addEventListener(e, arm, { passive: true })); arm();
+    return () => { clearTimeout(t); ev.forEach((e) => window.removeEventListener(e, arm)); };
+  }, [cloud.on, demo, signedIn]);
+  const unlock = async (pw: string) => {
+    if (!navigator.onLine) return 'Connect to the internet to unlock.';
+    const { error } = await cl.client().auth.signInWithPassword({ email: cl.emailOf(cloud.profile?.login || ''), password: pw });
+    if (error) return 'Wrong password.';
+    setLocked(false); return '';
+  };
   const cloudMfa = async (code: string) => {
     const c = cl.client(); const f = await c.auth.mfa.listFactors(); const fac = f.data?.totp?.[0];
     if (!fac) return 'No 2-step factor found.';
@@ -239,7 +254,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return '';
   };
   const demoSignIn = (r: string) => { demoRef.on = true; demoRef.apps = DEMO_APPS[r] || ['home', 'profile']; const t = trimForDemo(d, r); setD(t); dRef.current = t; setDemo(true); setUserId(d.roleUser[r as Role] || 'EM001'); setViewId(null); setSignedIn(true); };
-  const signOut = () => { if (cloud.on) { const snap = dRef.current; const fin = () => { cl.client().auth.signOut(); cl.clearSyncState(); const fresh = makeSeed(); setD(fresh); idbSet(KEY, JSON.stringify(fresh)); }; (cloud.guest ? Promise.resolve() : cl.push(snap)).catch(() => {}).finally(fin); setCloud((c) => ({ ...c, on: false, guest: false, profile: null, status: 'off' })); } if (demo) { location.reload(); return; } setViewId(null); setSignedIn(false); try { localStorage.removeItem(KEY + ':user'); sessionStorage.removeItem(KEY + ':user'); } catch {} };
+  const signOut = () => { if (cloud.on) { const snap = dRef.current; const out = () => cl.client().auth.signOut(); const wipe = () => { out(); cl.clearSyncState(); const fresh = makeSeed(); setD(fresh); idbSet(KEY, JSON.stringify(fresh)); }; if (cloud.guest) wipe(); else cl.push(snap).then((r) => { if (!r.error && r.pending === 0) wipe(); else { out(); showToastRef.fn?.('Some changes could not be sent yet. They stay safe on this phone and send when you sign in again online.'); } }).catch(() => { out(); }); setCloud((c) => ({ ...c, on: false, guest: false, profile: null, status: 'off' })); } if (demo) { location.reload(); return; } setViewId(null); setSignedIn(false); try { localStorage.removeItem(KEY + ':user'); sessionStorage.removeItem(KEY + ':user'); } catch {} };
 
   const notify = (text: string) =>
     update((x) => {
@@ -300,7 +315,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return roles.includes(role) || (role === 'vp' && p !== 'settings' && !(d as any).permOverrides?.[p] && roles.includes('principal'));
     },
     update, notify, reset, toast, showToast,
-    cloud, cloudSignIn, cloudMfa, cloudSync: syncAll, demo, demoSignIn, signedIn, signIn, signOut, online, setOnline, queue, syncNow, retryQueued, dropQueued, prefs, setPref,
+    cloud, cloudSignIn, cloudMfa, locked, unlock, cloudSync: syncAll, demo, demoSignIn, signedIn, signIn, signOut, online, setOnline, queue, syncNow, retryQueued, dropQueued, prefs, setPref,
     attest: (pw) => pwOk(d, realMe.id, pw),
     realMe,
     viewing: !!viewId,

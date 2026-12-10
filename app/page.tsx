@@ -7,9 +7,10 @@ import Home from '@/apps/Home';
 import Desk from '@/apps/Desk';
 import CalendarApp from '@/apps/Calendar';
 import People from '@/apps/People';
-import { GuestHome } from '@/components/Extras';
+import { GuestHome, LockScreen } from '@/components/Extras';
 import Translator from '@/components/Translator';
 import Achievements from '@/apps/Achievements';
+import Requests from '@/apps/Requests';
 import Board from '@/apps/Board';
 import Attendance from '@/apps/Attendance';
 import Hostel from '@/apps/Hostel';
@@ -57,6 +58,7 @@ const VIEWS: Record<string, React.ComponentType> = {
   people: People,
   attendance: Attendance,
   board: Board,
+  requests: Requests,
   achievements: Achievements,
   hostel: Hostel,
   passes: Passes,
@@ -106,8 +108,9 @@ function Router() {
 }
 
 function Gate() {
-  const { cloud, signedIn } = useStore();
+  const { cloud, signedIn, locked } = useStore();
   if (signedIn && cloud.guest) return <GuestHome />;
+  if (signedIn && locked) return <LockScreen />;
   return (
     <NavProvider>
       <Shell>

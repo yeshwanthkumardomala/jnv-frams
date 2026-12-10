@@ -9,7 +9,7 @@ import { HOUSE_COLOR, PASS_REASONS, addDays, fmtDay, fmtStamp, nowStamp, today }
 
 // Parent portal: a parent signs in with their own ID (RR-P + the student number) and sees only their own child.
 export default function Parent() {
-  const { d, me, stu, emp, status, update, showToast } = useStore();
+  const { d, me, stu, emp, status, update, showToast, cloud } = useStore();
   const [tab, setTab] = useState('today');
   const s = stu(me?.sid);
   const T = today();
@@ -63,7 +63,8 @@ export default function Parent() {
   const send = (e: any) => {
     e.preventDefault();
     if (!msg.text.trim()) return;
-    update((x: any) => { const rule = ((x.routing ||= DEFAULT_ROUTES)[msg.cat]) || { to: 'principal', hours: 24 }; x.complaints.unshift({ route: rule.to, escalateH: rule.hours, id: `CB-${x.complaints.length + 1}`, at: nowStamp(), cat: msg.cat, house: s.house, text: msg.text.trim(), status: 'New', note: '', fromParent: true }); }, { area: 'Complaints', what: 'Message from a parent' });
+    if (!cloud.on) update((x: any) => { const rule = ((x.routing ||= DEFAULT_ROUTES)[msg.cat]) || { to: 'principal', hours: 24 }; x.complaints.unshift({ route: rule.to, escalateH: rule.hours, id: `CB-${x.complaints.length + 1}`, at: nowStamp(), cat: msg.cat, house: s.house, text: msg.text.trim(), status: 'New', note: '', fromParent: true }); }, { area: 'Complaints', what: 'Message from a parent' });
+    if (cloud.on) import('@/lib/cloud').then((m) => m.sendRequest('parent-message', s.id, { cat: msg.cat, text: msg.text.trim(), route: ((d as any).routing || DEFAULT_ROUTES)[msg.cat]?.to || 'principal', hours: ((d as any).routing || DEFAULT_ROUTES)[msg.cat]?.hours || 24 }));
     setMsg({ ...msg, text: '' });
     showToast('Sent to the school. Your name is not shown to the house staff.');
   };

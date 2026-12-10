@@ -91,3 +91,13 @@ export async function adminCall(body: any): Promise<any> {
   if (error) { let m = error.message; try { m = (await (error as any).context?.json?.())?.error || m; } catch {} return { error: m }; }
   return data;
 }
+
+// Parent and staff requests live in a private table: only the sender, the assigned staff, the principal and the Super admin can read them.
+export async function sendRequest(kind: string, sid: string | null, payload: any) {
+  const { data: u } = await client().auth.getUser();
+  if (!u.user) return { error: 'Not signed in to the cloud' };
+  const { error } = await client().from('requests').insert({ kind, sid, from_id: u.user.id, payload, thread: [] });
+  return { error: error?.message };
+}
+export const listRequests = async () => (await client().from('requests').select('*').order('created_at', { ascending: false }).limit(200)).data || [];
+export async function updateRequest(id: string, patch: any) { return client().from('requests').update({ ...patch, updated_at: new Date().toISOString() }).eq('id', id); }
