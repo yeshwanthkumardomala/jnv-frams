@@ -7,6 +7,8 @@ import Icon from '@/components/Icon';
 import { Avatar, Chip, Empty, Field, House, Ribbon, Workspace } from '@/components/ui';
 import { CLASSES, HOUSES, HOUSE_COLOR, STUDENT_STATUSES, cardToken, fmtDate, fmtStamp, pad, today } from '@/lib/data';
 import IdCard from '@/components/IdCard';
+import ImportDialog from '@/components/ImportDialog';
+import { downloadXlsx } from '@/lib/io';
 import { readPhoto } from '@/components/ui';
 
 export default function People() {
@@ -18,6 +20,7 @@ export default function People() {
   const [house, setHouse] = useState('');
   const [adding, setAdding] = useState(false);
   const [stStatus, setStStatus] = useState('Active');
+  const [importing, setImporting] = useState<null | 'students' | 'staff'>(null);
 
   useEffect(() => {
     if (intent) {
@@ -51,10 +54,15 @@ export default function People() {
       <Ribbon
         actions={[
           { label: 'Add student', icon: 'plus', primary: true, onClick: () => { setAdding(true); setSel(null); setFolder('students'); }, hide: !can('editPeople') },
+          { label: isStaff ? 'Import staff' : 'Import students', icon: 'plus', onClick: () => setImporting(isStaff ? 'staff' : 'students'), hide: !can('editPeople') },
+          { label: 'Export', icon: 'reports', onClick: () => isStaff
+              ? downloadXlsx('jnvrr-staff.xlsx', [{ name: 'Staff', rows: [['Staff ID', 'Name', 'Designation', 'Area', 'House'], ...d.staff.map((e) => [e.login, e.name, e.title, e.area, e.house || ''])] }])
+              : downloadXlsx('jnvrr-students.xlsx', [{ name: 'Students', rows: [['ID', 'Name', 'Grade', 'Roll', 'House', 'Room', 'Status'], ...list.map((s) => [s.id, s.name, s.cls, s.roll, s.house, s.room, s.status])] }]) },
           { label: 'New pass', icon: 'passes', disabled: !cur || isStaff, onClick: () => go('passes', { compose: true }), hide: !can('requestPass') },
           { label: 'Health room', icon: 'health', disabled: !cur || isStaff, onClick: () => go('health', { sel: cur.id }), hide: !can('health') },
         ]}
       />
+      {importing && <ImportDialog kind={importing} onClose={() => setImporting(null)} />}
       <Workspace
         folders={folders}
         folder={folder}

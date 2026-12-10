@@ -1,7 +1,9 @@
 'use client';
 import { useState } from 'react';
 import { useStore } from '@/lib/store';
-import { Avatar, Chip, Ribbon, Workspace } from '@/components/ui';
+import { Avatar, Chip, Ribbon, Seg, Workspace, readPhoto } from '@/components/ui';
+import IdCard from '@/components/IdCard';
+import { downloadXlsx } from '@/lib/io';
 import { CLASSES, HOUSE_COLOR } from '@/lib/data';
 import { CARD_FLOW } from '@/lib/extras';
 
@@ -23,6 +25,8 @@ export default function Cards() {
   const [folder, setFolder] = useState('students:all');
   const [status, setStatus] = useState('');
   const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [tpl, setTpl] = useState('classic');
+  const [sheet, setSheet] = useState(false);
   const isStaff = folder === 'staff';
   const cls = folder.startsWith('students:') ? folder.slice(9) : 'all';
   const store = isStaff ? d.staffCards : d.cards;
@@ -52,6 +56,7 @@ export default function Cards() {
           { label: 'Select all shown', icon: 'check', onClick: () => setPicked(new Set(list.map((p) => p.id))), hide: !editable },
           { label: 'Clear selection', icon: 'x', onClick: () => setPicked(new Set()), disabled: !sel.length, hide: !editable },
           ...common.map((n) => ({ label: `Move to ${n.toLowerCase()}`, icon: 'card', primary: true, onClick: () => move(sel, n), hide: !editable })),
+          { label: 'Print sheet', icon: 'reports', onClick: () => setSheet(true), disabled: !sel.length },
         ]}
         right={<span className="muted" style={{ fontSize: 13.5 }}>{sel.length ? `${sel.length} selected` : `${list.length} cards`}</span>}
       />
@@ -98,18 +103,50 @@ export default function Cards() {
                 <li>A lost or damaged card is blocked at once and a replacement is requested.</li>
               </ol>
             </div>
-            {!isStaff && (
-              <div className="sect">
-                <h3>Photos missing</h3>
-                <p className="muted" style={{ fontSize: 14 }}>Sample data has no photos, so every card uses initials on the house colour. Photo upload arrives with the backend.</p>
-                <div className="toolrow" style={{ marginTop: 10 }}>
-                  {people.slice(0, 12).map((p: any) => <Avatar key={p.id} name={p.name} color={HOUSE_COLOR[p.house]} size={30} />)}
+            <div className="sect">
+              <h3>Card design</h3>
+              <Seg value={tpl} onChange={setTpl} options={[{ v: 'classic', label: 'Classic' }, { v: 'band', label: 'House band' }, { v: 'portrait', label: 'Portrait' }]} />
+              <div style={{ marginTop: 12 }}>{people[0] && <IdCard person={sel.length ? people.find((p) => p.id === sel[0]) || people[0] : people[0]} school={d.school.short} year={d.school.year} template={tpl} />}</div>
+            </div>
+            {(() => {
+              const missing = people.filter((p: any) => !p.photo);
+              return (
+                <div className="sect">
+                  <h3>Photos missing <span className="muted" style={{ fontWeight: 400 }}>· {missing.length} of {people.length}</span></h3>
+                  {missing.length ? (
+                    <>
+                      <p className="muted" style={{ fontSize: 14 }}>Cards without a photo print with initials. Tap a name to add the photo now.</p>
+                      <div className="toolrow" style={{ margin: '10px 0' }}>
+                        <button className="btn" onClick={() => downloadXlsx('photos-missing.xlsx', [{ name: 'Photos missing', rows: [[isStaff ? 'Staff ID' : 'ID', 'Name', isStaff ? 'Designation' : 'Grade', 'House'], ...missing.map((p: any) => [isStaff ? p.login : p.id, p.name, isStaff ? p.title : p.cls, p.house || ''])] }])}>Export list</button>
+                      </div>
+                      <ul className="todo">
+                        {missing.slice(0, 40).map((p: any) => (
+                          <li key={p.id}>
+                            <Avatar name={p.name} color={p.house ? HOUSE_COLOR[p.house] : undefined} size={30} />
+                            <span className="tt"><b>{p.name}</b><small>{isStaff ? p.title : `Grade ${p.cls} · ${p.house}`}</small></span>
+                            {can('editPeople') && <label className="link" style={{ cursor: 'pointer', fontSize: 13.5 }}>Add photo<input type="file" accept="image/*" capture="user" hidden onChange={async (e) => { const f = e.target.files?.[0]; if (!f) return; const u = await readPhoto(f, 320); update((x) => { (isStaff ? x.staff : x.students).find((v: any) => v.id === p.id).photo = u; }, { area: 'Cards', what: `Photo added · ${isStaff ? p.login : p.id}` }); showToast('Photo added'); }} /></label>}
+                          </li>
+                        ))}
+                      </ul>
+                      {missing.length > 40 && <p className="muted" style={{ fontSize: 13 }}>Showing 40. Export the list for the rest.</p>}
+                    </>
+                  ) : <p className="muted" style={{ fontSize: 14 }}>Every card here has a photo.</p>}
                 </div>
-              </div>
-            )}
+              );
+            })()}
           </div>
         }
       />
+      {sheet && (
+        <div className="scrim print-sheet" onClick={() => setSheet(false)}>
+          <div className="palette" style={{ width: 'min(980px, 100%)', maxHeight: '80vh', overflow: 'auto' }} onClick={(e) => e.stopPropagation()}>
+            <div className="sheet-h no-print"><b>Print sheet · {sel.length} cards</b><span className="toolrow"><button className="btn btn-pri" onClick={() => window.print()}>Print</button><button className="btn" onClick={() => setSheet(false)}>Close</button></span></div>
+            <div className="card-sheet">
+              {sel.map((id) => { const p = (isStaff ? d.staff : d.students).find((v: any) => v.id === id); return p ? <IdCard key={id} person={p} school={d.school.short} year={d.school.year} template={tpl} /> : null; })}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

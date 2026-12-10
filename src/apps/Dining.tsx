@@ -4,6 +4,7 @@ import { useStore } from '@/lib/store';
 import { Chip, Ribbon } from '@/components/ui';
 import { HOUSE_COLOR, fmtDate, today } from '@/lib/data';
 import { MEALS } from '@/lib/extras';
+import Scanner from '@/components/Scanner';
 
 export default function Dining() {
   const { d, update, can, stu, activeStudents, showToast } = useStore();
@@ -13,6 +14,18 @@ export default function Dining() {
   const expected = activeStudents.length - out - sick;
   const todayCounts = d.meals[T] || {};
   const [entry, setEntry] = useState<Record<string, string>>({});
+  const [scanMeal, setScanMeal] = useState<string | null>(null);
+  const taps: Record<string, string[]> = (d as any).mealTaps?.[T] || {};
+  const tap = (m: string, p: any) => {
+    if ((taps[m] || []).includes(p.id)) return showToast(`${p.name} already had ${m}`);
+    update((x: any) => {
+      const day = ((x.mealTaps ||= {})[T] ||= {});
+      (day[m] ||= []).push(p.id);
+      (x.meals[T] ||= {})[m] = day[m].length;
+    });
+    const diet = d.diets[p.id];
+    showToast(diet ? `${p.name} · special diet: ${diet}` : `${p.name} · ${p.cls} ✓`);
+  };
   const days = Object.keys(d.meals).sort().slice(-7);
   const save = (m: string) => {
     const v = Number(entry[m]);
@@ -23,7 +36,8 @@ export default function Dining() {
   };
   return (
     <div className="page">
-      <Ribbon actions={[{ label: 'Card tap at the counter arrives with RFID', icon: 'card', onClick: () => {}, disabled: true }]} />
+      <Ribbon actions={MEALS.map((m, i) => ({ label: `Scan cards · ${m.label}`, icon: 'card', primary: i === 0, onClick: () => setScanMeal(m.id), hide: !can('dining') }))} />
+      {scanMeal && <Scanner title={`Counter · ${MEALS.find((m) => m.id === scanMeal)?.label} (${(taps[scanMeal] || []).length} served)`} people={activeStudents} onFound={(p) => tap(scanMeal, p)} onClose={() => setScanMeal(null)} />}
       <div className="dash" style={{ maxWidth: 1200 }}>
         <div className="dash-h">
           <div>
@@ -39,6 +53,7 @@ export default function Dining() {
               <section key={m.id} className="rcard">
                 <div className="rcard-h"><div style={{ flex: 1 }}><h3>{m.label}</h3><span className="muted" style={{ fontSize: 13 }}>{m.time}</span></div>{v != null ? <Chip tone={Math.abs(gap) <= 3 ? 'ok' : 'warn'}>{gap > 0 ? '+' : ''}{gap} vs expected</Chip> : <Chip tone="muted">Not recorded</Chip>}</div>
                 <b style={{ font: '600 34px/1 var(--display)', fontVariantNumeric: 'tabular-nums' }}>{v ?? '—'}</b>
+                {taps[m.id]?.length ? <span className="muted" style={{ fontSize: 13 }}>{taps[m.id].length} by card scan{expected - taps[m.id].length > 0 ? ` · ${expected - taps[m.id].length} not yet served` : ''}</span> : null}
                 {can('dining') && (
                   <form className="toolrow" onSubmit={(e) => { e.preventDefault(); save(m.id); }}>
                     <input className="input" type="number" inputMode="numeric" placeholder="Count" value={entry[m.id] || ''} onChange={(e) => setEntry({ ...entry, [m.id]: e.target.value })} style={{ width: 110 }} aria-label={`${m.label} count`} />
