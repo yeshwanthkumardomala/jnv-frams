@@ -2,7 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, ReactNode } from 'react';
 import { makeSeed, Data, Role, PERMS, nowStamp, today } from './data';
 
-const KEY = 'nivas-jnvrr-v5';
+const KEY = 'nivas-jnvrr-v6';
 
 type Ctx = {
   d: Data;
@@ -59,7 +59,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const raw = localStorage.getItem(KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (parsed?.v === 5) setD(parsed);
+        if (parsed?.v === 6) setD(parsed);
       }
       const u = localStorage.getItem(KEY + ':user') || sessionStorage.getItem(KEY + ':user');
       if (u) { setUserId(u); setSignedIn(true); }

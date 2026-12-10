@@ -1,6 +1,7 @@
 // Sample data generator. Everything here is fictional.
 import { makeExtras } from './extras';
 import { makeDuties } from './duties';
+import { STUDENT_ROWS, ASSESSMENT } from './students';
 import { ROSTER } from './roster';
 
 export const HOUSES = ['Aravali', 'Nilgiri', 'Shivalik', 'Udaygiri'] as const;
@@ -118,27 +119,42 @@ export function makeSeed() {
   const T = today();
 
   const students: any[] = [];
+  const assessment: Record<string, number[]> = {};
   let n = 1;
-  CLASSES.forEach((c, ci) => {
-    const gi = Math.floor(ci / 2);
+  const BLOOD = ['A+', 'B+', 'O+', 'AB+', 'O-', 'A-'];
+  const add = (name: string, cls: string, gender: 'M' | 'F', roll: number, houseIdx: number) => {
+    const g = Number(cls.slice(0, -1));
+    const ln = pick(LAST);
+    students.push({
+      id: `ST${pad(n, 4)}`,
+      name,
+      cls,
+      roll,
+      gender,
+      house: HOUSES[houseIdx % 4],
+      room: `${gender === 'F' ? 'G' : 'B'}${HOUSES[houseIdx % 4][0]}-${100 + Math.floor(r() * 12) + 1}`,
+      blood: pick(BLOOD),
+      dob: `${2020 - g}-${pad(1 + Math.floor(r() * 12))}-${pad(1 + Math.floor(r() * 28))}`,
+      guardian: `${pick(FIRST.filter((_, i) => i % 2 === 0))} ${ln}`,
+      relation: pick(['Father', 'Mother', 'Guardian']),
+      phone: `+91 90000 ${pad(10000 + n, 5)}`,
+      status: n % 97 === 0 ? 'Transferred' : n % 131 === 0 ? 'On leave' : 'Active',
+      joined: `${2026 - (g - 6)}-06-${pad(1 + Math.floor(r() * 20))}`,
+    });
+    n++;
+  };
+  // Grades 6–9: the owner's student sheet. Houses are spread evenly (boys and girls separately).
+  CLASSES.forEach((c) => {
+    const rows = STUDENT_ROWS.filter((x) => x[1] === c);
+    if (!rows.length) return;
+    const hc = { M: 0, F: 0 } as Record<string, number>;
+    rows.forEach((x, i) => { add(x[0], c, x[2], i + 1, hc[x[2]]++ + (x[2] === 'F' ? 2 : 0)); assessment[students[students.length - 1].id] = x[3]; });
+  });
+  // Grades 10–12: generated sample students.
+  CLASSES.filter((c) => !STUDENT_ROWS.some((x) => x[1] === c)).forEach((c) => {
     for (let i = 1; i <= 18; i++) {
-      const ln = pick(LAST);
-      students.push({
-        id: `ST${pad(n, 4)}`,
-        name: `${pick(FIRST)} ${ln}`,
-        cls: c,
-        roll: i,
-        house: HOUSES[Math.floor(r() * 4)],
-        room: `${pick(['N', 'S', 'E', 'W'])}-${100 + Math.floor(r() * 24) + 1}`,
-        blood: pick(['A+', 'B+', 'O+', 'AB+', 'O-', 'A-']),
-        dob: `${2015 - gi}-${pad(1 + Math.floor(r() * 12))}-${pad(1 + Math.floor(r() * 28))}`,
-        guardian: `${pick(FIRST)} ${ln}`,
-        relation: pick(['Father', 'Mother', 'Guardian']),
-        phone: `+91 90000 ${pad(10000 + n, 5)}`,
-        status: n % 97 === 0 ? 'Transferred' : n % 131 === 0 ? 'On leave' : 'Active',
-        joined: `${2026 - (gi % 3)}-06-${pad(1 + Math.floor(r() * 20))}`,
-      });
-      n++;
+      const k = Math.floor(r() * FIRST.length);
+      add(`${FIRST[k]} ${pick(LAST)}`, c, k % 2 === 0 ? 'M' : 'F', i, i);
     }
   });
 
@@ -319,7 +335,8 @@ export function makeSeed() {
   if (duty[y]) duty[y].officer = modOn(y) || duty[y].officer;
 
   return {
-    v: 5,
+    v: 6,
+    assessment: { ...ASSESSMENT, scores: assessment },
     duties,
     school: { id: 'jnvrr', name: 'Jawahar Navodaya Vidyalaya, Rangareddy', short: 'JNV Rangareddy', year: '2026–27', city: 'Rangareddy, Telangana' },
     students, staff, roleUser, att, passes, health, checkins, cards, staffAtt, leaves, duty, notices, events, audit, notifs,

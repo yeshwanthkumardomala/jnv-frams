@@ -3,16 +3,18 @@ import { useState } from 'react';
 import { useStore } from '@/lib/store';
 import { Avatar, Chip, Meter, Ribbon, Workspace } from '@/components/ui';
 import { CLASSES, HOUSE_COLOR, fmtDate } from '@/lib/data';
+import { downloadXlsx } from '@/lib/io';
 
 const SUBS = ['Mathematics', 'Science', 'English', 'Social science'];
 const grade = (p: number) => (p >= 91 ? 'A1' : p >= 81 ? 'A2' : p >= 71 ? 'B1' : p >= 61 ? 'B2' : p >= 51 ? 'C1' : p >= 41 ? 'C2' : p >= 33 ? 'D' : 'E');
 
 export default function Academics() {
   const { d, me, role, update, can, stu, activeStudents, showToast } = useStore();
-  const [cls, setCls] = useState(role === 'teacher' && me?.classOf ? me.classOf : '10A');
+  const [cls, setCls] = useState(role === 'teacher' && me?.classOf ? me.classOf : '9A');
   const [exam, setExam] = useState('EX-2');
   const [sub, setSub] = useState('Mathematics');
   const [sel, setSel] = useState<string | null>(null);
+  const [assess, setAssess] = useState(false);
   const ex = d.exams.find((e) => e.id === exam);
   const kids = activeStudents.filter((s) => s.cls === cls).sort((a, b) => a.roll - b.roll);
   const key = `${exam}|${sub}`;
@@ -23,10 +25,11 @@ export default function Academics() {
   const folders = CLASSES.map((c) => ({ id: c, label: `Grade ${c}`, icon: 'reports', group: `Grade ${c.slice(0, -1)}` }));
   const cur = sel ? stu(sel) : null;
 
+  if (assess) return <Assessment onBack={() => setAssess(false)} />;
   return (
     <div className="page">
       <Ribbon
-        actions={d.exams.map((e) => ({ label: e.name, icon: 'reports', primary: e.id === exam, onClick: () => setExam(e.id) }))}
+        actions={[...d.exams.map((e) => ({ label: e.name, icon: 'reports', primary: e.id === exam, onClick: () => setExam(e.id) })), ...((d as any).assessment ? [{ label: 'Level-2 assessment', icon: 'attendance', onClick: () => setAssess(true) }] : [])]}
         right={<select value={sub} onChange={(e) => setSub(e.target.value)} style={{ height: 34 }} aria-label="Subject">{SUBS.map((s) => <option key={s}>{s}</option>)}</select>}
       />
       <Workspace
@@ -95,4 +98,74 @@ export default function Academics() {
       </div>
     );
   }
+}
+
+function Assessment({ onBack }: { onBack: () => void }) {
+  const { d, stu } = useStore();
+  const a: any = (d as any).assessment;
+  const [cls, setCls] = useState('');
+  const ids = Object.keys(a.scores).filter((id) => stu(id));
+  const rows = ids.map((id) => { const s = stu(id); const p = a.scores[id]; return { s, p, t: p.reduce((x: number, y: number) => x + y, 0) }; });
+  const max = [0, 1, 2].map((i) => Math.max(...rows.map((r) => r.p[i])));
+  const maxT = max.reduce((x, y) => x + y, 0);
+  const avg = (rs: any[]) => (rs.length ? Math.round((rs.reduce((x, r) => x + r.t, 0) / rs.length) * 10) / 10 : 0);
+  const classes = Array.from(new Set(rows.map((r) => r.s.cls))).sort((x, y) => x.localeCompare(y, undefined, { numeric: true }));
+  const byClass = classes.map((c) => { const rs = rows.filter((r) => r.s.cls === c); return { c, n: rs.length, v: avg(rs), b: avg(rs.filter((r) => r.s.gender === 'M')), g: avg(rs.filter((r) => r.s.gender === 'F')) }; });
+  const list = rows.filter((r) => !cls || r.s.cls === cls).sort((x, y) => y.t - x.t);
+  const partAvg = [0, 1, 2].map((i) => Math.round((rows.reduce((x, r) => x + r.p[i], 0) / rows.length) * 10) / 10);
+  const weakest = partAvg.map((v, i) => ({ i, r: v / (max[i] || 1) })).sort((x, y) => x.r - y.r)[0];
+  const exp = () => downloadXlsx('level2-assessment.xlsx', [{ name: 'Assessment', rows: [['Student', 'Class', 'Gender', 'House', ...a.parts, 'Total'], ...rows.map((r) => [r.s.name, r.s.cls, r.s.gender === 'F' ? 'Female' : 'Male', r.s.house, ...r.p, r.t])] }, { name: 'By class', rows: [['Class', 'Students', 'Average', 'Boys avg', 'Girls avg'], ...byClass.map((c) => [c.c, c.n, c.v, c.b, c.g])] }]);
+  return (
+    <div className="dash">
+      <div className="dash-h">
+        <div>
+          <button className="link" onClick={onBack}>← Exams and marks</button>
+          <h1>{a.title}: average {avg(rows)} of {maxT}</h1>
+          <p>{rows.length} students in grades 6–9 · trainer {a.trainer} · {fmtDate(a.date)} · {a.parts[weakest.i]} is the weakest part ({partAvg[weakest.i]} of {max[weakest.i]})</p>
+        </div>
+        <div className="toolrow"><button className="btn btn-pri" onClick={exp}>Export to Excel</button></div>
+      </div>
+      <div className="rep-grid">
+        <section className="panel">
+          <div className="panel-h"><h2>Average by class</h2><span className="muted" style={{ fontSize: 13 }}>Out of {maxT}</span></div>
+          <div className="hbars">
+            {byClass.map((c) => (
+              <div key={c.c} className="hbar" style={{ gridTemplateColumns: '64px minmax(0,1fr) 120px' }}>
+                <span className="bl">{c.c}</span>
+                <span className="bt"><i style={{ width: `${(c.v / maxT) * 100}%` }} /></span>
+                <span className="num" style={{ fontSize: 13 }}>{c.v} · B {c.b} · G {c.g}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+        <section className="panel">
+          <div className="panel-h"><h2>Average by part</h2></div>
+          <div className="hbars">
+            {a.parts.map((p: string, i: number) => (
+              <div key={p} className="hbar" style={{ gridTemplateColumns: '64px minmax(0,1fr) 70px' }}>
+                <span className="bl">{p}</span>
+                <span className="bt"><i style={{ width: `${(partAvg[i] / (max[i] || 1)) * 100}%`, background: i === weakest.i ? 'var(--accent)' : undefined }} /></span>
+                <span className="num">{partAvg[i]} / {max[i]}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+      </div>
+      <section className="panel">
+        <div className="panel-h"><h2>Students</h2>
+          <select value={cls} onChange={(e) => setCls(e.target.value)} style={{ height: 34 }} aria-label="Class"><option value="">All classes</option>{classes.map((c) => <option key={c}>{c}</option>)}</select>
+        </div>
+        <div className="tbl" style={{ maxHeight: 460, overflow: 'auto' }}>
+          <table>
+            <thead><tr><th>#</th><th>Student</th><th>Class</th><th>Gender</th>{a.parts.map((p: string) => <th key={p} className="num">{p}</th>)}<th className="num">Total</th></tr></thead>
+            <tbody>
+              {list.map((r, i) => (
+                <tr key={r.s.id}><td className="num">{i + 1}</td><td>{r.s.name}</td><td>{r.s.cls}</td><td>{r.s.gender === 'F' ? 'Girl' : 'Boy'}</td>{r.p.map((v: number, j: number) => <td key={j} className="num">{v}</td>)}<td className="num"><b>{r.t}</b></td></tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  );
 }

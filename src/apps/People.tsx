@@ -18,6 +18,8 @@ export default function People() {
   const [sel, setSel] = useState<string | null>(null);
   const [q, setQ] = useState('');
   const [house, setHouse] = useState('');
+  const [gender, setGender] = useState('');
+  const [sec, setSec] = useState('');
   const [adding, setAdding] = useState(false);
   const [stStatus, setStStatus] = useState('Active');
   const [importing, setImporting] = useState<null | 'students' | 'staff'>(null);
@@ -45,7 +47,7 @@ export default function People() {
     ? d.staff.filter((e) => (folder === 'staff' || e.area === folder.slice(5)) && (!q || (e.name + e.title + e.id).toLowerCase().includes(ql)))
     : d.students
         .filter((s) => (!stStatus || s.status === stStatus))
-        .filter((s) => (folder === 'students' || s.cls.slice(0, -1) === folder.slice(6)) && (!house || s.house === house) && (!q || (s.name + s.id + s.cls).toLowerCase().includes(ql)))
+        .filter((s) => (folder === 'students' || s.cls.slice(0, -1) === folder.slice(6)) && (!house || s.house === house) && (!gender || s.gender === gender) && (!sec || s.cls.endsWith(sec)) && (!q || (s.name + s.id + s.cls).toLowerCase().includes(ql)))
         .sort((a, b) => a.cls.localeCompare(b.cls, undefined, { numeric: true }) || a.roll - b.roll);
   const shown = list.slice(0, 120);
   const cur = sel ? stu(sel) || emp(sel) : null;
@@ -70,7 +72,7 @@ export default function People() {
         onFolder={(f) => { setFolder(f); setSel(null); setAdding(false); }}
         hasSelection={!!cur || adding}
         onBack={() => { setSel(null); setAdding(false); }}
-        listTitle={<>{folders.find((f) => f.id === folder)?.label}<small>{list.length} {isStaff ? 'staff' : 'students'}</small></>}
+        listTitle={<>{folders.find((f) => f.id === folder)?.label}<small>{list.length} {isStaff ? 'staff' : `students · ${list.filter((x: any) => x.gender === 'M').length} boys, ${list.filter((x: any) => x.gender === 'F').length} girls`}</small></>}
         list={
           <>
             <div className="list-tools">
@@ -79,6 +81,16 @@ export default function People() {
                 <select value={house} onChange={(e) => setHouse(e.target.value)} aria-label="House">
                   <option value="">All houses</option>
                   {HOUSES.map((h) => <option key={h}>{h}</option>)}
+                </select>
+              )}
+              {!isStaff && (
+                <select value={gender} onChange={(e) => setGender(e.target.value)} aria-label="Gender">
+                  <option value="">Boys and girls</option><option value="M">Boys</option><option value="F">Girls</option>
+                </select>
+              )}
+              {!isStaff && (
+                <select value={sec} onChange={(e) => setSec(e.target.value)} aria-label="Section">
+                  <option value="">All sections</option><option value="A">Section A</option><option value="B">Section B</option>
                 </select>
               )}
               {!isStaff && (
@@ -94,7 +106,7 @@ export default function People() {
                 <Avatar name={p.name} src={p.photo} color={p.house ? HOUSE_COLOR[p.house] : undefined} size={34} />
                 <span style={{ display: 'grid' }}>
                   <span className="it-t">{p.name}</span>
-                  <span className="it-s">{isStaff ? p.title : `Grade ${p.cls} · Roll ${p.roll} · ${p.house}`}</span>
+                  <span className="it-s">{isStaff ? p.title : `${p.cls} · Roll ${p.roll} · ${p.gender === "F" ? "Girl" : "Boy"} · ${p.house}`}</span>
                 </span>
                 <span className="it-m">
                   {isStaff ? p.login : <Chip tone={status(p.id).tone}>{status(p.id).label}</Chip>}
@@ -159,12 +171,13 @@ function StudentCard({ s }: { s: any }) {
         <Avatar name={s.name} src={s.photo} color={HOUSE_COLOR[s.house]} size={56} />
         <div style={{ flex: 1 }}>
           <h2>{s.name}</h2>
-          <p className="read-sub">{s.id} · Grade {s.cls} · Roll {s.roll} · <House h={s.house} /></p>
+          <p className="read-sub">{s.id} · Class {s.cls.slice(0, -1)}, section {s.cls.slice(-1)} · Roll {s.roll} · {s.gender === 'F' ? 'Girl' : 'Boy'} · <House h={s.house} /></p>
         </div>
         <Chip tone={st.tone}>{st.label}</Chip>
       </div>
       <dl className="kv">
         <div><dt>Date of birth</dt><dd>{fmtDate(s.dob)} {s.dob.slice(0, 4)}</dd></div>
+        <div><dt>Gender</dt><dd>{s.gender === 'F' ? 'Female' : 'Male'}</dd></div>
         <div><dt>Room</dt><dd>{s.room}</dd></div>
         <div><dt>Blood group</dt><dd>{s.blood}</dd></div>
         <div><dt>Guardian</dt><dd>{s.guardian} ({s.relation})</dd></div>
@@ -271,7 +284,7 @@ function StaffCard({ e }: { e: any }) {
 
 function AddStudent({ onDone, onCancel }: any) {
   const { d, update, showToast } = useStore();
-  const [f, setF] = useState({ name: '', cls: '6A', house: 'Aravali', room: 'N-101', dob: '2015-01-01', blood: 'O+', guardian: '', relation: 'Father', phone: '' });
+  const [f, setF] = useState({ name: '', cls: '6A', gender: 'M', house: 'Aravali', room: 'N-101', dob: '2015-01-01', blood: 'O+', guardian: '', relation: 'Father', phone: '' });
   const set = (k: string, v: string) => setF((o) => ({ ...o, [k]: v }));
   return (
     <form className="read" onSubmit={(e) => {
@@ -287,6 +300,7 @@ function AddStudent({ onDone, onCancel }: any) {
       <div className="form">
         <Field label="Full name" wide><input id="as-name" className="input" value={f.name} onChange={(e) => set('name', e.target.value)} /></Field>
         <Field label="Grade"><select id="as-cls" className="input" value={f.cls} onChange={(e) => set('cls', e.target.value)}>{CLASSES.map((c) => <option key={c}>{c}</option>)}</select></Field>
+        <Field label="Gender"><select id="as-gender" className="input" value={f.gender} onChange={(e) => set('gender', e.target.value)}><option value="M">Boy</option><option value="F">Girl</option></select></Field>
         <Field label="House"><select id="as-house" className="input" value={f.house} onChange={(e) => set('house', e.target.value)}>{HOUSES.map((h) => <option key={h}>{h}</option>)}</select></Field>
         <Field label="Room"><input id="as-room" className="input" value={f.room} onChange={(e) => set('room', e.target.value)} /></Field>
         <Field label="Date of birth"><input id="as-dob" type="date" className="input" value={f.dob} onChange={(e) => set('dob', e.target.value)} /></Field>

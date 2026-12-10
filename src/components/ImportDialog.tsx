@@ -29,16 +29,22 @@ export default function ImportDialog({ kind, onClose }: { kind: 'students' | 'st
 
   const template = () =>
     kind === 'students'
-      ? downloadCsv('student-import-template.csv', [['name', 'grade', 'house', 'room', 'dob', 'blood', 'guardian', 'relation'], ['Sai Kiran Reddy', '6A', 'Aravali', 'N-101', '2015-04-12', 'O+', 'Ramesh Reddy', 'Father']])
+      ? downloadCsv('student-import-template.csv', [['Student Name', 'Standard', 'Division', 'Gender', 'House', 'Guardian'], ['Sai Kiran Reddy', '6TH', 'A', 'MALE', '', 'Ramesh Reddy']])
       : downloadCsv('staff-import-template.csv', [['name', 'designation', 'house'], ['K. Example', 'TGT Science', '']]);
 
   const check = (r: any) => {
     const name = r['name'] || r['name of the employee'] || r['student name'] || '';
     if (kind === 'students') {
-      const grade = (r['grade'] || r['class'] || '').replace(/\s|-/g, '').toUpperCase();
-      const house = HOUSES.find((h) => h.toLowerCase() === (r['house'] || '').toLowerCase()) || '';
-      const problems = [!name && 'name missing', !CLASSES.includes(grade) && `grade "${r['grade'] || r['class'] || ''}" not recognised`, !house && 'house missing or unknown'].filter(Boolean);
-      return { name, grade, house, room: r['room'] || '', dob: r['dob'] || '', blood: r['blood'] || r['blood group'] || '', guardian: r['guardian'] || r['guardian name'] || '', relation: r['relation'] || 'Guardian', problems };
+      // Accepts "6A", "6 A", or separate Standard ("6TH") + Division ("A") columns.
+      const std = (r['standard'] || r['std'] || '').match(/\d+/)?.[0] || '';
+      const div = (r['division'] || r['section'] || r['div'] || '').trim().toUpperCase();
+      const grade = std ? `${Number(std)}${div}` : (r['grade'] || r['class'] || '').replace(/\s|-|th|TH/g, '').toUpperCase();
+      const gRaw = (r['gender'] || r['sex'] || '').trim().toUpperCase();
+      const gender = gRaw.startsWith('F') || gRaw.startsWith('G') ? 'F' : gRaw.startsWith('M') || gRaw.startsWith('B') ? 'M' : '';
+      const hIn = (r['house'] || '').toLowerCase();
+      const house = hIn ? HOUSES.find((h) => h.toLowerCase() === hIn) || '' : 'auto';
+      const problems = [!name && 'name missing', !CLASSES.includes(grade) && `class "${std ? r['standard'] + ' ' + div : r['grade'] || r['class'] || ''}" not recognised`, !house && 'house unknown', !gender && 'gender missing', d.students.some((s) => s.cls === grade && s.name.toLowerCase() === name.toLowerCase()) && 'already in this class'].filter(Boolean);
+      return { name, grade, house, gender, room: r['room'] || '', dob: r['dob'] || '', blood: r['blood'] || r['blood group'] || '', guardian: r['guardian'] || r['guardian name'] || '', relation: r['relation'] || 'Guardian', problems };
     }
     const title = r['designation'] || r['post'] || '';
     const dup = d.staff.some((e) => e.name.toLowerCase() === name.toLowerCase());
@@ -62,10 +68,11 @@ export default function ImportDialog({ kind, onClose }: { kind: 'students' | 'st
     update(
       (x) => {
         if (kind === 'students') {
-          ok.forEach((r) => {
+          ok.forEach((r, i) => {
             const id = `ST${pad(x.students.length + 1, 4)}`;
             const roll = x.students.filter((s) => s.cls === r.grade).length + 1;
-            x.students.push({ id, name: r.name, cls: r.grade, roll, house: r.house, room: r.room || "—", dob: r.dob || '2014-01-01', blood: r.blood || '—', guardian: r.guardian || '—', relation: r.relation, phone: '', status: 'Active', joined: today() });
+            const house = r.house === 'auto' ? HOUSES[(x.students.filter((s) => s.cls === r.grade && s.gender === r.gender).length + (r.gender === 'F' ? 2 : 0)) % 4] : r.house;
+            x.students.push({ id, name: r.name, cls: r.grade, roll, gender: r.gender, house, room: r.room || "—", dob: r.dob || '2014-01-01', blood: r.blood || '—', guardian: r.guardian || '—', relation: r.relation, phone: '', status: 'Active', joined: today() });
             x.cards[id] = 'Draft';
           });
         } else {
@@ -96,7 +103,7 @@ export default function ImportDialog({ kind, onClose }: { kind: 'students' | 'st
         <div className="pad" style={{ display: 'grid', gap: 12 }}>
           <p className="muted" style={{ fontSize: 14 }}>
             Upload an Excel (.xlsx) or CSV file with headings in the first row.{' '}
-            {kind === 'students' ? 'Needed: name, grade (like 6A), house. Optional: room, dob, blood, guardian, relation.' : 'Needed: name and designation. Optional: house (makes them house master). A staff ID is created for each person.'}
+            {kind === 'students' ? 'Needed: student name, class (6A, or Standard + Division columns) and gender. Optional: house (spread evenly if left out), room, dob, blood, guardian, relation.' : 'Needed: name and designation. Optional: house (makes them house master). A staff ID is created for each person.'}
           </p>
           <div className="toolrow">
             <label className="btn btn-pri"><Icon n="plus" s={16} /> Choose file<input type="file" accept=".xlsx,.csv" hidden onChange={(e) => e.target.files?.[0] && load(e.target.files[0])} /></label>
@@ -109,12 +116,12 @@ export default function ImportDialog({ kind, onClose }: { kind: 'students' | 'st
               <p style={{ fontSize: 14 }}><b>{ok.length}</b> ready to add · <b style={{ color: rows.length - ok.length ? 'var(--bad)' : undefined }}>{rows.length - ok.length}</b> need fixing</p>
               <div className="tbl" style={{ maxHeight: 320, overflow: 'auto' }}>
                 <table>
-                  <thead><tr><th>Name</th>{kind === 'students' ? <><th>Grade</th><th>House</th></> : <th>Designation</th>}<th>Check</th></tr></thead>
+                  <thead><tr><th>Name</th>{kind === 'students' ? <><th>Class</th><th>Gender</th><th>House</th></> : <th>Designation</th>}<th>Check</th></tr></thead>
                   <tbody>
                     {rows.map((r, i) => (
                       <tr key={i}>
                         <td>{r.name || '—'}</td>
-                        {kind === 'students' ? <><td>{r.grade}</td><td>{r.house}</td></> : <td>{r.title}</td>}
+                        {kind === 'students' ? <><td>{r.grade}</td><td>{r.gender === 'F' ? 'Girl' : r.gender === 'M' ? 'Boy' : '—'}</td><td>{r.house === 'auto' ? 'Auto' : r.house}</td></> : <td>{r.title}</td>}
                         <td style={{ color: r.problems.length ? 'var(--bad)' : 'var(--brand-ink)', fontSize: 13 }}>{r.problems.length ? r.problems.join(', ') : 'Ready'}</td>
                       </tr>
                     ))}
