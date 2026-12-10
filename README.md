@@ -1,71 +1,100 @@
-# Nivas — campus operations for JNV Rangareddy
+# Nivas
 
-The all-in-one campus workspace for **Jawahar Navodaya Vidyalaya, Rangareddy (JNV RR)**: duties and the MOD register, hostel roll calls, mess, attendance, campus passes, health room, ID cards, academics, notices and the staff room.
+**One campus. One workspace. Every day, running smoothly.**
 
-## Links
-- **Live site:** https://yeshwanthkumardomala.github.io/jnv-frams/
-  (served from the `gh-pages` branch; if it shows 404, switch on Settings → Pages → `gh-pages` / root)
-- **Where to resume work:** [RESUME.md](RESUME.md) — done, in progress, next steps
-- **Rules and setup:** [HANDOFF.md](HANDOFF.md)
+Nivas is an all-in-one operations platform for a single residential school, built for **Jawahar Navodaya Vidyalaya, Rangareddy**. It replaces paper registers, scattered spreadsheets and WhatsApp groups with one app that works on phones and computers, keeps working offline, and is available in English, Telugu and Hindi.
 
-## Try it
-Sign in with any staff ID and the test password `123456` (it is never pre-filled).
+Developed by **Sidya.works**.
 
-| Staff ID | Who | Sees |
+## Live versions
+
+| Version | Purpose |
+|---|---|
+| **Production** (Vercel) | Real cloud sign-in only. Accounts are created by the school's Super admin. |
+| **Sandbox** (GitHub Pages) | Sample data for trying the app. Nothing here is real, and sign-in is local to the browser. |
+
+Both are static builds of this repository. Production deploys from `main`. The sandbox is served from the `gh-pages` branch.
+
+## Who uses it
+
+| Person | Sign-in ID | What they see |
 |---|---|---|
-| Yesh-05 | IT Administrator | Everything |
-| RR-PR01 | Principal | Everything except system admin |
-| RR-VP01 | Vice Principal | Same as principal, except settings |
-| RR-SC01 etc. | House masters | Hostel, passes, students, duties |
-| RR-MT01, RR-HN01… | Class teachers | Attendance, academics, duties |
-| RR-SN01 | Staff nurse | Health room |
-| RR-CW01 / CW02 | Chowkidars | Gate, passes |
-| RR-CK01, RR-MH01 | Cook, mess helper | Duties, mess, staff room |
+| Super admin | fixed ID | Everything, including accounts, access, backups |
+| Principal, Vice Principal | `RR-PR01`, `RR-VP01` | School-wide views and approvals |
+| Teachers, house masters | `RR-SC01`, `RR-MT01`, ... | Their class or house, attendance, academics, duties |
+| Office, nurse, gate, support staff | `RR-ADM01`, `RR-HL01`, `RR-SEC01`, `RR-ST01` | Only the apps their position needs |
+| Students | `RR-6A01` (class, section, roll) | Their own attendance, marks, achievements, notices |
+| Parents | `RR-P0001` | Their own child only |
 
-Forgot your ID? Use "Don't know your staff ID?" on the sign-in page.
+Each position gets its own list of apps, and the Super admin can give any single person a personal list.
 
-## What's in it
-- **Home "My day"**: your next duty, your class, your house's next roll call, notices to confirm.
-- **Duties**: 20 duty types with SOP checklists, sign with password, review/return, swaps, handover, day timeline, photo evidence with time and location, Excel export.
-- **MOD register**, **Staff room** (chat, photos, session reports), **Desk** (approvals, notices with password confirmation and read receipts).
-- **Students**: 431 records (323 from the school's Level-2 sheet for grades 6–9 with section and gender); filters by grade, section, gender, house and status; photos; Excel import/export.
-- **Attendance** by period with QR card scanning and a monthly register; **Hostel** roll calls (7 sessions) with card scanning; **Passes** with gate scan and guardian photo check; **Health room**; **Mess** with card scanning per meal.
-- **ID cards**: QR codes carrying a SHA-256 token (no personal details), 3 designs, print sheets, missing-photo list.
-- **Academics** (marks, Level-2 assessment analysis), **Careers**, **Programmes**, **Community** albums, **Calendar**, **Timetable**, **Tasks**.
-- **Super admin** (IT Administrator and principal): command centre, users and logins, permissions and app access grids, edit any record, backup and restore, view as any person.
-- **Reports** with an Excel inspection pack, **Audit** trail with filters, academic-year rollover.
-- Works offline (changes wait in an outbox), installs on a phone as an app, light/dark theme and 6 colour palettes.
+## Features
 
-## Coming next
-RFID attendance page with ESP32 + RC522 sample, emergency muster, maintenance tickets, visitor log, medicine stock, library — then the Supabase + Vercel backend, parent alerts and face recognition. Details in [RESUME.md](RESUME.md).
+**Daily running**
+- Duties with SOP checklists, the MOD register, a staff room, and a desk for approvals and notices with read receipts.
+- Campus passes with gate scan, hostel roll calls, mess planning, health room, emergency muster.
 
-## Run locally
-```bash
-npm install
-npm run dev      # http://localhost:3000
-npx next build   # static export to ./out
-```
+**Attendance, three ways**
+- **Manual and swipe:** the class board, with swipe right, left or up for present, absent or late.
+- **RFID cards:** tap-to-mark with USB readers or an ESP32 reader (sample in `hardware/`).
+- **Face scan:** on-device matching with a blink or head-turn liveness check. A match marks the person present with the time and the period.
+- **ID card QR scanning** works with any phone camera and reads continuously, so a whole queue can be scanned without pressing anything.
 
-Test version: all data is kept in the browser. Student and staff names are sample data.
+**Students and families**
+- Student records, ID cards with QR tokens (no personal details on the card), achievements, report cards, marks and homework.
+- Parent portal with home-pass requests, visiting-day booking and a request line to the school that is routed to the right person and escalated if unanswered.
 
+**Administration**
+- Super admin console: ID codes, accounts, per-person app access, routing rules, permissions, audit trail, backups, view as any person.
+- Excel and CSV import and export for all data except photos.
 
-### RFID attendance
-Tap cards to mark class or hostel attendance. Works with USB readers, an ESP32 + RC522 sample (see `hardware/`), or the built-in simulator.
-
-
-### Second wave (all front-end, sample data)
-- **Parents:** sign in with RR-P plus the student number (for example RR-P0001). They see only their own child: attendance, marks, homework, health room, gate movement, pocket money, notices; they can ask for a home pass, book a visiting slot and message the school.
-- **Hostel and welfare:** rooms and beds, laundry and belongings, pocket money, complaint box, confidential safeguarding log, emergency muster and lockdown with drill records.
-- **Health:** medicine stock with expiry alerts, growth charts, immunisation, doctor visits, one-tap guardian call.
-- **Mess:** weekly menu, ration from today's strength, stock, vendor bills, wastage.
-- **Staff and admin:** maintenance tickets closed with a photo, visitor and vehicle log, asset and lab register, leave balances, cover suggestions, training, NVS/UDISE worksheet.
-- **Academics:** report card print, exam timetable and seating, homework, lesson plans, question bank, library, early-warning list.
-- **Everyday:** English, Telugu and Hindi menu labels; voice notes in the MOD register.
-- Not built yet: backend (Supabase and Vercel), SMS/WhatsApp (not wanted), AI assistant (not wanted for now), hardware and face recognition (paused).
-
----
-Nivas is developed by Sidya.works.
-
+**Platform**
+- Installable on a phone, works offline with a sync outbox, auto-locks when idle, light and dark themes, a colour picker in Settings, and a first-time tour per role.
 
 ## ID codes
-Staff: RR + department code + number (PR principal, VP, ADM office and administration, IT, SC science, MT maths, HN Hindi, EN English, TL Telugu, SS social, AR arts and sports, HL health, SEC gate, ST support). Students: RR + class + section + roll (RR-6A01). Parents: RR-P + student number. The Super admin is Yesh-05.
+
+| Who | Pattern | Example |
+|---|---|---|
+| Staff | `RR-` + department code + number | `RR-SC02` |
+| Students | `RR-` + class + section + roll | `RR-10B12` |
+| Parents | `RR-P` + student number | `RR-P0007` |
+
+Department codes: PR principal, VP, ADM office and administration, IT, SC science, MT maths, HN Hindi, EN English, TL Telugu, SS social science and commerce, AR arts, sports and library, CN counsellors, HL health, SEC gate, ST support, mess and estate.
+
+## Architecture
+
+- **Front end:** Next.js (App Router) with React and TypeScript, exported as a static site.
+- **Cloud:** Supabase on the free plan: Postgres with row-level security, Auth, Edge Functions, a private storage bucket for face photos, and a nightly backup job.
+- **Hosting:** Vercel for production, GitHub Pages for the sandbox.
+- **On-device:** IndexedDB for offline data. Face matching uses `@vladmandic/face-api` in the browser, so camera frames never leave the device. QR reading uses the browser's barcode reader where present and `jsQR` otherwise.
+
+## Privacy and security
+
+- Row-level security limits every account to what its position allows. Parents and students can read only records linked to their own child or themselves.
+- The service-role key lives only in server-side Edge Function secrets. The front end uses the public key.
+- Face photos are kept in a private bucket readable by staff only, and only after a consent tick at enrolment. Face matching happens on the device.
+- Real student and parent data goes in only after school management approval. The sandbox contains sample data only.
+- Super admin actions are written to a hash-chained audit trail.
+
+## Run locally
+
+```bash
+npm install
+npm run dev        # http://localhost:3000
+npm run build      # static export to ./out
+```
+
+For a cloud-only build, set `NEXT_PUBLIC_REQUIRE_CLOUD=1`. Without it, local sample sign-in is enabled, using the common sample password supplied to testers.
+
+## Project notes
+
+- [RESUME.md](RESUME.md): what is done, what is next, how to resume work
+- [HANDOFF.md](HANDOFF.md): rules and setup
+- `hardware/`: ESP32 + RC522 RFID reader sample
+
+## Roadmap
+
+Liveness against video replay, a student face-attendance pilot with parental consent, minimal data held per phone, email notices, a school domain, and a paid database plan for daily backups.
+
+---
+Nivas by Sidya.works.

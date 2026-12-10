@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useStore } from '@/lib/store';
 import { Avatar } from '@/components/ui';
 import { HOUSE_COLOR, today } from '@/lib/data';
+import Scanner from '@/components/Scanner';
+import { useNav, appsFor } from '@/components/Shell';
 
 type Mark = 'P' | 'A' | 'L';
 const LABEL: Record<Mark, string> = { P: 'Present', A: 'Absent', L: 'Late' };
@@ -25,6 +27,9 @@ export default function Board() {
   const start = useRef<{ x: number; y: number } | null>(null);
   const buf = useRef('');
   const final = !!rec?.submitted;
+  const [scan, setScan] = useState(false);
+  const { go } = useNav();
+  const canFace = appsFor(role, (d as any).appOverrides, (d as any).userApps?.[me?.id]).some((a: any) => a.id === 'face');
 
   const set = (sid: string, v: Mark | null) => update((x: any) => {
     x.att[key] ||= { marks: {}, by: me.id, submitted: false };
@@ -64,6 +69,8 @@ export default function Board() {
         <div><h1>Class {cls} · {new Date().toDateString()}</h1>
           <p className="muted">{final ? 'Final: submitted by the teacher' : monitorDone ? 'Waiting for teacher check' : `${left.length} of ${kids.length} students left`}</p></div>
         <div className="toolrow">
+          <button id="board-scan" className="btn primary" disabled={final} onClick={() => setScan(true)}>Scan ID card</button>
+          {canFace && <button className="btn" onClick={() => go('face')}>Face scan</button>}
           <button className={`btn${mode === 'teacher' ? ' primary' : ''}`} onClick={() => setMode('teacher')}>Teacher</button>
           <button className={`btn${mode === 'monitor' ? ' primary' : ''}`} onClick={() => setMode('monitor')}>Class monitor</button>
         </div>
@@ -113,6 +120,7 @@ export default function Board() {
           }}>{final ? 'Submitted' : mode === 'monitor' ? 'Teacher must check and submit' : 'Check and submit'}</button>
         </div>
       </div>
+      {scan && <Scanner title={`Class ${cls} · scan ID cards`} people={kids} onFound={(p) => { if (final) return; set(p.id, 'P'); setHist((h) => [...h, p.id]); }} onClose={() => setScan(false)} />}
     </div>
   );
 }
