@@ -2,6 +2,8 @@
 import { useState } from 'react';
 import { useStore } from '@/lib/store';
 import { Avatar, Chip, Ribbon, Seg, Workspace, Meter } from '@/components/ui';
+import Icon from '@/components/Icon';
+import { useNav, appsFor } from '@/components/Shell';
 import { CLASSES, GRADES, HOUSE_COLOR, fmtDate, schoolDays, today, addDays } from '@/lib/data';
 import Scanner from '@/components/Scanner';
 import { PERIODS } from '@/lib/extras';
@@ -10,6 +12,8 @@ import { downloadXlsx } from '@/lib/io';
 export default function Attendance() {
   const { d, me, role, update, can, emp, activeStudents, showToast } = useStore();
   const T = today();
+  const { go } = useNav();
+  const mine = appsFor(role, (d as any).appOverrides).map((a: any) => a.id);
   const [cls, setCls] = useState<string>(role === 'teacher' && me?.classOf ? me.classOf : '6A');
   const [date, setDate] = useState(T);
   const [period, setPeriod] = useState('Day');
@@ -63,6 +67,12 @@ export default function Attendance() {
 
   return (
     <div className="page">
+      <div className="att-modes" role="tablist" aria-label="Attendance method">
+        <button className="on" role="tab" aria-selected="true"><Icon n="attendance" s={18} />Manual</button>
+        {mine.includes('board') && <button role="tab" onClick={() => go('board')}><Icon n="attendance" s={18} />Swipe board</button>}
+        {mine.includes('rfid') && <button role="tab" onClick={() => go('rfid')}><Icon n="card" s={18} />RFID card</button>}
+        {mine.includes('face') && <button role="tab" onClick={() => go('face')}><Icon n="people" s={18} />Face scan</button>}
+      </div>
       <Ribbon
         actions={[
           { label: view === 'mark' ? 'Monthly register' : 'Back to marking', icon: 'calendar', onClick: () => setView(view === 'mark' ? 'register' : 'mark') },

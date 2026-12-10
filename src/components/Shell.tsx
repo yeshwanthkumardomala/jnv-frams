@@ -74,17 +74,28 @@ export function NavProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const read = () => {
       const h = location.hash.replace('#', '');
-      if (APPS.some((a) => a.id === h)) setApp(h);
+      setApp(APPS.some((a) => a.id === h) ? h : 'home');
     };
+    // First page of the app is always Home, so Back from any page returns here before leaving.
+    try {
+      const h = location.hash.replace('#', '');
+      history.replaceState({ nivas: 1 }, '', '#home');
+      if (h && h !== 'home' && APPS.some((a) => a.id === h)) history.pushState({ nivas: 1 }, '', '#' + h);
+    } catch {}
     read();
+    window.addEventListener('popstate', read);
     window.addEventListener('hashchange', read);
-    return () => window.removeEventListener('hashchange', read);
+    return () => {
+      window.removeEventListener('popstate', read);
+      window.removeEventListener('hashchange', read);
+    };
   }, []);
   const go = (a: string, i: Intent = null) => {
-    setApp(a);
     setIntent(i);
+    if (a === app) return setApp(a);
+    setApp(a);
     try {
-      history.replaceState(null, '', '#' + a);
+      history.pushState({ nivas: 1 }, '', '#' + a);
     } catch {}
   };
   return <NavC.Provider value={{ app, intent, go, clearIntent: () => setIntent(null) }}>{children}</NavC.Provider>;

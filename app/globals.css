@@ -725,3 +725,14 @@ html[lang="hi"] *:not(svg):not(svg *){font-family:'Noto Sans Devanagari','Plus J
 .si-colors button{width:22px;height:22px;border-radius:50%;border:2px solid rgba(255,255,255,.7);padding:0}
 .si-colors button.on{outline:2px solid #fff;outline-offset:2px}
 .si-colors small{color:rgba(255,255,255,.8);font-size:12px;margin-right:2px}
+
+/* Ribbon: never squeeze or overlap on phones; scroll sideways instead */
+.ribbon > * { flex: none; }
+.ribbon .rb-gap { flex: 1 0 8px; min-width: 8px; }
+.ribbon .rb { flex: none; white-space: nowrap; }
+.ribbon .rb span, .ribbon .muted { white-space: nowrap; }
+.ribbon .toolrow { display: inline-flex; gap: 8px; align-items: center; flex: none; }
+@media (max-width: 700px) { .ribbon { padding: 6px 10px; -webkit-overflow-scrolling: touch; } .rb { padding: 0 10px; font-size: 13.5px; } }
+.att-modes { display: flex; gap: 8px; padding: 10px 14px; overflow-x: auto; background: var(--pane); border-bottom: 1px solid var(--line); }
+.att-modes button { flex: none; display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); font-weight: 650; font-size: 14px; white-space: nowrap; color: var(--ink); }
+.att-modes button.on { background: var(--brand); color: #fff; border-color: var(--brand); }

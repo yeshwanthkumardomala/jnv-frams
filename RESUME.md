@@ -91,3 +91,8 @@ Owner decisions (10 Dec 2026): no SMS/WhatsApp (parents log in on this platform)
 - Not tested from sandbox: any live Supabase call (host blocked). Test on a phone.
 - Added: request routing editor (Admin), quiet hours (Settings), cloud help reports in Admin. Later upgrades: student login, parent requests via private requests table, per-role data minimisation on devices.
 - Face check-in (staff, test mode): src/apps/Face.tsx, models in public/models, signatures stay on device (not synced, not in Excel). Students off until consent.
+
+## Update: navigation and attendance
+- Back button/gesture now steps back through in-app pages (history pushState, Home is the base) instead of closing the app.
+- Ribbon buttons no longer squeeze or overlap on phones; the strip scrolls sideways.
+- Attendance page has a method strip: Manual, Swipe board, RFID card, Face scan (only shown when the role may open that app). Face check-in is open to all staff roles and the Super admin, not parents or guests.
