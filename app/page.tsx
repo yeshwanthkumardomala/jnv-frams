@@ -1,4 +1,5 @@
 'use client';
+import type React from 'react';
 import { StoreProvider } from '@/lib/store';
 import Shell, { NavProvider, useNav } from '@/components/Shell';
 import Home from '@/apps/Home';
@@ -15,7 +16,7 @@ import Audit from '@/apps/Audit';
 import Labs from '@/apps/Labs';
 import Settings from '@/apps/Settings';
 
-const VIEWS: Record<string, () => JSX.Element> = {
+const VIEWS: Record<string, React.ComponentType> = {
   home: Home,
   desk: Desk,
   calendar: CalendarApp,

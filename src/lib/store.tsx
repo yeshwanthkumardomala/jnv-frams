@@ -30,6 +30,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [d, setD] = useState<Data>(() => makeSeed());
   const [role, setRoleState] = useState<Role>('principal');
   const [toast, setToast] = useState('');
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     try {
@@ -41,6 +42,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const r = localStorage.getItem(KEY + ':role') as Role | null;
       if (r) setRoleState(r);
     } catch {}
+    setReady(true);
   }, []);
 
   const persist = (next: Data) => {
@@ -127,5 +129,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     emp: (id) => empMap.get(id),
     activeStudents, status, unaccounted,
   };
+  if (!ready)
+    return (
+      <div style={{ height: '100%', display: 'grid', placeItems: 'center', color: 'var(--ink-2)', fontFamily: 'var(--text)' }}>
+        Loading Nivas…
+      </div>
+    );
   return <C.Provider value={value}>{children}</C.Provider>;
 }
