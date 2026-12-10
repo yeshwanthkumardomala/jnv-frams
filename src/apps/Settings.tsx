@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useStore } from '@/lib/store';
 import { appsFor } from '@/components/Shell';
 import { Confirm, Field, Seg, Switch } from '@/components/ui';
-import { HOUSES, HOUSE_COLOR, PERMS, ROLES, SESSIONS, SESSION_TIME } from '@/lib/data';
+import { CLASSES, HOUSES, HOUSE_COLOR, PERMS, ROLES, SESSIONS, SESSION_TIME, today } from '@/lib/data';
 
 const ACCENTS = [
   { id: 'pine', label: 'Pine', c: '#127a57' },
@@ -144,13 +144,61 @@ export default function Settings() {
         </section>
       )}
 
+      {editable && <Rollover />}
+
       {editable && (
         <section className="panel">
           <div className="panel-h"><h2>Sample data</h2></div>
-          <p className="muted" style={{ marginBottom: 12 }}>Student and staff records are fictional and stored only in this browser. Reset brings back the original sample records.</p>
+          <p className="muted" style={{ marginBottom: 12 }}>Student records are fictional. Staff names and posts are the school's; contact details are not stored here. Everything is kept only in this browser. Reset brings back the original sample records.</p>
           <Confirm label="Reset sample data" onConfirm={() => { reset(); showToast('Sample data reset'); }} />
         </section>
       )}
     </div>
+  );
+}
+
+function Rollover() {
+  const { d, update, attest, showToast } = useStore();
+  const [pw, setPw] = useState('');
+  const [err, setErr] = useState('');
+  const [y0] = d.school.year.split(/[–-]/).map(Number);
+  const next = `${y0 + 1}–${String(y0 + 2).slice(-2)}`;
+  const active = d.students.filter((s) => s.status === 'Active' || s.status === 'On leave');
+  const leaving = active.filter((s) => s.cls.startsWith('12'));
+  const moving = active.length - leaving.length;
+  const run = (e: any) => {
+    e.preventDefault();
+    if (!attest(pw)) return setErr('Wrong password.');
+    update((x) => {
+      x.students.forEach((s) => {
+        if (s.status !== 'Active' && s.status !== 'On leave') return;
+        const g = parseInt(s.cls, 10);
+        if (g >= 12) { s.status = 'Alumni'; (s as any).leftOn = today(); return; }
+        const nc = `${g + 1}${s.cls.slice(-1)}`;
+        if (CLASSES.includes(nc)) s.cls = nc;
+      });
+      CLASSES.forEach((c) => x.students.filter((s) => s.cls === c && s.status !== 'Alumni').sort((a, b) => a.name.localeCompare(b.name)).forEach((s, i) => (s.roll = i + 1)));
+      x.staff.forEach((e) => { if (e.classOf) { const g = parseInt(e.classOf, 10); e.classOf = g < 12 ? `${g + 1}${e.classOf.slice(-1)}` : null; } });
+      x.school.year = next;
+    }, { area: 'Settings', what: `Academic year moved to ${next}: ${moving} promoted, ${leaving.length} to alumni` });
+    setPw(''); setErr('');
+    showToast(`Welcome to ${next}`);
+  };
+  return (
+    <section className="panel">
+      <div className="panel-h"><h2>Start the next academic year</h2><span className="muted" style={{ fontSize: 13 }}>Now {d.school.year}</span></div>
+      <ul style={{ margin: '0 0 12px', paddingLeft: 20, color: 'var(--ink-2)', fontSize: 14, display: 'grid', gap: 4 }}>
+        <li><b>{moving}</b> students move up one grade, keeping their section and house. Roll numbers are redone alphabetically.</li>
+        <li><b>{leaving.length}</b> students in grade 12 become alumni.</li>
+        <li>Class teachers move up with their class; grade 12 class teachers become free for grade 6 allotment.</li>
+        <li>The year becomes <b>{next}</b>. Attendance, passes and registers stay as history.</li>
+      </ul>
+      <form className="toolrow" onSubmit={run}>
+        <input className="input" type="password" placeholder="Your password to confirm" value={pw} onChange={(e) => { setPw(e.target.value); setErr(''); }} style={{ width: 230 }} aria-label="Password" />
+        <button className="btn btn-danger">Start {next}</button>
+        {err && <span style={{ color: 'var(--bad)', fontSize: 14 }}>{err}</span>}
+      </form>
+      <p className="muted" style={{ fontSize: 13, marginTop: 8 }}>This can't be undone from here. New grade 6 admissions are added with Import students in People.</p>
+    </section>
   );
 }

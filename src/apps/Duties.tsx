@@ -4,7 +4,8 @@ import { useStore } from '@/lib/store';
 import { useNav } from '@/components/Shell';
 import Icon from '@/components/Icon';
 import { Avatar, Chip, Empty, Field, Meter, Ribbon, Workspace, readPhoto } from '@/components/ui';
-import { addDays, fmtDay, fmtDate, nowStamp, hm, today } from '@/lib/data';
+import { downloadXlsx } from '@/lib/io';
+import { addDays, fmtDay, fmtDate, nowStamp, hm, today, pad } from '@/lib/data';
 import { DUTY_TYPES, SOPS, typeOf } from '@/lib/duties';
 import { DAYS, PERIODS } from '@/lib/extras';
 
@@ -40,14 +41,15 @@ export default function Duties() {
     { id: 'returned', label: 'Returned', icon: 'undo', group: 'Duties' },
     { id: 'swaps', label: 'Swap requests', icon: 'people', group: 'Duties' },
     { id: 'missed', label: 'Missed', icon: 'bell', group: 'Duties' },
+    { id: 'timeline', label: 'Day timeline', icon: 'clock', group: 'Views' },
     { id: 'roster', label: 'Weekly roster', icon: 'calendar', group: 'Views' },
     { id: 'evidence', label: 'Duty evidence', icon: 'folder', group: 'Views' },
     { id: 'workload', label: 'Fair workload', icon: 'reports', group: 'Views' },
     { id: 'sop', label: 'SOP checklists', icon: 'dutylog', group: 'Views' },
     ...DUTY_TYPES.map((t) => ({ id: 'type:' + t.id, label: t.label, color: t.color, group: t.group })),
-  ].map((f: any) => ({ ...f, count: ['roster', 'workload', 'sop', 'evidence'].includes(f.id) ? undefined : d.duties.filter((x) => match(x, f.id)).length }));
+  ].map((f: any) => ({ ...f, count: ['timeline', 'roster', 'workload', 'sop', 'evidence'].includes(f.id) ? undefined : d.duties.filter((x) => match(x, f.id)).length }));
 
-  const wide = ['roster', 'workload', 'sop', 'evidence'].includes(folder);
+  const wide = ['timeline', 'roster', 'workload', 'sop', 'evidence'].includes(folder);
   const list = d.duties.filter((x) => match(x, folder)).filter((x) => !q || `${x.title} ${emp(x.assignee)?.name} ${x.place}`.toLowerCase().includes(q.toLowerCase())).sort((a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start));
   const cur = d.duties.find((x) => x.id === sel);
   const mine = cur && cur.assignee === me?.id;
@@ -68,16 +70,15 @@ export default function Duties() {
     setPw('');
   };
   const exportCsv = () => {
-    const rows = [['Duty ID', 'Date', 'Start', 'End', 'Duty', 'Place', 'Staff ID', 'Name', 'Status']];
-    d.duties.forEach((x) => rows.push([x.id, x.date, x.start, x.end, x.title, x.place, emp(x.assignee)?.login, emp(x.assignee)?.name, x.status]));
-    const csv = rows.map((r) => r.map((c) => `"${String(c ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
-    a.download = `duty-roster-${T}.csv`;
-    a.click();
-    showToast('Roster exported as CSV');
+    const rows: (string | number)[][] = [['Duty ID', 'Date', 'Start', 'End', 'Duty', 'Place', 'Staff ID', 'Name', 'Status', 'Checklist done', 'Photos', 'Reviewed by']];
+    [...d.duties].sort((a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start)).forEach((x) => rows.push([x.id, x.date, x.start, x.end, x.title, x.place, emp(x.assignee)?.login || '', emp(x.assignee)?.name || '', x.status, `${x.checklist.filter((c: any) => c[1]).length}/${x.checklist.length}`, x.evidence.length, x.reviewer ? emp(x.reviewer)?.name || '' : '']));
+    downloadXlsx(`duty-roster-${T}.xlsx`, [{ name: 'Duties', rows }]);
+    showToast('Roster exported to Excel');
   };
-
+  const geo = () => new Promise<string>((res) => {
+    if (!navigator.geolocation) return res('');
+    navigator.geolocation.getCurrentPosition((p) => res(`${p.coords.latitude.toFixed(5)}, ${p.coords.longitude.toFixed(5)} (±${Math.round(p.coords.accuracy)} m)`), () => res(''), { timeout: 5000, maximumAge: 60000 });
+  });
   const days7 = Array.from({ length: 7 }, (_, i) => addDays(T, i - 3));
   const dayPicker = (
     <div className="toolrow" style={{ gap: 4 }}>
@@ -98,9 +99,9 @@ export default function Duties() {
           { label: 'Approve', icon: 'check', disabled: !cur || cur.status !== 'Submitted' || !canReview(cur), onClick: () => act(cur.id, { status: 'Approved', reviewer: me.id }, 'Approved'), hide: !reviewer },
           { label: 'Return', icon: 'undo', disabled: !cur || cur.status !== 'Submitted' || !canReview(cur), onClick: () => act(cur.id, { status: 'Returned', reviewer: me.id }, 'Returned for correction'), hide: !reviewer },
           { label: 'Request swap', icon: 'people', disabled: !mine || cur?.status !== 'Scheduled', onClick: () => { act(cur.id, { status: 'Swap requested' }, 'Swap requested'); notify(`${me.name} asked to swap ${cur.title} on ${fmtDate(cur.date)}`); } },
-          { label: 'Export CSV', icon: 'reports', onClick: exportCsv, hide: !can('assignTasks') },
+          { label: 'Export to Excel', icon: 'reports', onClick: exportCsv, hide: !can('assignTasks') },
         ]}
-        right={folder === 'today' || folder.startsWith('type:') ? dayPicker : null}
+        right={folder === 'today' || folder === 'timeline' || folder.startsWith('type:') ? dayPicker : null}
       />
       <Workspace
         folders={folders}
@@ -132,7 +133,7 @@ export default function Duties() {
           </>
         )}
         reading={assign ? <AssignDuty onDone={(id: string) => { setAssign(false); setFolder('today'); setSel(id); }} onCancel={() => setAssign(false)} /> :
-          folder === 'roster' ? <Roster /> : folder === 'workload' ? <Workload /> : folder === 'sop' ? <SopLibrary /> : folder === 'evidence' ? <Evidence /> :
+          folder === 'timeline' ? <Timeline /> : folder === 'roster' ? <Roster /> : folder === 'workload' ? <Workload /> : folder === 'sop' ? <SopLibrary /> : folder === 'evidence' ? <Evidence /> :
           !cur ? <Empty icon="shield" title="Select a duty" text="Open a duty to tick its checklist, add photos, sign it and send it for review." /> : (
           <div className="read">
             <div className="read-h">
@@ -165,7 +166,12 @@ export default function Duties() {
             <div className="sect">
               <h3>Photos and evidence</h3>
               <div className="photos">
-                {cur.evidence.map((src: string, i: number) => src.startsWith('data:') ? <img key={i} src={src} alt={`Evidence ${i + 1}`} /> : <span key={i} className="ph-file">{src}</span>)}
+                {cur.evidence.map((src: string, i: number) => (
+                  <figure key={i} className="ev">
+                    {src.startsWith('data:') ? <img src={src} alt={`Evidence ${i + 1}`} /> : <span className="ph-file">{src}</span>}
+                    {cur.evMeta?.[i] && <figcaption>{cur.evMeta[i].at.slice(11, 16)}{cur.evMeta[i].geo ? ` · 📍 ${cur.evMeta[i].geo}` : ' · location not shared'}</figcaption>}
+                  </figure>
+                ))}
                 {cur.evidence.length === 0 && <span className="muted">No photos yet.</span>}
               </div>
               {mine && ['In progress', 'Returned'].includes(cur.status) && (
@@ -173,8 +179,13 @@ export default function Duties() {
                   <Icon n="plus" s={16} /> Add photo
                   <input type="file" accept="image/*" multiple hidden onChange={async (e) => {
                     const files = Array.from(e.target.files || []).slice(0, 4);
-                    const urls = await Promise.all(files.map((f) => readPhoto(f, 640).catch(() => f.name)));
-                    update((x) => { x.duties.find((v) => v.id === cur.id).evidence.push(...urls); }, { area: 'Duties', what: `Added ${urls.length} photo(s) · ${cur.id}` });
+                    const [urls, where] = await Promise.all([Promise.all(files.map((f) => readPhoto(f, 640).catch(() => f.name))), geo()]);
+                    update((x) => {
+                      const t = x.duties.find((v) => v.id === cur.id);
+                      const meta = ((t as any).evMeta ||= t.evidence.map(() => null));
+                      t.evidence.push(...urls);
+                      urls.forEach(() => meta.push({ at: nowStamp(), geo: where }));
+                    }, { area: 'Duties', what: `Added ${urls.length} photo(s)${where ? ' with location' : ''} · ${cur.id}` });
                   }} />
                 </label>
               )}
@@ -200,6 +211,8 @@ export default function Duties() {
               </div>
             )}
             {cur.status === 'Swap requested' && can('assignTasks') && <ReassignBox />}
+            {mine && cur.status === 'In progress' && <HandoverBox />}
+            {cur.handover && <p className="muted" style={{ fontSize: 13.5, marginTop: 10 }}>Handed over by {emp(cur.handover.from)?.name}: “{cur.handover.note || 'no note'}”</p>}
             <div className="sect">
               <h3>History</h3>
               <ul className="timeline">{cur.history.map((h: any, i: number) => <li key={i}>{h.what}<small>{h.at.slice(0, 10)} {h.at.slice(11, 16)}</small></li>)}</ul>
@@ -226,6 +239,60 @@ export default function Duties() {
     );
     d.duties.filter((x) => x.assignee === staffId && x.date === date && x.end > x.start && start < x.end && end > x.start).forEach((x) => out.push(`Already on ${x.title} ${x.start}–${x.end}`));
     return out;
+  }
+
+  function HandoverBox() {
+    const [to, setTo] = useState('');
+    const [note, setNote] = useState('');
+    const pool = d.staff.filter((e) => e.id !== cur.assignee && e.area === emp(cur.assignee)?.area);
+    return (
+      <details className="sect panel" style={{ display: 'grid', gap: 10 }}>
+        <summary style={{ cursor: 'pointer', fontWeight: 600 }}>Hand over this duty</summary>
+        <p className="muted" style={{ fontSize: 13.5, margin: '8px 0' }}>For an emergency mid-duty. The colleague takes over the checklist from where you stopped and signs at the end.</p>
+        <div className="toolrow">
+          <select value={to} onChange={(e) => setTo(e.target.value)} style={{ height: 38 }} aria-label="Hand over to">
+            <option value="">Choose a colleague</option>
+            {pool.map((e) => <option key={e.id} value={e.id}>{e.name} · {e.title}</option>)}
+          </select>
+          <input className="input" placeholder="What's done, what's left" value={note} onChange={(e) => setNote(e.target.value)} style={{ flex: 1, minWidth: 180 }} aria-label="Handover note" />
+          <button className="btn btn-pri" disabled={!to} onClick={() => { act(cur.id, { assignee: to, handover: { from: me.id, note, at: nowStamp() } }, `Handed over to ${emp(to)?.name}${note ? ': ' + note : ''}`); notify(`${me.name} handed ${cur.title} over to ${emp(to)?.name}`); setSel(null); }}>Hand over</button>
+        </div>
+      </details>
+    );
+  }
+
+  function Timeline() {
+    const rows = DUTY_TYPES.map((t) => ({ t, items: d.duties.filter((x) => x.type === t.id && x.date === day) })).filter((r) => r.items.length);
+    const toMin = (hhmm: string) => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m; };
+    const S = 5 * 60, E = 24 * 60;
+    const pos = (a: string, b: string) => { let x = toMin(a), y = toMin(b); if (y <= x) y = E; return { left: `${((Math.max(x, S) - S) / (E - S)) * 100}%`, width: `${Math.max(((Math.min(y, E) - Math.max(x, S)) / (E - S)) * 100, 1.2)}%` }; };
+    const now = new Date();
+    const nowM = now.getHours() * 60 + now.getMinutes();
+    return (
+      <div className="read">
+        <h2>Day timeline</h2>
+        <p className="read-sub" style={{ marginBottom: 14 }}>{fmtDay(day)} · {d.duties.filter((x) => x.date === day).length} duties · tap a bar to open it</p>
+        <div className="tl-wrap">
+          <div className="tl">
+            <div className="tl-row tl-head"><span /><div className="tl-ticks">{[6, 9, 12, 15, 18, 21].map((h) => <i key={h} style={{ left: `${((h * 60 - S) / (E - S)) * 100}%` }}>{pad(h)}:00</i>)}</div></div>
+            {rows.map(({ t, items }) => (
+              <div key={t.id} className="tl-row">
+                <span className="tl-l"><b style={{ background: t.color }} />{t.label}</span>
+                <div className="tl-track">
+                  {day === T && nowM > S && <em style={{ left: `${((nowM - S) / (E - S)) * 100}%` }} />}
+                  {items.map((x) => (
+                    <button key={x.id} className={`tl-bar st-${x.status.replace(/\s/g, '-').toLowerCase()}`} style={{ ...pos(x.start, x.end), background: t.color }} title={`${x.title} · ${x.start}–${x.end} · ${emp(x.assignee)?.name} · ${x.status}`} onClick={() => { setFolder('today'); setSel(x.id); }}>
+                      {emp(x.assignee)?.name.split(' ').slice(-1)[0]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+        <p className="muted" style={{ fontSize: 13, marginTop: 10 }}>Faded bars are approved or done; striped bars are missed. The red line is now.</p>
+      </div>
+    );
   }
 
   function ReassignBox() {

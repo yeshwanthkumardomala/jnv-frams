@@ -286,9 +286,9 @@ export function makeSeed() {
   duty[T] = { officer: 'EM013', checks: todayChecks, incidents: '', visitors: '', handover: '', status: 'Draft', signedBy: null };
 
   const notices = [
-    { id: 'NT-03', title: 'Science week starts Monday', body: 'Each class presents one working model in the main hall, 10:00–13:00. Class teachers to share team lists by Friday.', date: T, by: 'EM001', audience: 'All staff', reads: ['EM001', 'EM002', 'EM007', 'EM008', 'EM011'] },
-    { id: 'NT-02', title: 'Revised evening study timings', body: 'From this week evening study runs 18:30–20:00 for grades 9–12 and 18:30–19:30 for grades 6–8.', date: addDays(T, -2), by: 'EM001', audience: 'All staff', reads: staff.slice(0, 18).map((e) => e.id) },
-    { id: 'NT-01', title: 'Water tank cleaning on Saturday', body: 'Supply will be off 09:00–13:00 in the north and east blocks. House masters to inform students.', date: addDays(T, -5), by: 'EM021', audience: 'House masters', reads: staff.slice(0, 24).map((e) => e.id) },
+    { id: 'NT-03', title: 'Science week starts Monday', body: 'Each class presents one working model in the main hall, 10:00–13:00. Class teachers to share team lists by Friday.', date: T, by: 'EM001', audience: 'All staff', reads: ['EM001', 'EM002', 'EM007', 'EM008', 'EM011'], confirm: false, acks: {} as Record<string, string> },
+    { id: 'NT-02', title: 'Revised evening study timings', body: 'From this week evening study runs 18:30–20:00 for grades 9–12 and 18:30–19:30 for grades 6–8.', date: addDays(T, -2), by: 'EM001', audience: 'All staff', reads: staff.slice(0, 18).map((e) => e.id), confirm: true, acks: {} as Record<string, string> },
+    { id: 'NT-01', title: 'Water tank cleaning on Saturday', body: 'Supply will be off 09:00–13:00 in the north and east blocks. House masters to inform students.', date: addDays(T, -5), by: 'EM021', audience: 'House masters', reads: staff.slice(0, 24).map((e) => e.id), confirm: false, acks: {} as Record<string, string> },
   ];
 
   const events = [

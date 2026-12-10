@@ -8,7 +8,10 @@ import { HOUSE_COLOR, fmtDay, fmtStamp, nowStamp, today, pad } from '@/lib/data'
 
 // One inbox for everything that needs a person's decision or attention.
 export default function Desk() {
-  const { d, update, can, stu, emp, me, showToast } = useStore();
+  const { d, update, can, stu, emp, me, showToast, attest, notify } = useStore();
+  const [range, setRange] = useState('all');
+  const [pw, setPw] = useState('');
+  const [pwErr, setPwErr] = useState('');
   const { intent, clearIntent, go } = useNav();
   const [folder, setFolder] = useState('action');
   const [sel, setSel] = useState<string | null>(null);
@@ -24,7 +27,16 @@ export default function Desk() {
     ...(can('approveLeave') ? d.leaves.filter((l) => l.status === 'Pending').map((l) => ({ key: 'l:' + l.id, kind: 'leave', at: l.from + 'T08:00', title: `Leave · ${emp(l.eid)?.name}`, sub: `${l.type} · ${fmtDay(l.from)}${l.to !== l.from ? ' – ' + fmtDay(l.to) : ''}`, ref: l })) : []),
     ...(can('ackDuty') ? Object.entries(d.duty).filter(([, v]: any) => v.status === 'Submitted').map(([date, v]: any) => ({ key: 'm:' + date, kind: 'duty', at: date + 'T22:00', title: `MOD register · ${fmtDay(date)}`, sub: `Submitted by ${emp(v.officer)?.name}`, ref: { date, ...v } })) : []),
   ].sort((a, b) => b.at.localeCompare(a.at));
-  const notices = d.notices.map((n) => ({ key: 'n:' + n.id, kind: 'notice', at: n.date + 'T09:00', title: n.title, sub: `${emp(n.by)?.name} · ${n.audience}`, unread: !n.reads.includes(me?.id), ref: n }));
+  const inRange = (date: string) => {
+    const T = today();
+    const days = (Date.parse(T) - Date.parse(date)) / 864e5;
+    if (range === '10') return days <= 10;
+    if (range === 'month') return date.slice(0, 7) === T.slice(0, 7);
+    if (range === 'prev') { const t = new Date(T); t.setDate(0); return date.slice(0, 7) === `${t.getFullYear()}-${pad(t.getMonth() + 1)}`; }
+    if (range === 'older') { const t = new Date(T); t.setDate(0); return date.slice(0, 7) < `${t.getFullYear()}-${pad(t.getMonth() + 1)}`; }
+    return true;
+  };
+  const notices = d.notices.filter((n) => inRange(n.date)).map((n) => ({ key: 'n:' + n.id, kind: 'notice', at: n.date + 'T09:00', title: (n.confirm ? '🔒 ' : '') + n.title, sub: `${emp(n.by)?.name} · ${n.audience}`, unread: !n.reads.includes(me?.id), ref: n }));
   const updates = d.notifs.map((n) => ({ key: 'u:' + n.id, kind: 'update', at: n.at, title: n.text, sub: fmtStamp(n.at), unread: !n.read, ref: n }));
   const done = [
     ...d.passes.filter((p) => ['Approved', 'Declined', 'Out', 'Returned'].includes(p.status)).map((p) => ({ key: 'p:' + p.id, kind: 'pass', at: p.history[p.history.length - 1].at, title: `Campus pass · ${stu(p.sid)?.name}`, sub: `${p.status} · ${p.reason}`, ref: p })),
@@ -56,7 +68,15 @@ export default function Desk() {
     showToast('Duty log signed off');
     setSel(null);
   };
-  const ack = (id: string) => update((x) => { const n = x.notices.find((nn) => nn.id === id); if (!n.reads.includes(me.id)) n.reads.push(me.id); }, { area: 'Notices', what: `Acknowledged ${id}` });
+  const ack = (id: string, confirmed = false) => {
+    update((x) => { const n = x.notices.find((nn) => nn.id === id); if (!n.reads.includes(me.id)) n.reads.push(me.id); (n.acks ||= {})[me.id] = nowStamp() + (confirmed ? '|pw' : ''); }, { area: 'Notices', what: `${confirmed ? 'Confirmed with password' : 'Acknowledged'} ${id}` });
+    setPw(''); setPwErr('');
+  };
+  const confirmAck = (id: string) => {
+    if (!attest(pw)) return setPwErr('Wrong password.');
+    ack(id, true);
+    showToast('Confirmed');
+  };
 
   useEffect(() => {
     if (cur?.kind === 'update' && cur.unread) update((x) => { x.notifs.find((n) => n.id === cur.ref.id).read = true; });
@@ -79,6 +99,11 @@ export default function Desk() {
         hasSelection={!!cur || compose}
         onBack={() => { setSel(null); setCompose(false); }}
         listTitle={<>{folders.find((f) => f.id === folder)?.label}<small>{items.length} items</small></>}
+        listTools={folder === 'notices' ? (
+          <select value={range} onChange={(e) => setRange(e.target.value)} aria-label="Date range" style={{ height: 34 }}>
+            <option value="all">All notices</option><option value="10">Last 10 days</option><option value="month">This month</option><option value="prev">Previous month</option><option value="older">Older</option>
+          </select>
+        ) : undefined}
         list={
           items.length === 0 ? (
             <Empty icon="desk" title="You're all caught up" text="New requests and notices land here." />
@@ -174,10 +199,25 @@ export default function Desk() {
               </div>
               <p style={{ fontSize: 16, lineHeight: 1.6, maxWidth: '65ch' }}>{cur.ref.body}</p>
               <div className="read-actions" style={{ marginTop: 20 }}>
-                {cur.ref.reads.includes(me?.id) ? <Chip tone="ok">You acknowledged this</Chip> : <button className="btn btn-pri" onClick={() => ack(cur.ref.id)}><Icon n="check" s={17} /> Acknowledge</button>}
+                {cur.ref.reads.includes(me?.id) && (!cur.ref.confirm || cur.ref.acks?.[me?.id]?.endsWith('|pw')) ? (
+                  <Chip tone="ok">{cur.ref.confirm ? 'You confirmed this with your password' : 'You acknowledged this'}{cur.ref.acks?.[me?.id] ? ` · ${fmtStamp(cur.ref.acks[me.id].split('|')[0])}` : ''}</Chip>
+                ) : cur.ref.confirm ? (
+                  <form className="toolrow" onSubmit={(e) => { e.preventDefault(); confirmAck(cur.ref.id); }}>
+                    <span className="muted" style={{ fontSize: 14, width: '100%' }}>This notice needs your password to confirm you have read it.</span>
+                    <input className="input" type="password" autoComplete="current-password" placeholder="Your password" value={pw} onChange={(e) => { setPw(e.target.value); setPwErr(''); }} style={{ width: 200 }} aria-label="Password" />
+                    <button className="btn btn-pri"><Icon n="check" s={17} /> Confirm read</button>
+                    {pwErr && <span style={{ color: 'var(--bad)', fontSize: 14 }}>{pwErr}</span>}
+                  </form>
+                ) : <button className="btn btn-pri" onClick={() => ack(cur.ref.id)}><Icon n="check" s={17} /> Acknowledge</button>}
               </div>
               <div className="sect">
                 <h3>Read receipts · {cur.ref.reads.length} of {d.staff.length}</h3>
+                {can('notices') && cur.ref.reads.length < d.staff.length && (
+                  <div className="toolrow" style={{ marginBottom: 10 }}>
+                    <span className="muted" style={{ fontSize: 13.5 }}>Not yet read: {d.staff.filter((e) => !cur.ref.reads.includes(e.id)).slice(0, 6).map((e) => e.name).join(', ')}{d.staff.length - cur.ref.reads.length > 6 ? ` and ${d.staff.length - cur.ref.reads.length - 6} more` : ''}</span>
+                    <button className="btn" onClick={() => { notify(`Reminder: please read "${cur.ref.title}"`); showToast(`Reminder sent to ${d.staff.length - cur.ref.reads.length} staff`); }}>Send reminder</button>
+                  </div>
+                )}
                 <div className="toolrow">
                   {d.staff.map((e) => (
                     <span key={e.id} title={e.name} style={{ opacity: cur.ref.reads.includes(e.id) ? 1 : 0.28 }}>
@@ -213,7 +253,7 @@ function attPct(d: any, s: any) {
 
 function NoticeForm({ onDone, onCancel }: any) {
   const { d, update, me, showToast, notify } = useStore();
-  const [f, setF] = useState({ title: '', body: '', audience: 'All staff' });
+  const [f, setF] = useState({ title: '', body: '', audience: 'All staff', confirm: false });
   return (
     <form
       className="read"
@@ -221,7 +261,7 @@ function NoticeForm({ onDone, onCancel }: any) {
         e.preventDefault();
         if (!f.title.trim()) return;
         const id = `NT-${pad(d.notices.length + 1)}`;
-        update((x) => { x.notices.unshift({ id, ...f, date: today(), by: me.id, reads: [me.id] }); }, { area: 'Notices', what: `Published ${id}` });
+        update((x) => { x.notices.unshift({ id, ...f, date: today(), by: me.id, reads: [me.id], acks: {} }); }, { area: 'Notices', what: `Published ${id}` });
         notify(`New notice: ${f.title}`);
         showToast('Notice published');
         onDone(id);
@@ -236,6 +276,7 @@ function NoticeForm({ onDone, onCancel }: any) {
           </select>
         </Field>
         <Field label="Message" wide><textarea id="nt-body" className="input" rows={6} value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} /></Field>
+        <label className="toolrow" style={{ gridColumn: '1 / -1', fontSize: 14 }}><input type="checkbox" checked={f.confirm} onChange={(e) => setF({ ...f, confirm: e.target.checked })} style={{ width: 18, height: 18, accentColor: 'var(--brand)' }} /> Staff must confirm with their password (for circulars that need proof of reading)</label>
         <div className="form-actions">
           <button type="button" className="btn" onClick={onCancel}>Cancel</button>
           <button className="btn btn-pri">Publish</button>

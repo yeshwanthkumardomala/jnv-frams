@@ -549,3 +549,22 @@ select { border-radius: 9px; border: 1px solid var(--line); background: var(--pa
   .card-sheet .idcard { break-inside: avoid; }
 }
 .card-sheet { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; padding: 16px; }
+
+/* Duty day timeline */
+.tl-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r); background: var(--pane); }
+.tl { min-width: 760px; padding: 8px 12px 12px; }
+.tl-row { display: grid; grid-template-columns: 150px minmax(0, 1fr); align-items: center; min-height: 34px; border-bottom: 1px dashed var(--line); }
+.tl-row:last-child { border-bottom: 0; }
+.tl-head { min-height: 22px; border: 0; font-size: 12px; color: var(--ink-3); }
+.tl-ticks { position: relative; height: 18px; }
+.tl-ticks i { position: absolute; font-style: normal; transform: translateX(-50%); }
+.tl-l { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-2); padding-right: 8px; }
+.tl-l b { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.tl-track { position: relative; height: 26px; background: repeating-linear-gradient(90deg, transparent 0 calc(100% / 19 - 1px), var(--line) calc(100% / 19 - 1px) calc(100% / 19)); }
+.tl-track em { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--bad); z-index: 2; }
+.tl-bar { position: absolute; top: 3px; height: 20px; border: 0; border-radius: 6px; color: #fff; font: 600 11.5px var(--sans); padding: 0 6px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; cursor: pointer; text-align: left; }
+.tl-bar.st-approved, .tl-bar.st-submitted { opacity: .55; }
+.tl-bar.st-missed { background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.35) 0 4px, transparent 4px 8px) !important; }
+.tl-bar:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+figure.ev { margin: 0; display: grid; gap: 4px; }
+figure.ev figcaption { font-size: 12px; color: var(--ink-3); max-width: 160px; }
