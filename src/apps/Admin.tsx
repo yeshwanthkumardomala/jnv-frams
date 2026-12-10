@@ -9,7 +9,7 @@ import { exportXlsx, exportCsv, importXlsx, tablesOf } from '@/lib/dataio';
 import { useNav, APPS } from '@/components/Shell';
 import Icon from '@/components/Icon';
 import { Chip, Confirm, Empty, Field, Workspace } from '@/components/ui';
-import { HOUSES, PERMS, ROLES, SESSIONS, fmtStamp, nowStamp, pad, today } from '@/lib/data';
+import { HOUSES, PERMS, ROLES, SESSIONS, fmtStamp, nowStamp, pad, today, studentAccounts } from '@/lib/data';
 import { downloadXlsx } from '@/lib/io';
 
 // Super admin console: the IT administrator (and the principal) can see and change everything.
@@ -552,6 +552,7 @@ function CloudAccounts() {
     const users = [
       ...d.staff.map((e: any) => ({ login: e.login, name: e.name, title: e.title, role: e.role, ref_id: e.id, house: e.house || null, class_of: e.classOf || null, password: pw })),
       ...g.map((x: any) => ({ login: x.login, name: x.name, title: 'Parent', role: 'parent', ref_id: x.id, student_ids: [x.sid], password: pw })),
+      ...studentAccounts(d.students).filter((x: any) => x.status === 'Active').map((x: any) => ({ login: x.login, name: x.name, title: x.title, role: 'student', ref_id: x.id, student_ids: [x.sid], class_of: x.classOf, password: pw })),
     ].filter((u) => u.role !== 'admin');
     let ok = 0, bad = 0;
     for (let i = 0; i < users.length; i += 25) { const r = await adminCall({ action: 'import', users: users.slice(i, i + 25) }); (r.results || []).forEach((x: any) => (x.ok ? ok++ : bad++)); if (r.error) { setMsg(r.error); break; } setMsg(`Created ${ok} so far…`); }
@@ -560,8 +561,8 @@ function CloudAccounts() {
   const act = async (b: any) => { const r = await adminCall(b); setMsg(r.error || 'Done.'); load(); };
   return (
     <div className="dash">
-      <div className="dash-h"><div><h1>Cloud accounts</h1><p>Real logins that work on any phone. Staff and parents are created from this school's list.</p></div></div>
-      <Panel2 title="Create logins for all staff and parents">
+      <div className="dash-h"><div><h1>Cloud accounts</h1><p>Real logins that work on any phone. Staff, parents and students are created from this school's list.</p></div></div>
+      <Panel2 title="Create logins for all staff, parents and students">
         <div className="toolrow"><input id="ca-pw" className="input" type="password" placeholder="Starting password (8+)" value={pw} onChange={(e) => setPw(e.target.value)} style={{ maxWidth: 260 }} /><button id="ca-go" className="btn btn-pri" disabled={busy} onClick={createAll}>{busy ? 'Working…' : 'Create all'}</button></div>
         <p className="muted" style={{ fontSize: 13, marginTop: 6 }}>You choose this password and share it privately. Each person is asked to set their own at first sign-in. Existing accounts are skipped. The Super admin account itself is never created here.</p>
       </Panel2>

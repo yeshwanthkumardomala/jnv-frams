@@ -142,7 +142,7 @@ export default function SignIn() {
                   </>
                 ) : page === 'help' ? (
                   <>
-                    <p><b>Signing in.</b> Use the staff ID given to you by the office (for example RR-TGT03) and your password. If you don't know your ID, use “Don't know your staff ID?” and search your name.</p>
+                    <p><b>Signing in.</b> Use the staff ID given to you by the office (for example RR-SC01 or RR-6A01 for a student) and your password. If you don't know your ID, use “Don't know your staff ID?” and search your name.</p>
                     <p><b>Moving around.</b> Your apps are on the left (on a phone, at the bottom). Press Ctrl K or the search box to jump anywhere or start an action.</p>
                     <p><b>Duties.</b> Open Duties, press Start when your duty begins, tick the checklist, add photos, then sign with your password. Someone else reviews it.</p>
                     <p><b>No connection?</b> Keep working. Changes wait in the outbox (the sync chip at the top) and are sent when you're back online.</p>

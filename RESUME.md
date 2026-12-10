@@ -96,3 +96,7 @@ Owner decisions (10 Dec 2026): no SMS/WhatsApp (parents log in on this platform)
 - Back button/gesture now steps back through in-app pages (history pushState, Home is the base) instead of closing the app.
 - Ribbon buttons no longer squeeze or overlap on phones; the strip scrolls sideways.
 - Attendance page has a method strip: Manual, Swipe board, RFID card, Face scan (only shown when the role may open that app). Face check-in is open to all staff roles and the Super admin, not parents or guests.
+
+## Update: IDs, students, face
+- New ID codes by department; students sign in as RR-<class><section><roll> (derived accounts, role student, view like the parent page without passes, visiting day or pocket money).
+- Supabase: student role in RLS, private `faces` bucket and `face_enrol` table (staff only). Face check-in marks staff or students present with time and period, camera picker, ID number entry.

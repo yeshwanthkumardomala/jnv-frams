@@ -13,11 +13,11 @@ Sign in with any staff ID and the test password `123456` (it is never pre-filled
 
 | Staff ID | Who | Sees |
 |---|---|---|
-| RR-ADM01 | IT Administrator | Everything |
-| RR-PRN01 | Principal | Everything except system admin |
+| Yesh-05 | IT Administrator | Everything |
+| RR-PR01 | Principal | Everything except system admin |
 | RR-VP01 | Vice Principal | Same as principal, except settings |
-| RR-TGT01–04 | House masters | Hostel, passes, students, duties |
-| RR-PGT01 / RR-TGT05… | Class teachers | Attendance, academics, duties |
+| RR-SC01 etc. | House masters | Hostel, passes, students, duties |
+| RR-MT01, RR-HN01… | Class teachers | Attendance, academics, duties |
 | RR-SN01 | Staff nurse | Health room |
 | RR-CW01 / CW02 | Chowkidars | Gate, passes |
 | RR-CK01, RR-MH01 | Cook, mess helper | Duties, mess, staff room |
@@ -65,3 +65,7 @@ Tap cards to mark class or hostel attendance. Works with USB readers, an ESP32 +
 
 ---
 Nivas is developed by Sidya.works.
+
+
+## ID codes
+Staff: RR + department code + number (PR principal, VP, ADM office and administration, IT, SC science, MT maths, HN Hindi, EN English, TL Telugu, SS social, AR arts and sports, HL health, SEC gate, ST support). Students: RR + class + section + roll (RR-6A01). Parents: RR-P + student number. The Super admin is Yesh-05.

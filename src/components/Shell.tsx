@@ -32,7 +32,7 @@ export const APPS = [
   { id: 'programmes', label: 'Programmes', icon: 'labs', group: 'Learning', roles: ACADEMIC },
   { id: 'staffdesk', label: 'Staff desk', icon: 'card', group: 'Staff', roles: EVERYONE },
   { id: 'community', label: 'Community', icon: 'bell', group: 'Staff', roles: EVERYONE },
-  { id: 'parent', label: 'My child', icon: 'people', group: 'Daily', pin: true, roles: ['parent'] },
+  { id: 'parent', label: 'My child', icon: 'people', group: 'Daily', pin: true, roles: ['parent', 'student'] },
   { id: 'beds', label: 'Rooms and beds', icon: 'hostel', group: 'Students', roles: ['principal', 'vp', 'warden', 'office'] },
   { id: 'welfare', label: 'Welfare', icon: 'shield', group: 'Students', roles: ['principal', 'vp', 'warden', 'teacher', 'office', 'nurse'] },
   { id: 'emergency', label: 'Emergency', icon: 'bell', group: 'Students', roles: ['principal', 'vp', 'teacher', 'warden', 'nurse', 'gate', 'office'] },
@@ -56,7 +56,7 @@ export const APPS = [
   { id: 'reports', label: 'Reports', icon: 'reports', group: 'Oversight', roles: ['principal', 'vp', 'office'] },
   { id: 'audit', label: 'Audit', icon: 'audit', group: 'Oversight', roles: ['principal', 'vp'] },
   { id: 'labs', label: 'Upcoming', icon: 'labs', group: 'Oversight', roles: EVERYONE },
-  { id: 'settings', label: 'Settings', icon: 'settings', group: 'Oversight', roles: [...EVERYONE, 'parent'] },
+  { id: 'settings', label: 'Settings', icon: 'settings', group: 'Oversight', roles: [...EVERYONE, 'parent', 'student'] },
   { id: 'profile', label: 'My profile', icon: 'people', group: 'Oversight', roles: EVERYONE },
 ];
 // The administrator sees every app. The principal or administrator can change which roles see which apps (Super admin → Permissions).
@@ -231,7 +231,7 @@ export default function Shell({ children }: { children: ReactNode }) {
         <Tour />
         {helpOpen && <HelpDialog onClose={() => setHelpOpen(false)} />}
         {fresh && <div className="upd-bar" role="status"><b>A new version of Nivas is ready.</b><span>Your work is saved. Update to get the latest features.</span><button className="btn btn-pri" onClick={applyUpdate}>Update now</button><button className="link" onClick={() => setFresh(false)}>Later</button></div>}
-        {emg && <div className="emg-bar" role="alert"><b>{emg.kind} in progress</b><span>Started {fmtStamp(emg.at)}. Follow the plan and count your students.</span>{role !== 'parent' && <button className="btn" onClick={() => go('emergency')}>Open emergency page</button>}</div>}
+        {emg && <div className="emg-bar" role="alert"><b>{emg.kind} in progress</b><span>Started {fmtStamp(emg.at)}. Follow the plan and count your students.</span>{role !== 'parent' && role !== 'student' && <button className="btn" onClick={() => go('emergency')}>Open emergency page</button>}</div>}
         {!viewing && (d as any).mustChange?.[realMe?.id] && <SetPassword onSave={setOwnPassword} />}
         {viewing && (
           <div className="viewas" role="status">
@@ -243,7 +243,7 @@ export default function Shell({ children }: { children: ReactNode }) {
       </div>
 
       <nav className="mobilebar" aria-label="Apps">
-        {(role === 'parent' ? ['parent', 'settings'] : ['home', 'duties', 'staffroom', 'desk']).map((id) => {
+        {((role === 'parent' || role === 'student') ? ['parent', 'settings'] : ['home', 'duties', 'staffroom', 'desk']).map((id) => {
           const a = APPS.find((x) => x.id === id)!;
           return (
             <button key={id} className={app === id ? 'on' : ''} onClick={() => go(id)}>
@@ -373,7 +373,7 @@ function Palette({ onClose }: { onClose: () => void }) {
       has('dutylog') && { k: 'a-mod', icon: 'dutylog', label: "Open today's MOD register", sub: 'Action', run: () => go('dutylog') },
     ].filter(Boolean).filter((a: any) => !s || a.label.toLowerCase().includes(s)) as any[];
     const apps = APPS.filter((a) => has(a.id) && (!s || a.label.toLowerCase().includes(s))).map((a) => ({ k: 'app-' + a.id, icon: a.icon, label: a.label, sub: 'Open app', run: () => go(a.id) }));
-    if (!s || role === 'parent' || demoRef.apps) return [...actions.slice(0, 6), ...apps];
+    if (!s || role === 'parent' || role === 'student' || demoRef.apps) return [...actions.slice(0, 6), ...apps];
     const seeStudents = has('people');
     const stu = seeStudents ? d.students.filter((x) => (x.name + ' ' + x.id + ' ' + x.cls).toLowerCase().includes(s)).slice(0, 6).map((x) => ({ k: x.id, icon: 'people', label: x.name, sub: `Student · ${x.id} · Grade ${x.cls} · ${x.house}`, run: () => go('people', { sel: x.id, folder: 'students' }) })) : [];
     const emp = d.staff.filter((x) => (x.name + ' ' + x.login + ' ' + x.title).toLowerCase().includes(s)).slice(0, 5).map((x) => ({ k: x.id, icon: 'card', label: x.name, sub: `Staff · ${x.login} · ${x.title}`, run: () => go(has('people') ? 'people' : 'staffroom', has('people') ? { sel: x.id, folder: 'staff' } : undefined) }));

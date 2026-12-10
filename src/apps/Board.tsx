@@ -56,7 +56,7 @@ export default function Board() {
   const monitorDone = !!rec && !left.length && !final && rec.viaMonitor;
   const counts = { P: 0, A: 0, L: 0 } as Record<Mark, number>;
   Object.values(marks).forEach((m) => counts[m]++);
-  const canSubmit = role !== 'parent' && mode === 'teacher' && !left.length && !final;
+  const canSubmit = role !== 'parent' && role !== 'student' && mode === 'teacher' && !left.length && !final;
 
   return (
     <div className="page board">

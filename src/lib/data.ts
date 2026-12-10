@@ -66,7 +66,34 @@ export const fmtDay = (s: string) => {
 export const fmtStamp = (s: string) => (s ? `${fmtDate(s)}, ${s.slice(11, 16)}` : '');
 export const initials = (n: string) => n.split(' ').map((p) => p[0]).slice(0, 2).join('').toUpperCase();
 
-export type Role = 'admin' | 'principal' | 'vp' | 'teacher' | 'warden' | 'gate' | 'office' | 'nurse' | 'staff' | 'parent';
+/** Staff ID code by department: RR-PR01 principal, RR-ADM01 administration/office, RR-IT01 IT, RR-SC01 science, RR-MT01 maths, and so on. */
+export function deptCode(row: { title: string; role: string; area?: string; prefix?: string }): string {
+  const t = row.title.toLowerCase();
+  if (row.role === 'principal') return 'PR';
+  if (row.role === 'vp') return 'VP';
+  if (row.role === 'office') return 'ADM';
+  if (row.role === 'nurse') return 'HL';
+  if (row.role === 'gate') return 'SEC';
+  if (/mathemat/.test(t)) return 'MT';
+  if (/science|physics|chemistry|biology/.test(t)) return 'SC';
+  if (/computer|\bit\b/.test(t)) return 'IT';
+  if (/hindi/.test(t)) return 'HN';
+  if (/english|german/.test(t)) return 'EN';
+  if (/telugu/.test(t)) return 'TL';
+  if (/social|history|economics|commerce/.test(t)) return 'SS';
+  if (/counsellor/.test(t)) return 'CN';
+  if (/art|music|pet|librarian/.test(t)) return 'AR';
+  if (row.role === 'staff') return 'ST';
+  return row.prefix || 'TG';
+}
+/** Student sign-in ID: RR + class + section + roll, for example RR-6A01. */
+export const studentLogin = (s: { cls: string; roll: number }) => `RR-${s.cls}${String(s.roll).padStart(2, '0')}`;
+
+/** One sign-in account per student, derived from the student list so it is always in step with class and section. */
+export const studentAccounts = (students: any[]) =>
+  students.map((x) => ({ id: `SA${x.id.slice(2)}`, login: studentLogin(x), name: x.name, title: `Student · Grade ${x.cls}`, role: 'student', sid: x.id, house: x.house, classOf: null, phone: '', email: '', joined: x.joined, status: ['Transferred', 'Withdrawn'].includes(x.status) ? 'Left' : 'Active' }));
+
+export type Role = 'admin' | 'principal' | 'vp' | 'teacher' | 'warden' | 'gate' | 'office' | 'nurse' | 'staff' | 'parent' | 'student';
 export const ROLES: { id: Role; label: string }[] = [
   { id: 'principal', label: 'Principal' },
   { id: 'teacher', label: 'Class teacher' },
@@ -78,6 +105,7 @@ export const ROLES: { id: Role; label: string }[] = [
   { id: 'staff', label: 'Support staff' },
   { id: 'admin', label: 'System administrator' },
   { id: 'parent', label: 'Parent' },
+  { id: 'student', label: 'Student' },
 ];
 
 export const PERMS: Record<string, { label: string; roles: Role[] }> = {
@@ -164,10 +192,11 @@ export function makeSeed() {
 
   const seq: Record<string, number> = {};
   const staff = ROSTER.map((row, i) => {
-    seq[row.prefix] = (seq[row.prefix] || 0) + 1;
+    const pf = deptCode(row);
+    seq[pf] = (seq[pf] || 0) + 1;
     return {
       id: `EM${pad(i + 1, 3)}`,
-      login: `RR-${row.prefix}${pad(seq[row.prefix])}`,
+      login: row.role === 'admin' ? 'Yesh-05' : `RR-${pf}${pad(seq[pf])}`,
       name: row.name,
       title: row.title,
       area: row.area,
@@ -191,6 +220,7 @@ export function makeSeed() {
     vp: 'EM002',
     staff: 'EM024',
     parent: 'PG0001',
+    student: 'SA0001',
   };
 
   const active = students.filter((x) => x.status === 'Active');

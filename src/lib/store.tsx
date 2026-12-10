@@ -2,7 +2,7 @@
 import { idbGet, idbSet, keepStorage } from './idb';
 import * as cl from './cloud';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, ReactNode } from 'react';
-import { makeSeed, Data, Role, PERMS, nowStamp, today } from './data';
+import { makeSeed, Data, Role, PERMS, nowStamp, today, studentAccounts } from './data';
 import { sha256 } from './sha256';
 
 const KEY = 'nivas-jnvrr-v6';
@@ -65,7 +65,7 @@ export const useStore = () => useContext(C);
 export const demoRef = { on: false, apps: null as string[] | null };
 // Demo shows only a few pages per role, and only a small slice of the sample data.
 const DEMO_APPS: Record<string, string[]> = {
-  parent: ['parent', 'profile'], teacher: ['home', 'board', 'attendance', 'achievements', 'profile'], warden: ['home', 'hostel', 'passes', 'profile'],
+  parent: ['parent', 'profile'], student: ['parent', 'profile'], teacher: ['home', 'board', 'attendance', 'achievements', 'profile'], warden: ['home', 'hostel', 'passes', 'profile'],
   office: ['home', 'passes', 'people', 'profile'], nurse: ['home', 'health', 'profile'], gate: ['home', 'passes', 'profile'],
   staff: ['home', 'duties', 'staffroom', 'profile'], principal: ['home', 'passes', 'reports', 'people', 'profile'],
 };
@@ -129,7 +129,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const { data: p } = await cl.client().from('profiles').select('*').eq('id', uid).single();
     if (!p || p.status !== 'Active') { await cl.client().auth.signOut(); throw new Error(p ? 'This account is locked or closed.' : 'No profile for this account yet. Ask the Super admin.'); }
     const guest = p.role === 'guest';
-    const poolNow: any[] = [...dRef.current.staff, ...((dRef.current as any).guardians || [])];
+    const poolNow: any[] = [...dRef.current.staff, ...((dRef.current as any).guardians || []), ...studentAccounts(dRef.current.students)];
     const local = poolNow.find((e) => e.id === p.ref_id) || poolNow.find((e) => e.login?.toLowerCase() === String(p.login).toLowerCase());
     const id = local?.id || (dRef.current.roleUser as any)[p.role] || 'EM001';
     setUserId(id); setViewId(null); setSignedIn(true);
@@ -182,7 +182,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const [viewId, setViewId] = useState<string | null>(null);
   // Sign-in accounts: staff, plus one parent account per student.
-  const pool: any[] = useMemo(() => [...d.staff, ...((d as any).guardians || [])], [d.staff, (d as any).guardians]);
+  const pool: any[] = useMemo(() => [...d.staff, ...((d as any).guardians || []), ...studentAccounts(d.students)], [d.staff, (d as any).guardians, d.students]);
   const realMe = useMemo(() => pool.find((e) => e.id === userId) || d.staff[0], [pool, userId]);
   const me = useMemo(() => (viewId && pool.find((e) => e.id === viewId)) || realMe, [pool, viewId, realMe]);
   const viewRef = useRef<string | null>(null);

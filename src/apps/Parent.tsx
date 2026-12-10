@@ -73,7 +73,7 @@ export default function Parent() {
     <Page
       title={s.name}
       sub={`Grade ${s.cls} · ${s.house} house · Room ${s.room} · Admission ${s.id}`}
-      tabs={[{ v: 'today', label: 'Today' }, { v: 'learning', label: 'Marks and homework' }, { v: 'ach', label: 'Achievements' }, { v: 'report', label: 'Report card' }, { v: 'details', label: 'Details' }, { v: 'pass', label: 'Home pass' }, { v: 'visit', label: 'Visiting day' }, { v: 'money', label: 'Pocket money' }, { v: 'notices', label: `Notices${unread ? ` (${unread})` : ''}` }, { v: 'contact', label: 'Contact the school' }]}
+      tabs={[{ v: 'today', label: 'Today' }, { v: 'learning', label: 'Marks and homework' }, { v: 'ach', label: 'Achievements' }, { v: 'report', label: 'Report card' }, { v: 'details', label: 'Details' }, { v: 'pass', label: 'Home pass' }, { v: 'visit', label: 'Visiting day' }, { v: 'money', label: 'Pocket money' }, { v: 'notices', label: `Notices${unread ? ` (${unread})` : ''}` }, { v: 'contact', label: 'Contact the school' }].filter((t: any) => me?.role !== 'student' || !['pass', 'visit', 'money'].includes(t.v))}
       tab={tab}
       onTab={setTab}
       lead={<Avatar name={s.name} src={s.photo} color={HOUSE_COLOR[s.house]} size={64} />}
