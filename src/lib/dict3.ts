@@ -92,4 +92,14 @@ Your photo and details. Contact changes go to the office to approve. ¦ మీ �
 Record prizes and good work. Parents see them on their child's page. ¦ బహుమతులు, మంచి పనిని నమోదు చేయండి. తల్లిదండ్రులు వారి పిల్లల పేజీలో చూస్తారు. ¦ पुरस्कार और अच्छा काम दर्ज करें। अभिभावक इन्हें अपने बच्चे के पेज पर देखते हैं।
 Everything about your child: today, marks, achievements, report card, passes and notices. ¦ మీ పిల్లల గురించి అంతా: ఈ రోజు, మార్కులు, విజయాలు, రిపోర్ట్ కార్డ్, పాస్‌లు, నోటీసులు. ¦ आपके बच्चे के बारे में सब कुछ: आज, अंक, उपलब्धियाँ, रिपोर्ट कार्ड, पास और नोटिस।
 Find any student or staff member and open their details. ¦ ఏ విద్యార్థి లేదా సిబ్బందినైనా కనుగొని వివరాలు తెరవండి. ¦ किसी भी छात्र या स्टाफ को खोजें और उनका विवरण खोलें।
+Install Nivas on this phone ¦ ఈ ఫోన్‌లో నివాస్ ఇన్‌స్టాల్ చేయండి ¦ इस फोन पर निवास इंस्टॉल करें
+Install ¦ ఇన్‌స్టాల్ ¦ इंस्टॉल
+How ¦ ఎలా ¦ कैसे
+Colour ¦ రంగు ¦ रंग
+Sunset orange ¦ సూర్యాస్తమయ నారింజ ¦ सनसेट ऑरेंज
+Custom ¦ కస్టమ్ ¦ कस्टम
+Parent requests ¦ తల్లిదండ్రుల అభ్యర్థనలు ¦ अभिभावक अनुरोध
+Face check-in ¦ ముఖ హాజరు ¦ चेहरा उपस्थिति
+Quiet hours ¦ నిశ్శబ్ద గంటలు ¦ शांत घंटे
+Locked ¦ లాక్ చేయబడింది ¦ लॉक है
 `;

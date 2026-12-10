@@ -10,7 +10,7 @@ export const metadata = {
   description: 'Campus operations workspace for Jawahar Navodaya Vidyalaya, Rangareddy (prototype with sample records).',
 };
 
-export const viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover', themeColor: '#0f3d2f' };
+export const viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover', themeColor: '#33170a' };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
@@ -36,7 +36,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         {children}
         <script
           dangerouslySetInnerHTML={{
-            __html: "window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__nivasInstall=e});if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost')){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}",
+            __html: "window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__nivasInstall=e;window.dispatchEvent(new Event('nivas-install'))});window.addEventListener('appinstalled',function(){window.__nivasInstall=null;window.dispatchEvent(new Event('nivas-install'))});if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost')){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}",
           }}
         />
       </body>

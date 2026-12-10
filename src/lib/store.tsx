@@ -51,8 +51,8 @@ type Ctx = {
   hasOwnPassword: (id: string) => boolean;
 };
 
-export type Prefs = { theme: 'system' | 'light' | 'dark'; accent: string; size: 'sm' | 'md' | 'lg'; density: 'comfortable' | 'compact'; motion: boolean; toasts: boolean; start: string; sound: boolean; lang: 'en' | 'te' | 'hi'; quiet: boolean; qFrom: string; qTo: string };
-const DEFAULT_PREFS: Prefs = { theme: 'system', accent: 'pine', size: 'md', density: 'comfortable', motion: true, toasts: true, start: 'home', sound: false, lang: 'en', quiet: false, qFrom: '21:30', qTo: '06:00' };
+export type Prefs = { theme: 'system' | 'light' | 'dark'; accent: string; size: 'sm' | 'md' | 'lg'; density: 'comfortable' | 'compact'; motion: boolean; toasts: boolean; start: string; sound: boolean; lang: 'en' | 'te' | 'hi'; quiet: boolean; qFrom: string; qTo: string; custom: string };
+const DEFAULT_PREFS: Prefs = { theme: 'system', accent: 'sunset', size: 'md', density: 'comfortable', motion: true, toasts: true, start: 'home', sound: false, lang: 'en', custom: '#d9480f', quiet: false, qFrom: '21:30', qTo: '06:00' };
 // Demo only: one shared password for every account. The real backend must force each person to set their own at first sign-in.
 const DEMO_PASSWORD = '123456';
 const C = createContext<Ctx>(null as any);
@@ -207,7 +207,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const el = document.documentElement;
     if (prefs.theme === 'system') el.removeAttribute('data-theme'); else el.setAttribute('data-theme', prefs.theme);
-    el.setAttribute('data-accent', prefs.accent);
+    el.setAttribute('data-accent', prefs.accent === 'custom' ? 'custom' : prefs.accent);
+    const vars = ['--brand', '--brand-ink', '--brand-soft', '--sel', '--bar'];
+    if (prefs.accent === 'custom' && /^#[0-9a-f]{6}$/i.test(prefs.custom)) {
+      const h = prefs.custom, n = parseInt(h.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+      const mix = (t: number, k: number) => '#' + [r, g, b].map((c) => Math.round(c + (t - c) * k).toString(16).padStart(2, '0')).join('');
+      el.style.setProperty('--brand', `light-dark(${h}, ${mix(255, 0.3)})`); el.style.setProperty('--brand-ink', `light-dark(${mix(0, 0.3)}, ${mix(255, 0.5)})`);
+      el.style.setProperty('--brand-soft', `light-dark(${mix(255, 0.88)}, ${mix(0, 0.7)})`); el.style.setProperty('--sel', `light-dark(${mix(255, 0.9)}, ${mix(0, 0.65)})`); el.style.setProperty('--bar', mix(0, 0.72));
+    } else vars.forEach((v) => el.style.removeProperty(v));
     el.setAttribute('data-size', prefs.size);
     el.setAttribute('data-density', prefs.density);
     el.setAttribute('data-motion', prefs.motion ? 'on' : 'off');

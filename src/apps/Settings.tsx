@@ -8,6 +8,9 @@ import { CloudPanel } from '@/components/Extras';
 import { CLASSES, HOUSES, HOUSE_COLOR, PERMS, ROLES, SESSIONS, SESSION_TIME, today } from '@/lib/data';
 
 const ACCENTS = [
+  { id: 'sunset', label: 'Sunset orange', c: '#d9480f' },
+  { id: 'teal', label: 'Teal', c: '#0b7285' },
+  { id: 'indigo', label: 'Indigo', c: '#3b5bdb' },
   { id: 'pine', label: 'Pine', c: '#127a57' },
   { id: 'ocean', label: 'Ocean', c: '#1f63b5' },
   { id: 'plum', label: 'Plum', c: '#7b3fa8' },
@@ -50,6 +53,10 @@ export default function Settings() {
                 {a.label}
               </button>
             ))}
+            <label className={`swatch ${prefs.accent === 'custom' ? 'on' : ''}`} style={{ cursor: 'pointer' }}>
+              <i style={{ background: prefs.custom }} />Custom
+              <input id="custom-colour" type="color" value={prefs.custom} onChange={(e) => { setPref('custom', e.target.value); setPref('accent', 'custom'); }} style={{ width: 0, height: 0, opacity: 0, position: 'absolute' }} />
+            </label>
           </div>
         </div>
         <div className="pref-row">

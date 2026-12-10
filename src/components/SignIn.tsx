@@ -7,6 +7,26 @@ import { LANGS } from '@/lib/i18n';
 import { DemoPopup } from './Extras';
 import { REQUIRE_CLOUD, guestSignUp } from '@/lib/cloud';
 
+const SWATCH = [['sunset', '#d9480f'], ['pine', '#127a57'], ['teal', '#0b7285'], ['indigo', '#3b5bdb'], ['plum', '#7b3fa8'], ['ruby', '#b3263a']];
+
+function InstallBox({ onHelp }: { onHelp: () => void }) {
+  const [ev, setEv] = useState(false);
+  const [standalone, setStandalone] = useState(false);
+  useEffect(() => {
+    const f = () => setEv(!!(window as any).__nivasInstall);
+    f(); window.addEventListener('nivas-install', f);
+    try { setStandalone(matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone === true); } catch {}
+    return () => window.removeEventListener('nivas-install', f);
+  }, []);
+  if (standalone) return null;
+  return (
+    <div className="si-install">
+      <span>Install Nivas on this phone</span>
+      <button id="si-install" type="button" className="btn btn-pri" onClick={async () => { const e = (window as any).__nivasInstall; if (!e) return onHelp(); e.prompt(); await e.userChoice; (window as any).__nivasInstall = null; setEv(false); }}>{ev ? 'Install' : 'How'}</button>
+    </div>
+  );
+}
+
 export default function SignIn() {
   const { signIn, cloudSignIn, cloudMfa, d, prefs, setPref } = useStore();
   const [mfa, setMfa] = useState(false);
@@ -31,6 +51,7 @@ export default function SignIn() {
         <h1 className="sr-only">Nivas</h1>
         <p>{'The all-in-one campus workspace. Duties, MOD register, hostel, mess, attendance, passes, health and the staff room in one place.'}</p>
         <div className="si-lang" data-notr>{LANGS.map((l) => <button key={l.id} type="button" className={`btn${prefs.lang === l.id ? ' primary' : ''}`} onClick={() => setPref('lang', l.id)}>{l.label}</button>)}</div>
+        <div className="si-colors" data-notr><small>Colour</small>{SWATCH.map(([k, c]) => <button key={k} type="button" aria-label={k} className={prefs.accent === k ? 'on' : ''} style={{ background: c }} onClick={() => setPref('accent', k)} />)}</div>
         <ul>
           <li>Every staff member signs in with their own staff ID</li>
           <li>Each person sees their own duties and the tools for their role</li>
@@ -75,9 +96,10 @@ export default function SignIn() {
         {mfa && <label className="field" style={{ marginTop: 12 }}><span>6-digit code from your authenticator app</span><input id="si-mfa" className="input" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} /></label>}
         {err && <p style={{ color: 'var(--bad)', fontSize: 14, marginTop: 10 }}>{err}</p>}
         <button className="btn btn-pri" style={{ width: '100%', height: 44, marginTop: 18, fontSize: 15 }}>Sign in</button>
-        <button type="button" className="link" style={{ marginTop: 14 }} onClick={() => setFind(!find)}>
-          {find ? 'Hide' : "Don't know your staff ID?"}
-        </button>
+        <div className="si-links">
+          <button type="button" className="link" onClick={() => setFind(!find)}>{find ? 'Hide' : "Don't know your staff ID?"}</button>
+          <button type="button" className="link" onClick={() => setDemoOpen(true)}>Try demo mode</button>
+        </div>
         {find && (
           <div style={{ marginTop: 10, display: 'grid', gap: 8 }}>
             <input className="input" placeholder="Type your name or post" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search staff by name" />
@@ -89,7 +111,7 @@ export default function SignIn() {
             ))}
           </div>
         )}
-        <button type="button" className="link" style={{ marginTop: 10, fontSize: 13 }} onClick={() => setDemoOpen(true)}>Try demo mode</button>
+        <InstallBox onHelp={() => setPage('install')} />
         {demoOpen && <DemoPopup onClose={() => { setDemoOpen(false); try { localStorage.setItem('nivas-demo-seen', '1'); } catch {} }} />}
         <p className="muted si-credit">Developed by Sidya.works</p>
         <p className="muted" style={{ fontSize: 12.5, marginTop: 16, display: 'flex', gap: 6 }}>
@@ -99,7 +121,6 @@ export default function SignIn() {
           <button type="button" className="link" onClick={() => setPage('signup')}>Request an account</button>
           <button type="button" className="link" onClick={() => setPage('help')}>Help</button>
           <button type="button" className="link" onClick={() => setPage('privacy')}>Privacy</button>
-          <button type="button" className="link" onClick={async () => { const ev = (window as any).__nivasInstall; if (!ev) return setPage('install'); ev.prompt(); await ev.userChoice; (window as any).__nivasInstall = null; }}>Install app</button>
         </p>
         {page && (
           <div className="scrim" onClick={() => setPage('')}>
@@ -108,7 +129,7 @@ export default function SignIn() {
               <div className="pad" style={{ display: 'grid', gap: 10, fontSize: 14.5, lineHeight: 1.55 }}>
                 {page === 'signup' ? <SignUp onDone={() => setPage('')} /> : page === 'install' ? (
                   <>
-                    <p><b>Android (Chrome).</b> Open the browser menu and choose Install app or Add to Home screen.</p>
+                    <p><b>Android.</b> Open this page in <b>Chrome</b> itself, not inside another app (in a chat or social app, tap ⋮ then <b>Open in Chrome</b>). Then tap ⋮ and choose <b>Install app</b> or <b>Add to Home screen</b>.</p>
                     <p><b>iPhone (Safari).</b> Tap Share, then Add to Home Screen.</p>
                     <p><b>Computer (Chrome or Edge).</b> Use the install icon at the right end of the address bar.</p>
                     <p>The app opens full screen and keeps working without a connection. When a new version is published, a bar at the top asks you to update.</p>

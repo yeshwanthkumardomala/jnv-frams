@@ -1,5 +1,5 @@
 // Offline cache. Pages and the version file always try the network first, so a new release is picked up as soon as the device is online.
-const CACHE = 'nivas-v2';
+const CACHE = 'nivas-v3';
 const CORE = ['./', './manifest.webmanifest', './icon-192.png', './icon-512.png', './logo.png', './mark.png'];
 self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE))); });
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
