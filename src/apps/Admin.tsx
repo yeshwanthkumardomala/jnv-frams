@@ -2,6 +2,7 @@
 import type React from 'react';
 import { useEffect, useMemo, useState } from 'react';
 import { useStore } from '@/lib/store';
+import { pickPhoto } from '@/components/Extras';
 import { useNav, APPS } from '@/components/Shell';
 import Icon from '@/components/Icon';
 import { Chip, Confirm, Empty, Field, Workspace } from '@/components/ui';
@@ -56,6 +57,7 @@ export default function Admin() {
     { id: 'centre', label: 'Command centre', icon: 'home', group: 'Oversee' },
     { id: 'users', label: 'Users and logins', icon: 'people', group: 'Accounts', count: d.staff.length },
     { id: 'requests', label: 'Account requests', icon: 'people', group: 'Accounts' },
+    { id: 'helpr', label: 'Help reports and change requests', icon: 'people', group: 'Accounts' },
     { id: 'parents', label: 'Parent accounts', icon: 'people', group: 'Accounts', count: ((d as any).guardians || []).length },
     { id: 'security', label: 'Passwords and locks', icon: 'shield', group: 'Accounts' },
     { id: 'perms', label: 'Permissions', icon: 'check', group: 'Access' },
@@ -64,7 +66,7 @@ export default function Admin() {
     { id: 'school', label: 'School and lists', icon: 'settings', group: 'Data' },
     { id: 'backup', label: 'Backup and restore', icon: 'reports', group: 'Data' },
   ];
-  const V: Record<string, () => React.ReactElement> = { centre: Centre, users: Users, requests: Requests, parents: Parents, security: Security, perms: Perms, apps: AppAccess, data: DataEditor, school: School, backup: Backup };
+  const V: Record<string, () => React.ReactElement> = { centre: Centre, users: Users, requests: Requests, helpr: HelpReports, parents: Parents, security: Security, perms: Perms, apps: AppAccess, data: DataEditor, school: School, backup: Backup };
   const View = V[folder];
   return (
     <div className="page">
@@ -484,6 +486,31 @@ function Requests() {
           <tr key={i}><td>{String(r.at).slice(0, 10)}</td><td>{r.name}</td><td>{r.kind}</td><td>{r.ref}{r.note ? ` · ${r.note}` : ''}</td><td>{r.phone}</td><td>{r.status}</td>
             <td><button className="btn" style={{ height: 30 }} onClick={() => save(list.map((x, j) => (j === i ? { ...x, status: x.status === 'Done' ? 'New' : 'Done' } : x)))}>{r.status === 'Done' ? 'Reopen' : 'Mark done'}</button></td></tr>
         ))}
+      </tbody></table></div>
+    </div>
+  );
+}
+
+// Problems reported from Help, and profile changes (name, phone, address) waiting for approval.
+function HelpReports() {
+  const { d, update } = useStore();
+  const [sp, setSp] = useState(d.students[0]?.id || '');
+  const hr: any[] = (d as any).helpReports || [];
+  const cr: any[] = (d as any).changeReqs || [];
+  return (
+    <div className="dash">
+      <div className="dash-h"><div><h1>Help reports and change requests</h1><p>Problems people reported, and profile changes the office must approve.</p></div></div>
+      <div className="tbl"><table><thead><tr><th>When</th><th>Who</th><th>Type</th><th>Message</th><th>Status</th><th></th></tr></thead><tbody>
+        {hr.length === 0 && <tr><td colSpan={6} className="muted">No reports.</td></tr>}
+        {hr.map((r) => <tr key={r.id}><td>{r.at}</td><td>{r.who}</td><td>{r.kind}</td><td>{r.text}</td><td>{r.status}</td><td><button className="btn" style={{ height: 30 }} onClick={() => update((x: any) => { const q = x.helpReports.find((z: any) => z.id === r.id); q.status = q.status === 'Done' ? 'New' : 'Done'; })}>{r.status === 'Done' ? 'Reopen' : 'Mark done'}</button></td></tr>)}
+      </tbody></table></div>
+      <h2 style={{ margin: '20px 0 8px' }}>Student photos (Super admin only)</h2>
+      <div className="toolrow"><select id="sp-stu" className="input" value={sp} onChange={(e) => setSp(e.target.value)} style={{ maxWidth: 320 }}>{d.students.slice(0, 400).map((x) => <option key={x.id} value={x.id}>{x.name} · {x.cls}</option>)}</select>
+        <input id="sp-file" type="file" accept="image/*" onChange={(e) => { const f = e.target.files?.[0]; if (f && sp) pickPhoto(f, (u) => update((x: any) => { x.students.find((z: any) => z.id === sp).photo = u; }, { area: 'Students', what: 'Set a student photo' })); }} /></div>
+      <h2 style={{ margin: '20px 0 8px' }}>Profile change requests</h2>
+      <div className="tbl"><table><thead><tr><th>When</th><th>Who</th><th>Field</th><th>New value</th><th>Status</th><th></th></tr></thead><tbody>
+        {cr.length === 0 && <tr><td colSpan={6} className="muted">None waiting.</td></tr>}
+        {cr.map((r) => <tr key={r.id}><td>{r.at}</td><td>{r.who}</td><td>{r.field}</td><td>{r.value}</td><td>{r.status}</td><td>{r.status === 'Pending' && <><button className="btn btn-pri" style={{ height: 30 }} onClick={() => update((x: any) => { const q = x.changeReqs.find((z: any) => z.id === r.id); q.status = 'Approved'; const m = [...x.staff, ...x.guardians].find((e: any) => e.id === r.by); if (m) m[r.field] = r.value; }, { area: 'Accounts', what: `Approved ${r.field} change for ${r.who}` })}>Approve</button> <button className="btn" style={{ height: 30 }} onClick={() => update((x: any) => { x.changeReqs.find((z: any) => z.id === r.id).status = 'Declined'; })}>Decline</button></>}</td></tr>)}
       </tbody></table></div>
     </div>
   );

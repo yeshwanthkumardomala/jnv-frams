@@ -18,6 +18,7 @@ type Ctx = {
   showToast: (t: string) => void;
   // helpers
   signedIn: boolean;
+  demo: boolean; demoSignIn: (role: string) => void;
   signIn: (login: string, password: string, remember?: boolean) => string;
   prefs: Prefs;
   attest: (pw: string) => boolean;
@@ -51,6 +52,7 @@ const onlineRef = { online: true };
 const prefsRef = { toasts: true };
 export const useStore = () => useContext(C);
 
+const demoRef = { on: false };
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [d, setD] = useState<Data>(() => makeSeed());
   const [userId, setUserId] = useState<string>('EM001');
@@ -58,6 +60,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [toast, setToast] = useState('');
   const [ready, setReady] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
+  const [demo, setDemo] = useState(false);
+  demoRef.on = demo;
   const [online, setOnlineState] = useState(true);
   const [queue, setQueue] = useState<any[]>([]);
 
@@ -78,6 +82,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const showToastRef: { fn?: (m: string) => void } = (globalThis as any).__nivasToast ||= {};
   const persist = (next: Data) => {
+    if (demoRef.on) return;
     try {
       localStorage.setItem(KEY, JSON.stringify(next));
     } catch (e: any) {
@@ -157,7 +162,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     try { (remember ? localStorage : sessionStorage).setItem(KEY + ':user', u.id); (remember ? sessionStorage : localStorage).removeItem(KEY + ':user'); } catch {}
     return '';
   };
-  const signOut = () => { setViewId(null); setSignedIn(false); try { localStorage.removeItem(KEY + ':user'); sessionStorage.removeItem(KEY + ':user'); } catch {} };
+  const demoSignIn = (r: string) => { demoRef.on = true; setDemo(true); setUserId(d.roleUser[r as Role] || 'EM001'); setViewId(null); setSignedIn(true); };
+  const signOut = () => { if (demo) { location.reload(); return; } setViewId(null); setSignedIn(false); try { localStorage.removeItem(KEY + ':user'); sessionStorage.removeItem(KEY + ':user'); } catch {} };
 
   const notify = (text: string) =>
     update((x) => {
@@ -218,7 +224,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return roles.includes(role) || (role === 'vp' && p !== 'settings' && !(d as any).permOverrides?.[p] && roles.includes('principal'));
     },
     update, notify, reset, toast, showToast,
-    signedIn, signIn, signOut, online, setOnline, queue, syncNow, retryQueued, dropQueued, prefs, setPref,
+    demo, demoSignIn, signedIn, signIn, signOut, online, setOnline, queue, syncNow, retryQueued, dropQueued, prefs, setPref,
     attest: (pw) => pwOk(d, realMe.id, pw),
     realMe,
     viewing: !!viewId,

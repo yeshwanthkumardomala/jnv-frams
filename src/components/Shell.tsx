@@ -1,5 +1,6 @@
 'use client';
 import { createContext, Fragment, ReactNode, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { DemoBanner, HelpDialog, Tour } from './Extras';
 import Icon from './Icon';
 import { Avatar, Chip } from './ui';
 import SignIn from './SignIn';
@@ -107,6 +108,7 @@ export default function Shell({ children }: { children: ReactNode }) {
   const [palette, setPalette] = useState(false);
   const [bell, setBell] = useState(false);
   const [acct, setAcct] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
   const [more, setMore] = useState(false);
   const [fresh, setFresh] = useState(false);
   // Tell the person when a newer version has been published, so they can update without losing their place.
@@ -188,7 +190,7 @@ export default function Shell({ children }: { children: ReactNode }) {
             </button>
             <div className="me-wrap">
               <button className="me" onClick={() => setAcct((v) => !v)} aria-haspopup="menu" aria-expanded={acct} title="Account">
-                <Avatar name={me?.name} size={32} color={me?.house ? HOUSE_COLOR[me.house] : undefined} />
+                <Avatar name={me?.name} src={(me as any)?.dp} size={32} color={me?.house ? HOUSE_COLOR[me.house] : undefined} />
                 <span className="me-t">
                   <b>{me?.name}</b>
                   <small>{me?.title}</small>
@@ -201,6 +203,7 @@ export default function Shell({ children }: { children: ReactNode }) {
                     <div className="acct-id"><b>{me?.name}</b><small>{me?.login}</small></div>
                     <button role="menuitem" onClick={() => { setAcct(false); go('profile'); }}>My profile</button>
                     <button role="menuitem" onClick={() => { setAcct(false); go('settings'); }}>Settings</button>
+                    <button role="menuitem" onClick={() => { setAcct(false); setHelpOpen(true); }}>Help and report a problem</button>
                     <div className="acct-lang" data-notr>{LANGS.map((l) => <button key={l.id} className={prefs.lang === l.id ? 'on' : ''} onClick={() => setPref('lang', l.id)}>{l.label}</button>)}</div>
                     <button role="menuitem" className="acct-out" onClick={() => { setAcct(false); signOut(); }}>Sign out</button>
                     <small className="acct-credit">Developed by Sidya.works</small>
@@ -210,6 +213,9 @@ export default function Shell({ children }: { children: ReactNode }) {
             </div>
           </div>
         </header>
+        <DemoBanner />
+        <Tour />
+        {helpOpen && <HelpDialog onClose={() => setHelpOpen(false)} />}
         {fresh && <div className="upd-bar" role="status"><b>A new version of Nivas is ready.</b><span>Your work is saved. Update to get the latest features.</span><button className="btn btn-pri" onClick={applyUpdate}>Update now</button><button className="link" onClick={() => setFresh(false)}>Later</button></div>}
         {emg && <div className="emg-bar" role="alert"><b>{emg.kind} in progress</b><span>Started {fmtStamp(emg.at)}. Follow the plan and count your students.</span>{role !== 'parent' && <button className="btn" onClick={() => go('emergency')}>Open emergency page</button>}</div>}
         {!viewing && (d as any).mustChange?.[realMe?.id] && <SetPassword onSave={setOwnPassword} />}

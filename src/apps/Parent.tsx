@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { useStore } from '@/lib/store';
 import { Avatar, Chip, Meter } from '@/components/ui';
+import { Gate } from '@/components/Extras';
 import { Page, Panel, Stat, Stats, Tbl } from '@/components/kit';
 import { HOUSE_COLOR, PASS_REASONS, addDays, fmtDay, fmtStamp, nowStamp, today } from '@/lib/data';
 
@@ -37,6 +38,9 @@ export default function Parent() {
   const slots: any[] = (d as any).visitSlots;
   const booked = slots.find((x) => x.booked.some((b: any) => b.sid === s.id));
 
+  const AREAS: [string, string, string][] = [['Sports', 'Won the inter-house relay', 'House'], ['Academics', 'Top three in the maths quiz', 'Class'], ['Arts', 'Drew the winning poster for Children\u2019s Day', 'School'], ['Sports', 'Selected for the cluster volleyball team', 'Cluster'], ['Community', 'Led the clean campus drive', 'House'], ['Academics', 'Scored full marks in a science test', 'Class']];
+  const hash = [...s.id].reduce((t, c) => t + c.charCodeAt(0), 0);
+  const ach = [0, 1, 2].map((i) => { const a0 = AREAS[(hash + i * 2) % AREAS.length]; return [addDays(T, -(10 + ((hash + i * 7) % 60))), a0[0], a0[1], a0[2]]; }).sort((x, y) => (y[0] > x[0] ? 1 : -1));
   const request = (e: any) => {
     e.preventDefault();
     if (f.ret < f.out) return showToast('The return date is before the leaving date.');
@@ -65,7 +69,7 @@ export default function Parent() {
     <Page
       title={s.name}
       sub={`Grade ${s.cls} · ${s.house} house · Room ${s.room} · Admission ${s.id}`}
-      tabs={[{ v: 'today', label: 'Today' }, { v: 'learning', label: 'Marks and homework' }, { v: 'pass', label: 'Home pass' }, { v: 'visit', label: 'Visiting day' }, { v: 'money', label: 'Pocket money' }, { v: 'notices', label: `Notices${unread ? ` (${unread})` : ''}` }, { v: 'contact', label: 'Contact the school' }]}
+      tabs={[{ v: 'today', label: 'Today' }, { v: 'learning', label: 'Marks and homework' }, { v: 'ach', label: 'Achievements' }, { v: 'report', label: 'Report card' }, { v: 'details', label: 'Details' }, { v: 'pass', label: 'Home pass' }, { v: 'visit', label: 'Visiting day' }, { v: 'money', label: 'Pocket money' }, { v: 'notices', label: `Notices${unread ? ` (${unread})` : ''}` }, { v: 'contact', label: 'Contact the school' }]}
       tab={tab}
       onTab={setTab}
       lead={<Avatar name={s.name} src={s.photo} color={HOUSE_COLOR[s.house]} size={64} />}
@@ -105,6 +109,31 @@ export default function Parent() {
           </Panel>
           <Panel title={`Homework for ${s.cls}`}>
             <Tbl head={['Subject', 'Task', 'Due']} rows={hw.map((h: any) => [h.subject, h.title + (h.text ? ` (${h.text})` : ''), fmtDay(h.due)])} empty="No homework set." />
+          </Panel>
+        </>
+      )}
+      {tab === 'ach' && (
+        <Panel title="Achievements">
+          <Tbl head={['Date', 'Area', 'Achievement', 'Level']} rows={ach.map((x) => [fmtDay(x[0]), x[1], x[2], <Chip key={x[2]} tone="ok">{x[3]}</Chip>])} empty="No achievements recorded yet." />
+          <p className="muted" style={{ fontSize: 13, marginTop: 8 }}>Sample entries. Teachers will add real ones once the school approves live data.</p>
+        </Panel>
+      )}
+      {tab === 'report' && (
+        <Panel title={`Report card · ${s.name}`} right={<button className="btn" onClick={() => window.print()}>Print</button>}>
+          <Tbl head={['Part', 'Marks', 'Class average']} rows={mine.length ? a.parts.map((p: string, i: number) => [p, mine[i], avg(i)]) : []} empty="No marks yet." />
+          <p style={{ marginTop: 10 }}>Attendance: <b>{pct}%</b> over the last {days.length} school days. Class teacher: <b>{ct?.name || '—'}</b>. House master: <b>{hm?.name || '—'}</b>.</p>
+          <p style={{ marginTop: 6 }}>Achievements: {ach.length ? ach.map((x) => x[2]).join('; ') : 'none yet'}.</p>
+        </Panel>
+      )}
+      {tab === 'details' && (
+        <>
+          <Panel title="About my child">
+            <dl className="kv"><div><dt>Admission</dt><dd>{s.id}</dd></div><div><dt>Class</dt><dd>{s.cls}</dd></div><div><dt>House</dt><dd>{s.house}</dd></div><div><dt>Room</dt><dd>{s.room}</dd></div><div><dt>Class teacher</dt><dd>{ct?.name || '—'}</dd></div><div><dt>House master</dt><dd>{hm?.name || '—'}</dd></div></dl>
+          </Panel>
+          <Panel title="Health details (private)">
+            <Gate label="health details">
+              {sick.length ? <Tbl head={['Date', 'Note']} rows={sick.map((h) => [fmtStamp(h.in), h.note])} /> : <p className="muted">No health room visits.</p>}
+            </Gate>
           </Panel>
         </>
       )}

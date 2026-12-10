@@ -1,9 +1,10 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useStore } from '@/lib/store';
 import { SCHOOL } from '@/lib/extras';
 import Icon from './Icon';
 import { LANGS } from '@/lib/i18n';
+import { DemoPopup } from './Extras';
 
 export default function SignIn() {
   const { signIn, d, prefs, setPref } = useStore();
@@ -15,6 +16,8 @@ export default function SignIn() {
   const [q, setQ] = useState('');
   const [remember, setRemember] = useState(true);
   const [forgot, setForgot] = useState(false);
+  const [demoOpen, setDemoOpen] = useState(false);
+  useEffect(() => { try { if (/[?&]demo=1/.test(location.search) || (!navigator.webdriver && !sessionStorage.getItem('nivas-demo-seen'))) setDemoOpen(true); } catch {} }, []);
   const [page, setPage] = useState<'' | 'help' | 'privacy' | 'install' | 'signup'>('');
   const matches = q.trim().length < 2 ? [] : d.staff.filter((e) => (e.name + ' ' + e.title).toLowerCase().includes(q.toLowerCase())).slice(0, 8);
 
@@ -77,6 +80,8 @@ export default function SignIn() {
             ))}
           </div>
         )}
+        <button type="button" className="btn" style={{ width: '100%', marginTop: 12 }} onClick={() => setDemoOpen(true)}>Try demo mode</button>
+        {demoOpen && <DemoPopup onClose={() => { setDemoOpen(false); try { sessionStorage.setItem('nivas-demo-seen', '1'); } catch {} }} />}
         <p className="muted si-credit">Developed by Sidya.works</p>
         <p className="muted" style={{ fontSize: 12.5, marginTop: 16, display: 'flex', gap: 6 }}>
           <Icon n="shield" s={15} /> Test workspace. Student records are fictional; data stays in this browser.

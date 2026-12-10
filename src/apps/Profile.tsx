@@ -3,12 +3,18 @@ import { useEffect, useState } from 'react';
 import { useStore } from '@/lib/store';
 import { useNav } from '@/components/Shell';
 import { Avatar, Chip, Field } from '@/components/ui';
+import { pickPhoto } from '@/components/Extras';
+import { LANGS } from '@/lib/i18n';
+import { nowStamp } from '@/lib/data';
 import { HOUSE_COLOR, ROLES, cardToken, fmtDate, fmtStamp, today } from '@/lib/data';
 
 export default function Profile() {
-  const { d, me, role, update, showToast, signOut, emp } = useStore();
+  const { d, me, role, update, showToast, signOut, emp, prefs, setPref } = useStore();
   const { go } = useNav();
-  const [f, setF] = useState({ phone: me?.phone || '', email: me?.email || '' });
+  const [f, setF] = useState({ phone: me?.phone || '', email: me?.email || '', address: (me as any)?.address || '' });
+  const [about, setAbout] = useState((me as any)?.about || '');
+  const [emg, setEmg] = useState((me as any)?.emgName || '');
+  const mine = (x: any) => [...x.staff, ...((x as any).guardians || [])].find((e: any) => e.id === me.id);
   const [token, setToken] = useState('');
   useEffect(() => { if (me) cardToken(me.id).then(setToken).catch(() => {}); }, [me?.id]);
   const T = today();
@@ -19,7 +25,11 @@ export default function Profile() {
     <div className="dash" style={{ maxWidth: 1100 }}>
       <div className="dash-h">
         <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
-          <Avatar name={me?.name} size={64} color={me?.house ? HOUSE_COLOR[me.house] : undefined} />
+          <label style={{ cursor: 'pointer', position: 'relative' }} title="Change photo">
+            <Avatar name={me?.name} src={(me as any)?.dp} size={64} color={me?.house ? HOUSE_COLOR[me.house] : undefined} />
+            <input id="pf-dp" type="file" accept="image/*" style={{ display: 'none' }} onChange={(e) => { const fl = e.target.files?.[0]; if (fl) pickPhoto(fl, (u) => update((x: any) => { mine(x).dp = u; }, { area: 'Profile', what: 'Changed own photo' })); }} />
+            <small className="muted" style={{ display: 'block', textAlign: 'center', fontSize: 11 }}>Change</small>
+          </label>
           <div>
             <h1>{me?.name}</h1>
             <p>{me?.title} · Staff ID {me?.login} · signed in as {ROLES.find((r) => r.id === role)?.label}</p>
@@ -37,11 +47,17 @@ export default function Profile() {
             <div><dt>House</dt><dd>{me?.house || '—'}</dd></div>
             <div><dt>Today</dt><dd>{d.staffAtt[T]?.[me?.id] === 'P' ? 'Present' : d.staffAtt[T]?.[me?.id] || 'Not marked'}</dd></div>
           </dl>
-          <form className="form" onSubmit={(e) => { e.preventDefault(); update((x) => { const m = x.staff.find((s) => s.id === me.id); m.phone = f.phone; m.email = f.email; }, { area: 'Profile', what: 'Updated contact details' }); showToast('Saved'); }}>
+          <div className="form">
+            <Field label="About me"><textarea id="pf-about" className="input" rows={2} value={about} onChange={(e) => setAbout(e.target.value)} /></Field>
+            <Field label="Emergency contact name"><input id="pf-emg" className="input" value={emg} onChange={(e) => setEmg(e.target.value)} /></Field>
+            <Field label="Language"><select className="input" value={prefs.lang} onChange={(e) => setPref('lang', e.target.value)}>{LANGS.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}</select></Field>
+            <div className="form-actions"><button id="pf-save" className="btn btn-pri" onClick={() => { update((x: any) => { const m = mine(x); m.about = about; m.emgName = emg; }, { area: 'Profile', what: 'Updated own profile' }); showToast('Saved.'); }}>Save</button></div>
+            <p className="muted" style={{ fontSize: 13, marginTop: 8 }}>Phone, email and address changes go to the office to approve.</p>
             <Field label="Phone"><input id="pf-phone" className="input" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></Field>
             <Field label="Email"><input id="pf-email" className="input" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field>
-            <div className="form-actions"><button className="btn btn-pri">Save</button></div>
-          </form>
+            <Field label="Address"><input id="pf-addr" className="input" value={f.address} onChange={(e) => setF({ ...f, address: e.target.value })} /></Field>
+            <div className="form-actions"><button id="pf-req" className="btn" onClick={() => { const ch = (['phone', 'email', 'address'] as const).filter((k) => f[k] !== ((me as any)?.[k] || '')); if (!ch.length) return showToast('Nothing changed.'); update((x: any) => { (x.changeReqs ||= []); ch.forEach((k, i) => x.changeReqs.unshift({ id: 'CR' + Date.now() + i, at: nowStamp(), by: me.id, who: me.name, field: k, value: f[k], status: 'Pending' })); }, { area: 'Profile', what: 'Asked the office to change contact details' }); showToast('Sent to the office for approval.'); }}>Ask the office to change</button></div>
+          </div>
         </section>
         <div className="dash-col">
           <section className="panel">
