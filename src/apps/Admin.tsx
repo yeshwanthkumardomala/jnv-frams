@@ -3,7 +3,8 @@ import type React from 'react';
 import { useEffect, useMemo, useState } from 'react';
 import { useStore } from '@/lib/store';
 import { pickPhoto } from '@/components/Extras';
-import { adminCall } from '@/lib/cloud';
+import { adminCall, client } from '@/lib/cloud';
+import { DEFAULT_ROUTES } from '@/lib/routing';
 import { exportXlsx, exportCsv, importXlsx, tablesOf } from '@/lib/dataio';
 import { useNav, APPS } from '@/components/Shell';
 import Icon from '@/components/Icon';
@@ -60,6 +61,7 @@ export default function Admin() {
     { id: 'users', label: 'Users and logins', icon: 'people', group: 'Accounts', count: d.staff.length },
     { id: 'requests', label: 'Account requests', icon: 'people', group: 'Accounts' },
     { id: 'cloud', label: 'Cloud accounts', icon: 'people', group: 'Accounts' },
+    { id: 'routing', label: 'Request routing', icon: 'people', group: 'Accounts' },
     { id: 'helpr', label: 'Help reports and change requests', icon: 'people', group: 'Accounts' },
     { id: 'parents', label: 'Parent accounts', icon: 'people', group: 'Accounts', count: ((d as any).guardians || []).length },
     { id: 'security', label: 'Passwords and locks', icon: 'shield', group: 'Accounts' },
@@ -69,7 +71,7 @@ export default function Admin() {
     { id: 'school', label: 'School and lists', icon: 'settings', group: 'Data' },
     { id: 'backup', label: 'Backup and restore', icon: 'reports', group: 'Data' },
   ];
-  const V: Record<string, () => React.ReactElement> = { centre: Centre, users: Users, requests: Requests, helpr: HelpReports, cloud: CloudAccounts, parents: Parents, security: Security, perms: Perms, apps: AppAccess, data: DataEditor, school: School, backup: Backup };
+  const V: Record<string, () => React.ReactElement> = { centre: Centre, users: Users, requests: Requests, helpr: HelpReports, routing: Routing, cloud: CloudAccounts, parents: Parents, security: Security, perms: Perms, apps: AppAccess, data: DataEditor, school: School, backup: Backup };
   const View = V[folder];
   return (
     <div className="page">
@@ -507,14 +509,17 @@ function Requests() {
 function HelpReports() {
   const { d, update } = useStore();
   const [sp, setSp] = useState(d.students[0]?.id || '');
-  const hr: any[] = (d as any).helpReports || [];
+  const [cloudHr, setCloudHr] = useState<any[]>([]);
+  const { cloud } = useStore();
+  useEffect(() => { if (cloud.on) client().from('help_reports').select('*').order('created_at', { ascending: false }).limit(100).then((r) => setCloudHr((r.data || []).map((x: any) => ({ id: 'c' + x.id, at: String(x.created_at).slice(0, 16).replace('T', ' '), who: x.who + (x.role === 'guest' ? ' (guest)' : ''), kind: 'Message', text: x.message, status: x.status || 'New', cloud: x.id })))); }, [cloud.on]);
+  const hr: any[] = [...cloudHr, ...((d as any).helpReports || [])];
   const cr: any[] = (d as any).changeReqs || [];
   return (
     <div className="dash">
       <div className="dash-h"><div><h1>Help reports and change requests</h1><p>Problems people reported, and profile changes the office must approve.</p></div></div>
       <div className="tbl"><table><thead><tr><th>When</th><th>Who</th><th>Type</th><th>Message</th><th>Status</th><th></th></tr></thead><tbody>
         {hr.length === 0 && <tr><td colSpan={6} className="muted">No reports.</td></tr>}
-        {hr.map((r) => <tr key={r.id}><td>{r.at}</td><td>{r.who}</td><td>{r.kind}</td><td>{r.text}</td><td>{r.status}</td><td><button className="btn" style={{ height: 30 }} onClick={() => update((x: any) => { const q = x.helpReports.find((z: any) => z.id === r.id); q.status = q.status === 'Done' ? 'New' : 'Done'; })}>{r.status === 'Done' ? 'Reopen' : 'Mark done'}</button></td></tr>)}
+        {hr.map((r) => <tr key={r.id}><td>{r.at}</td><td>{r.who}</td><td>{r.kind}</td><td>{r.text}</td><td>{r.status}</td><td><button className="btn" style={{ height: 30 }} onClick={() => (r.cloud ? client().from('help_reports').update({ status: r.status === 'Done' ? 'New' : 'Done' }).eq('id', r.cloud).then(() => setCloudHr((l) => l.map((z) => (z.id === r.id ? { ...z, status: z.status === 'Done' ? 'New' : 'Done' } : z)))) : update((x: any) => { const q = x.helpReports.find((z: any) => z.id === r.id); q.status = q.status === 'Done' ? 'New' : 'Done'; }))}>{r.status === 'Done' ? 'Reopen' : 'Mark done'}</button></td></tr>)}
       </tbody></table></div>
       <h2 style={{ margin: '20px 0 8px' }}>Student photos (Super admin only)</h2>
       <div className="toolrow"><select id="sp-stu" className="input" value={sp} onChange={(e) => setSp(e.target.value)} style={{ maxWidth: 320 }}>{d.students.slice(0, 400).map((x) => <option key={x.id} value={x.id}>{x.name} · {x.cls}</option>)}</select>
@@ -585,3 +590,25 @@ function CloudAccounts() {
   );
 }
 function Panel2({ title, children }: { title: string; children: React.ReactNode }) { return <section className="panel" style={{ marginBottom: 12 }}><div className="panel-h"><h2>{title}</h2></div>{children}</section>; }
+
+// Who handles which kind of parent message, and when it escalates to the principal.
+function Routing() {
+  const { d, update } = useStore();
+  const rules: Record<string, { to: string; hours: number }> = (d as any).routing || DEFAULT_ROUTES;
+  const msgs: any[] = d.complaints.filter((c: any) => c.fromParent);
+  const ageH = (at: string) => { const t = Date.parse(String(at).replace(' ', 'T')); return isNaN(t) ? 0 : (Date.now() - t) / 3600000; };
+  const set = (k: string, v: any) => update((x: any) => { x.routing = { ...(x.routing || DEFAULT_ROUTES), [k]: { ...(x.routing || DEFAULT_ROUTES)[k], ...v } }; }, { area: 'Routing', what: `Changed routing for ${k}` });
+  return (
+    <div className="dash">
+      <div className="dash-h"><div><h1>Request routing</h1><p>Where each parent message goes, and when it goes up to the principal if nobody has replied.</p></div></div>
+      <div className="tbl"><table><thead><tr><th>Topic</th><th>Goes to</th><th>Escalate after (hours)</th></tr></thead><tbody>
+        {Object.entries(rules).map(([k, r]) => <tr key={k}><td>{k}</td><td><select className="input" value={r.to} onChange={(e) => set(k, { to: e.target.value })}>{['principal', 'vp', 'teacher', 'warden', 'office', 'nurse'].map((o) => <option key={o}>{o}</option>)}</select></td><td><input className="input" type="number" min={1} value={r.hours} onChange={(e) => set(k, { hours: +e.target.value || 1 })} style={{ maxWidth: 90 }} /></td></tr>)}
+      </tbody></table></div>
+      <h2 style={{ margin: '20px 0 8px' }}>Parent messages</h2>
+      <div className="tbl"><table><thead><tr><th>When</th><th>Topic</th><th>Handled by</th><th>Status</th></tr></thead><tbody>
+        {msgs.length === 0 && <tr><td colSpan={4} className="muted">No parent messages.</td></tr>}
+        {msgs.slice(0, 40).map((c: any) => { const esc = c.status === 'New' && c.escalateH && ageH(c.at) > c.escalateH; return <tr key={c.id}><td>{c.at}</td><td>{c.cat}</td><td>{esc ? 'principal (escalated)' : c.route || 'principal'}</td><td>{c.status}</td></tr>; })}
+      </tbody></table></div>
+    </div>
+  );
+}

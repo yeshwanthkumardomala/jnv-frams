@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useStore } from '@/lib/store';
 import { Avatar, Chip, Meter } from '@/components/ui';
 import { Gate } from '@/components/Extras';
+import { DEFAULT_ROUTES } from '@/lib/routing';
 import { Page, Panel, Stat, Stats, Tbl } from '@/components/kit';
 import { HOUSE_COLOR, PASS_REASONS, addDays, fmtDay, fmtStamp, nowStamp, today } from '@/lib/data';
 
@@ -62,7 +63,7 @@ export default function Parent() {
   const send = (e: any) => {
     e.preventDefault();
     if (!msg.text.trim()) return;
-    update((x: any) => { x.complaints.unshift({ id: `CB-${x.complaints.length + 1}`, at: nowStamp(), cat: msg.cat, house: s.house, text: msg.text.trim(), status: 'New', note: '', fromParent: true }); }, { area: 'Complaints', what: 'Message from a parent' });
+    update((x: any) => { const rule = ((x.routing ||= DEFAULT_ROUTES)[msg.cat]) || { to: 'principal', hours: 24 }; x.complaints.unshift({ route: rule.to, escalateH: rule.hours, id: `CB-${x.complaints.length + 1}`, at: nowStamp(), cat: msg.cat, house: s.house, text: msg.text.trim(), status: 'New', note: '', fromParent: true }); }, { area: 'Complaints', what: 'Message from a parent' });
     setMsg({ ...msg, text: '' });
     showToast('Sent to the school. Your name is not shown to the house staff.');
   };

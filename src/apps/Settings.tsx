@@ -72,6 +72,8 @@ export default function Settings() {
         </div>
         <Switch on={!prefs.motion} onChange={(v) => setPref('motion', !v)} label="Reduce motion" hint="Turns off panel animations" />
         <Switch on={prefs.toasts} onChange={(v) => setPref('toasts', v)} label="Show confirmation messages" hint="Small messages at the bottom after you save" />
+        <Switch on={prefs.quiet} onChange={(v) => setPref('quiet', v)} label="Quiet hours" hint="No pop-up messages or sounds during these hours. Emergencies still show." />
+        {prefs.quiet && <div className="toolrow"><label className="field"><span>From</span><input className="input" type="time" value={prefs.qFrom} onChange={(e) => setPref('qFrom', e.target.value)} /></label><label className="field"><span>Until</span><input className="input" type="time" value={prefs.qTo} onChange={(e) => setPref('qTo', e.target.value)} /></label></div>}
       </section>
 
       <section className="panel">

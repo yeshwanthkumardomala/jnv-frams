@@ -49,13 +49,15 @@ type Ctx = {
   hasOwnPassword: (id: string) => boolean;
 };
 
-export type Prefs = { theme: 'system' | 'light' | 'dark'; accent: string; size: 'sm' | 'md' | 'lg'; density: 'comfortable' | 'compact'; motion: boolean; toasts: boolean; start: string; sound: boolean; lang: 'en' | 'te' | 'hi' };
-const DEFAULT_PREFS: Prefs = { theme: 'system', accent: 'pine', size: 'md', density: 'comfortable', motion: true, toasts: true, start: 'home', sound: false, lang: 'en' };
+export type Prefs = { theme: 'system' | 'light' | 'dark'; accent: string; size: 'sm' | 'md' | 'lg'; density: 'comfortable' | 'compact'; motion: boolean; toasts: boolean; start: string; sound: boolean; lang: 'en' | 'te' | 'hi'; quiet: boolean; qFrom: string; qTo: string };
+const DEFAULT_PREFS: Prefs = { theme: 'system', accent: 'pine', size: 'md', density: 'comfortable', motion: true, toasts: true, start: 'home', sound: false, lang: 'en', quiet: false, qFrom: '21:30', qTo: '06:00' };
 // Demo only: one shared password for every account. The real backend must force each person to set their own at first sign-in.
 const DEMO_PASSWORD = '123456';
 const C = createContext<Ctx>(null as any);
 const onlineRef = { online: true };
 const prefsRef = { toasts: true };
+const quietRef = { on: false, from: '21:30', to: '06:00' };
+const inQuiet = () => { if (!quietRef.on) return false; const n = new Date(); const t = n.getHours() * 60 + n.getMinutes(); const m = (s: string) => +s.slice(0, 2) * 60 + +s.slice(3, 5); const a = m(quietRef.from), b = m(quietRef.to); return a <= b ? t >= a && t < b : t >= a || t < b; };
 export const useStore = () => useContext(C);
 
 export const demoRef = { on: false, apps: null as string[] | null };
@@ -213,6 +215,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   onlineRef.online = online;
   prefsRef.toasts = prefs.toasts;
+  quietRef.on = prefs.quiet; quietRef.from = prefs.qFrom; quietRef.to = prefs.qTo;
   const setOnline = (v: boolean) => { setOnlineState(v); if (v) setTimeout(() => setQueue([]), 1200); };
   const syncNow = () => { if (online) setQueue([]); };
   const retryQueued = (id: number) => setQueue((q) => (onlineRef.online ? q.filter((x) => x.id !== id) : q.map((x) => (x.id === id ? { ...x, tries: x.tries + 1 } : x))));
@@ -244,7 +247,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     });
 
   const showToast = (t: string) => {
-    if (!prefsRef.toasts) return;
+    if (!prefsRef.toasts || inQuiet()) return;
     setToast(t);
     window.clearTimeout((window as any).__nt);
     (window as any).__nt = window.setTimeout(() => setToast(''), 2600);
