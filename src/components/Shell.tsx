@@ -46,6 +46,7 @@ export const APPS = [
   { id: 'assets', label: 'Assets and labs', icon: 'labs', group: 'Staff', roles: ['office', 'principal', 'vp', 'teacher'] },
   { id: 'staffhr', label: 'Leave and training', icon: 'people', group: 'Staff', roles: EVERYONE },
   { id: 'returns', label: 'Returns', icon: 'reports', group: 'Oversight', roles: ['principal', 'vp', 'office'] },
+  { id: 'board', label: 'Class board', icon: 'attendance', group: 'Students', roles: ['teacher'] },
   { id: 'rfid', label: 'RFID attendance', icon: 'card', group: 'Students', roles: ['principal', 'vp', 'teacher', 'warden'] },
   { id: 'admin', label: 'Super admin', icon: 'shield', group: 'Oversight', roles: ['admin', 'principal'] },
   { id: 'reports', label: 'Reports', icon: 'reports', group: 'Oversight', roles: ['principal', 'vp', 'office'] },

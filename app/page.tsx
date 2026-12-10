@@ -7,6 +7,7 @@ import Home from '@/apps/Home';
 import Desk from '@/apps/Desk';
 import CalendarApp from '@/apps/Calendar';
 import People from '@/apps/People';
+import Board from '@/apps/Board';
 import Attendance from '@/apps/Attendance';
 import Hostel from '@/apps/Hostel';
 import Passes from '@/apps/Passes';
@@ -52,6 +53,7 @@ const VIEWS: Record<string, React.ComponentType> = {
   calendar: CalendarApp,
   people: People,
   attendance: Attendance,
+  board: Board,
   hostel: Hostel,
   passes: Passes,
   health: Health,

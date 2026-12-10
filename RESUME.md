@@ -73,3 +73,5 @@ Owner decisions (10 Dec 2026): no SMS/WhatsApp (parents log in on this platform)
 - Done: tables profiles, collection_perms, records, requests, routing_rules, audit_log (SHA-256 chain, immutable, audit_verify()), backups; RLS on all; private `media` bucket; pg_cron `nivas-nightly-backup` 22:00 IST (keeps 14); Edge Function `admin-users` (create/import/reset/status/link/backup/download/restore, Super admin only).
 - Login = school ID mapped to `<id>@nivas.school` auth email.
 - TODO: first Super admin account (owner chooses password), connect front end (IndexedDB offline store + outbox), board attendance swipe, DP/profile edit, requests inbox, 3 languages, Vercel deploy.
+- Done: Class board (src/apps/Board.tsx) — teacher's own login → own class (classOf), swipe cards right/left/up + buttons + undo, RFID wedge taps, monitor mode → "waiting for teacher check" → teacher submits. Board-number binding is still to do.
+- Still TODO: DP + profile self-edit/approvals, requests inbox + routing UI, full 3-language text, front-end ↔ Supabase sync, Vercel deploy.
