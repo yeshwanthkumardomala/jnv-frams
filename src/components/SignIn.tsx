@@ -12,6 +12,9 @@ export default function SignIn() {
   const [err, setErr] = useState('');
   const [find, setFind] = useState(false);
   const [q, setQ] = useState('');
+  const [remember, setRemember] = useState(true);
+  const [forgot, setForgot] = useState(false);
+  const [page, setPage] = useState<'' | 'help' | 'privacy'>('');
   const matches = q.trim().length < 2 ? [] : d.staff.filter((e) => (e.name + ' ' + e.title).toLowerCase().includes(q.toLowerCase())).slice(0, 8);
 
   return (
@@ -33,7 +36,7 @@ export default function SignIn() {
         className="si-card"
         onSubmit={(e) => {
           e.preventDefault();
-          const m = signIn(login, password);
+          const m = signIn(login, password, remember);
           setErr(m);
         }}
       >
@@ -53,6 +56,12 @@ export default function SignIn() {
             <button type="button" className="link" style={{ position: 'absolute', right: 12, top: 10 }} onClick={() => setShow(!show)}>{show ? 'Hide' : 'Show'}</button>
           </span>
         </label>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 12, gap: 8, flexWrap: 'wrap' }}>
+          <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 14 }}><input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} style={{ width: 17, height: 17, accentColor: 'var(--brand)' }} /> Keep me signed in on this device</label>
+          <button type="button" className="link" onClick={() => setForgot(!forgot)}>Forgot password?</button>
+        </div>
+        {forgot && <p className="muted" style={{ fontSize: 13.5, marginTop: 8, padding: '10px 12px', background: 'var(--pane-2)', borderRadius: 10 }}>Ask the school office to reset it. Once the secure backend is connected, you'll be able to reset it yourself with a code sent to your registered phone.</p>}
+        {!remember && <p className="muted" style={{ fontSize: 12.5, marginTop: 6 }}>On a shared computer you'll be signed out when this browser closes.</p>}
         {err && <p style={{ color: 'var(--bad)', fontSize: 14, marginTop: 10 }}>{err}</p>}
         <button className="btn btn-pri" style={{ width: '100%', height: 44, marginTop: 18, fontSize: 15 }}>Sign in</button>
         <button type="button" className="link" style={{ marginTop: 14 }} onClick={() => setFind(!find)}>
@@ -70,8 +79,36 @@ export default function SignIn() {
           </div>
         )}
         <p className="muted" style={{ fontSize: 12.5, marginTop: 16, display: 'flex', gap: 6 }}>
-          <Icon n="shield" s={15} /> Demo workspace with fictional student and staff records.
+          <Icon n="shield" s={15} /> Test workspace. Student records are fictional; data stays in this browser.
         </p>
+        <p style={{ fontSize: 13, marginTop: 10, display: 'flex', gap: 14 }}>
+          <button type="button" className="link" onClick={() => setPage('help')}>Help</button>
+          <button type="button" className="link" onClick={() => setPage('privacy')}>Privacy</button>
+        </p>
+        {page && (
+          <div className="scrim" onClick={() => setPage('')}>
+            <div className="palette" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={page === 'help' ? 'Help' : 'Privacy'}>
+              <div className="sheet-h"><b>{page === 'help' ? 'Help' : 'Privacy'}</b><button type="button" className="icon-btn" onClick={() => setPage('')} aria-label="Close"><Icon n="x" /></button></div>
+              <div className="pad" style={{ display: 'grid', gap: 10, fontSize: 14.5, lineHeight: 1.55 }}>
+                {page === 'help' ? (
+                  <>
+                    <p><b>Signing in.</b> Use the staff ID given to you by the office (for example RR-TGT03) and your password. If you don't know your ID, use “Don't know your staff ID?” and search your name.</p>
+                    <p><b>Moving around.</b> Your apps are on the left (on a phone, at the bottom). Press Ctrl K or the search box to jump anywhere or start an action.</p>
+                    <p><b>Duties.</b> Open Duties, press Start when your duty begins, tick the checklist, add photos, then sign with your password. Someone else reviews it.</p>
+                    <p><b>No connection?</b> Keep working. Changes wait in the outbox (the sync chip at the top) and are sent when you're back online.</p>
+                  </>
+                ) : (
+                  <>
+                    <p>Only school staff can sign in. Each person sees what their role needs: a cook sees duties and the staff room, not student health records.</p>
+                    <p>Every change is recorded with who made it and when. The principal can review this trail.</p>
+                    <p>ID cards carry a scrambled code (SHA-256), never a name, phone number or address.</p>
+                    <p>This test version keeps everything in this browser only. Staff phone numbers and emails are not stored here; they will live in the secure backend.</p>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
       </form>
     </div>
   );

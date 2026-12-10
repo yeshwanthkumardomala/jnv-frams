@@ -144,6 +144,15 @@ export default function Settings() {
         </section>
       )}
 
+      <section className="panel">
+        <div className="panel-h"><h2>Install on this device</h2></div>
+        <p className="muted" style={{ marginBottom: 10, fontSize: 14 }}>Add Nivas to the home screen so it opens like an app, full screen, and keeps working without a connection.</p>
+        <div className="toolrow">
+          <button className="btn btn-pri" onClick={async () => { const ev = (window as any).__nivasInstall; if (!ev) return showToast('Use the browser menu: Android Chrome → Add to home screen; iPhone Safari → Share → Add to Home Screen'); ev.prompt(); await ev.userChoice; (window as any).__nivasInstall = null; }}>Install app</button>
+          <span className="muted" style={{ fontSize: 13 }}>iPhone: Share → Add to Home Screen</span>
+        </div>
+      </section>
+
       {editable && <Rollover />}
 
       {editable && (

@@ -1,5 +1,5 @@
 'use client';
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, ReactNode } from 'react';
 import { makeSeed, Data, Role, PERMS, nowStamp, today } from './data';
 
 const KEY = 'nivas-jnvrr-v5';
@@ -17,7 +17,7 @@ type Ctx = {
   showToast: (t: string) => void;
   // helpers
   signedIn: boolean;
-  signIn: (login: string, password: string) => string;
+  signIn: (login: string, password: string, remember?: boolean) => string;
   prefs: Prefs;
   attest: (pw: string) => boolean;
   setPref: (k: keyof Prefs, v: any) => void;
@@ -61,7 +61,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const parsed = JSON.parse(raw);
         if (parsed?.v === 5) setD(parsed);
       }
-      const u = localStorage.getItem(KEY + ':user');
+      const u = localStorage.getItem(KEY + ':user') || sessionStorage.getItem(KEY + ':user');
       if (u) { setUserId(u); setSignedIn(true); }
       const pr = localStorage.getItem('nivas-prefs');
       if (pr) setPrefs({ ...DEFAULT_PREFS, ...JSON.parse(pr) });
@@ -116,16 +116,23 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const syncNow = () => { if (online) setQueue([]); };
   const retryQueued = (id: number) => setQueue((q) => (onlineRef.online ? q.filter((x) => x.id !== id) : q.map((x) => (x.id === id ? { ...x, tries: x.tries + 1 } : x))));
   const dropQueued = (id: number) => setQueue((q) => q.filter((x) => x.id !== id));
-  const signIn = (login: string, password: string) => {
+  // Five wrong passwords in a row locks sign-in on this device for a minute.
+  const fails = useRef({ n: 0, until: 0 });
+  const signIn = (login: string, password: string, remember = true) => {
+    if (Date.now() < fails.current.until) return `Too many wrong attempts. Try again in ${Math.ceil((fails.current.until - Date.now()) / 1000)} seconds.`;
     const u = d.staff.find((e) => e.login.toLowerCase() === login.trim().toLowerCase());
-    if (!u) return 'No account with that staff ID.';
-    if (password !== DEMO_PASSWORD) return 'Wrong password.';
+    if (!u || password !== DEMO_PASSWORD) {
+      fails.current.n++;
+      if (fails.current.n >= 5) { fails.current = { n: 0, until: Date.now() + 60000 }; return 'Too many wrong attempts. Sign-in is locked for one minute.'; }
+      return !u ? 'No account with that staff ID.' : 'Wrong password.';
+    }
+    fails.current.n = 0;
     setUserId(u.id);
     setSignedIn(true);
-    try { localStorage.setItem(KEY + ':user', u.id); } catch {}
+    try { (remember ? localStorage : sessionStorage).setItem(KEY + ':user', u.id); (remember ? sessionStorage : localStorage).removeItem(KEY + ':user'); } catch {}
     return '';
   };
-  const signOut = () => { setSignedIn(false); try { localStorage.removeItem(KEY + ':user'); } catch {} };
+  const signOut = () => { setSignedIn(false); try { localStorage.removeItem(KEY + ':user'); sessionStorage.removeItem(KEY + ':user'); } catch {} };
 
   const notify = (text: string) =>
     update((x) => {
