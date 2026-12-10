@@ -1,4 +1,5 @@
 // Sample data generator. Everything here is fictional.
+import { makeExtras } from './extras';
 
 export const HOUSES = ['Amber', 'Teal', 'Indigo', 'Coral'] as const;
 export const HOUSE_COLOR: Record<string, string> = {
@@ -68,6 +69,14 @@ export const PERMS: Record<string, { label: string; roles: Role[] }> = {
   editPeople: { label: 'Add and edit records', roles: ['office', 'principal'] },
   health: { label: 'Admit and discharge (health room)', roles: ['nurse', 'warden', 'principal'] },
   duty: { label: 'Write the duty log', roles: ['principal', 'teacher', 'warden'] },
+  assignTasks: { label: 'Assign and review tasks', roles: ['principal'] },
+  staffAtt: { label: 'Mark staff attendance', roles: ['office', 'principal'] },
+  cards: { label: 'Manage ID cards', roles: ['office', 'principal'] },
+  dining: { label: 'Record dining counts', roles: ['office', 'principal', 'warden'] },
+  programmes: { label: 'Manage grant programmes', roles: ['principal', 'office'] },
+  marks: { label: 'Enter marks', roles: ['teacher', 'principal'] },
+  counsel: { label: 'Run counselling sessions', roles: ['teacher', 'principal'] },
+  post: { label: 'Post to community feeds', roles: ['principal', 'teacher', 'warden', 'office', 'nurse'] },
   ackDuty: { label: 'Sign off duty logs', roles: ['principal'] },
   notices: { label: 'Publish notices', roles: ['principal', 'office'] },
   approveLeave: { label: 'Approve staff leave', roles: ['principal'] },
@@ -263,11 +272,11 @@ export function makeSeed() {
 
   const staffAtt: Record<string, Record<string, string>> = { [T]: {} };
   staff.forEach((e, i) => {
-    if (i < 19) staffAtt[T][e.id] = i === 9 ? 'Leave' : i === 15 ? 'Duty' : 'P';
+    if (i < 19) staffAtt[T][e.id] = i === 7 ? 'Leave' : i === 15 ? 'Duty' : 'P';
   });
 
   const leaves = [
-    { id: 'LV-01', eid: 'EM010', from: T, to: addDays(T, 1), type: 'Casual', reason: 'Family function', status: 'Approved' },
+    { id: 'LV-01', eid: 'EM008', from: T, to: addDays(T, 1), type: 'Casual', reason: 'Family function', status: 'Approved' },
     { id: 'LV-02', eid: 'EM014', from: addDays(T, 3), to: addDays(T, 3), type: 'Casual', reason: 'Bank work', status: 'Pending' },
     { id: 'LV-03', eid: 'EM018', from: addDays(T, 5), to: addDays(T, 7), type: 'Earned', reason: 'Travel home', status: 'Pending' },
     { id: 'LV-04', eid: 'EM008', from: addDays(T, -9), to: addDays(T, -8), type: 'Medical', reason: 'Fever', status: 'Approved' },
@@ -311,9 +320,10 @@ export function makeSeed() {
   ];
 
   return {
-    v: 1,
-    school: { name: 'Greenfield Residential School', year: '2026–27', city: 'Sample city' },
+    v: 2,
+    school: { id: 'greenfield', name: 'Greenfield Residential School', year: '2026–27', city: 'Sample city' },
     students, staff, roleUser, att, passes, health, checkins, cards, staffAtt, leaves, duty, notices, events, audit, notifs,
+    ...makeExtras(staff, active),
   };
 }
 
