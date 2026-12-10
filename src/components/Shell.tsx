@@ -1,10 +1,10 @@
 'use client';
-import { createContext, ReactNode, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, Fragment, ReactNode, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import Icon from './Icon';
 import { Avatar, Chip } from './ui';
 import SignIn from './SignIn';
 import { useStore } from '@/lib/store';
-import { ROLES, Role, fmtStamp, HOUSE_COLOR } from '@/lib/data';
+import { ROLES, Role, fmtStamp, HOUSE_COLOR, today } from '@/lib/data';
 
 const EVERYONE = ['principal', 'vp', 'teacher', 'warden', 'gate', 'office', 'nurse', 'staff'];
 const ACADEMIC = ['principal', 'vp', 'teacher', 'warden', 'office', 'nurse'];
@@ -37,7 +37,7 @@ export const APPS = [
 ];
 export const appsFor = (role: string) => APPS.filter((a) => a.roles.includes(role));
 
-type Intent = { sel?: string; folder?: string; compose?: boolean } | null;
+type Intent = { sel?: string; folder?: string; compose?: boolean; scan?: boolean; meal?: string; assign?: boolean; import?: 'students' | 'staff' } | null;
 type Nav = { app: string; intent: Intent; go: (app: string, intent?: Intent) => void; clearIntent: () => void };
 const NavC = createContext<Nav>(null as any);
 export const useNav = () => useContext(NavC);
@@ -273,20 +273,39 @@ export default function Shell({ children }: { children: ReactNode }) {
 }
 
 function Palette({ onClose }: { onClose: () => void }) {
-  const { d } = useStore();
+  const { d, role, can, me } = useStore();
   const { go } = useNav();
   const [q, setQ] = useState('');
+  const [hi, setHi] = useState(0);
   const ref = useRef<HTMLInputElement>(null);
   useEffect(() => ref.current?.focus(), []);
+  const allowed = appsFor(role);
   const res = useMemo(() => {
     const s = q.trim().toLowerCase();
-    const apps = APPS.filter((a) => !s || a.label.toLowerCase().includes(s)).map((a) => ({ k: 'app-' + a.id, icon: a.icon, label: a.label, sub: 'Open app', run: () => go(a.id) }));
-    if (!s) return apps;
-    const stu = d.students.filter((x) => (x.name + ' ' + x.id).toLowerCase().includes(s)).slice(0, 6).map((x) => ({ k: x.id, icon: 'people', label: x.name, sub: `Student · ${x.id} · Grade ${x.cls}`, run: () => go('people', { sel: x.id, folder: 'students' }) }));
-    const emp = d.staff.filter((x) => (x.name + ' ' + x.id + ' ' + x.title).toLowerCase().includes(s)).slice(0, 4).map((x) => ({ k: x.id, icon: 'card', label: x.name, sub: `Staff · ${x.title}`, run: () => go('people', { sel: x.id, folder: 'staff' }) }));
-    const pas = d.passes.filter((p) => p.id.toLowerCase().includes(s)).slice(0, 3).map((p) => ({ k: p.id, icon: 'passes', label: p.id, sub: `Campus pass · ${p.status}`, run: () => go('passes', { sel: p.id, folder: 'all' }) }));
-    return [...apps, ...stu, ...emp, ...pas];
-  }, [q, d]);
+    const has = (id: string) => allowed.some((a: any) => a.id === id);
+    const actions = [
+      has('duties') && { k: 'a-myduty', icon: 'shield', label: 'My duties today', sub: 'Action', run: () => go('duties', { folder: 'mine' }) },
+      has('duties') && can('assignTasks') && { k: 'a-assign', icon: 'plus', label: 'Assign a duty', sub: 'Action', run: () => go('duties', { assign: true, folder: 'today' }) },
+      has('hostel') && { k: 'a-roll', icon: 'hostel', label: 'Start roll call (scan cards)', sub: 'Action', run: () => go('hostel', { scan: true }) },
+      has('passes') && can('requestPass') && { k: 'a-pass', icon: 'passes', label: 'New campus pass', sub: 'Action', run: () => go('passes', { compose: true }) },
+      has('attendance') && { k: 'a-att', icon: 'attendance', label: 'Mark class attendance', sub: 'Action', run: () => go('attendance') },
+      has('dining') && can('dining') && { k: 'a-meal', icon: 'card', label: 'Scan cards at the mess counter', sub: 'Action', run: () => go('dining', { meal: new Date().getHours() < 10 ? 'breakfast' : new Date().getHours() < 15 ? 'lunch' : new Date().getHours() < 18 ? 'snacks' : 'dinner' }) },
+      has('staffroom') && { k: 'a-post', icon: 'people', label: 'Post in the staff room', sub: 'Action', run: () => go('staffroom') },
+      has('desk') && can('notices') && { k: 'a-notice', icon: 'bell', label: 'Write a notice', sub: 'Action', run: () => go('desk', { compose: true, folder: 'notices' }) },
+      has('people') && can('editPeople') && { k: 'a-import', icon: 'people', label: 'Import students from Excel', sub: 'Action', run: () => go('people', { import: 'students', folder: 'students' }) },
+      has('dutylog') && { k: 'a-mod', icon: 'dutylog', label: "Open today's MOD register", sub: 'Action', run: () => go('dutylog') },
+    ].filter(Boolean).filter((a: any) => !s || a.label.toLowerCase().includes(s)) as any[];
+    const apps = APPS.filter((a) => has(a.id) && (!s || a.label.toLowerCase().includes(s))).map((a) => ({ k: 'app-' + a.id, icon: a.icon, label: a.label, sub: 'Open app', run: () => go(a.id) }));
+    if (!s) return [...actions.slice(0, 6), ...apps];
+    const seeStudents = has('people');
+    const stu = seeStudents ? d.students.filter((x) => (x.name + ' ' + x.id + ' ' + x.cls).toLowerCase().includes(s)).slice(0, 6).map((x) => ({ k: x.id, icon: 'people', label: x.name, sub: `Student · ${x.id} · Grade ${x.cls} · ${x.house}`, run: () => go('people', { sel: x.id, folder: 'students' }) })) : [];
+    const emp = d.staff.filter((x) => (x.name + ' ' + x.login + ' ' + x.title).toLowerCase().includes(s)).slice(0, 5).map((x) => ({ k: x.id, icon: 'card', label: x.name, sub: `Staff · ${x.login} · ${x.title}`, run: () => go(has('people') ? 'people' : 'staffroom', has('people') ? { sel: x.id, folder: 'staff' } : undefined) }));
+    const pas = has('passes') ? d.passes.filter((p) => p.id.toLowerCase().includes(s)).slice(0, 3).map((p) => ({ k: p.id, icon: 'passes', label: p.id, sub: `Campus pass · ${p.status}`, run: () => go('passes', { sel: p.id, folder: 'all' }) })) : [];
+    const dut = has('duties') ? d.duties.filter((x) => (x.id + ' ' + x.title).toLowerCase().includes(s) && x.date === today()).slice(0, 4).map((x) => ({ k: x.id, icon: 'shield', label: x.title, sub: `Duty today · ${x.start}–${x.end}`, run: () => go('duties', { sel: x.id, folder: 'today' }) })) : [];
+    return [...actions, ...apps, ...stu, ...emp, ...pas, ...dut];
+  }, [q, d, role]);
+  useEffect(() => setHi(0), [q]);
+  const pick = (r: any) => { r.run(); onClose(); };
   return (
     <div className="scrim" onClick={onClose}>
       <div className="palette" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Search">
@@ -296,25 +315,30 @@ function Palette({ onClose }: { onClose: () => void }) {
             ref={ref}
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Search people, passes or apps"
+            placeholder={`Search or type an action, ${me?.name?.split(' ').slice(-1)[0] || ''}`}
+            aria-label="Search or run an action"
             onKeyDown={(e) => {
-              if (e.key === 'Enter' && res[0]) {
-                res[0].run();
-                onClose();
-              }
+              if (e.key === 'ArrowDown') { e.preventDefault(); setHi((h) => Math.min(h + 1, res.length - 1)); }
+              if (e.key === 'ArrowUp') { e.preventDefault(); setHi((h) => Math.max(h - 1, 0)); }
+              if (e.key === 'Enter' && res[hi]) pick(res[hi]);
             }}
           />
         </div>
         <div className="pal-res">
           {res.length === 0 && <p className="muted pad">No matches.</p>}
-          {res.map((r) => (
-            <button key={r.k} onClick={() => { r.run(); onClose(); }}>
-              <Icon n={r.icon} s={18} />
-              <span>
-                <b>{r.label}</b>
-                <small>{r.sub}</small>
-              </span>
-            </button>
+          {res.map((r: any, i: number) => (
+            <Fragment key={r.k}>
+              {(i === 0 || res[i - 1].sub === 'Action') && r.sub !== 'Action' && i > 0 && <div className="pal-sep">Apps and records</div>}
+              {i === 0 && r.sub === 'Action' && <div className="pal-sep">Quick actions</div>}
+              <button className={i === hi ? 'on' : ''} onMouseEnter={() => setHi(i)} onClick={() => pick(r)}>
+                <Icon n={r.icon} s={18} />
+                <span>
+                  <b>{r.label}</b>
+                  <small>{r.sub}</small>
+                </span>
+                {i === hi && <kbd>Enter</kbd>}
+              </button>
+            </Fragment>
           ))}
         </div>
       </div>

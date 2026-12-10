@@ -1,5 +1,6 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useNav } from '@/components/Shell';
 import { useStore } from '@/lib/store';
 import Icon from '@/components/Icon';
 import { Avatar, Chip, Empty, Ribbon, Seg, Workspace } from '@/components/ui';
@@ -14,6 +15,8 @@ export default function Hostel() {
   const [sel, setSel] = useState<string | null>(null);
   const [q, setQ] = useState('');
   const [scan, setScan] = useState(false);
+  const { intent, clearIntent } = useNav();
+  useEffect(() => { if (intent?.scan) setScan(true); if (intent) clearIntent(); }, []);
 
   const rc = d.checkins.find((c) => c.date === T && c.house === house && c.session === session);
   const residents = activeStudents.filter((s) => s.house === house).sort((a, b) => a.room.localeCompare(b.room) || a.name.localeCompare(b.name));

@@ -1,5 +1,6 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useNav } from '@/components/Shell';
 import { useStore } from '@/lib/store';
 import { Chip, Ribbon } from '@/components/ui';
 import { HOUSE_COLOR, fmtDate, today } from '@/lib/data';
@@ -15,6 +16,8 @@ export default function Dining() {
   const todayCounts = d.meals[T] || {};
   const [entry, setEntry] = useState<Record<string, string>>({});
   const [scanMeal, setScanMeal] = useState<string | null>(null);
+  const { intent, clearIntent } = useNav();
+  useEffect(() => { if (intent?.meal) setScanMeal(intent.meal); if (intent) clearIntent(); }, []);
   const taps: Record<string, string[]> = (d as any).mealTaps?.[T] || {};
   const tap = (m: string, p: any) => {
     if ((taps[m] || []).includes(p.id)) return showToast(`${p.name} already had ${m}`);

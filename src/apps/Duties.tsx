@@ -1,5 +1,5 @@
 'use client';
-import { Fragment, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { useStore } from '@/lib/store';
 import { useNav } from '@/components/Shell';
 import Icon from '@/components/Icon';
@@ -13,7 +13,7 @@ const TONE: Record<string, string> = { Scheduled: 'muted', 'In progress': 'info'
 
 export default function Duties() {
   const { d, me, role, update, can, emp, showToast, notify, attest } = useStore();
-  const { go } = useNav();
+  const { go, intent, clearIntent } = useNav();
   const T = today();
   const reviewer = can('assignTasks') || me?.title?.startsWith('Catering');
   const [folder, setFolder] = useState(() => (d.duties.some((x) => x.assignee === me?.id) ? 'mine' : reviewer ? 'review' : 'today'));
@@ -22,6 +22,13 @@ export default function Duties() {
   const [assign, setAssign] = useState(false);
   const [pw, setPw] = useState('');
   const [q, setQ] = useState('');
+  useEffect(() => {
+    if (!intent) return;
+    if (intent.folder) setFolder(intent.folder);
+    if (intent.sel) setSel(intent.sel);
+    if (intent.assign) setAssign(true);
+    clearIntent();
+  }, []);
 
   const canReview = (x: any) => x.assignee !== me?.id && (can('assignTasks') || (me?.title?.startsWith('Catering') && x.type === 'kitchen'));
   const match = (x: any, f: string) => {

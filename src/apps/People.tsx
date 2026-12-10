@@ -26,6 +26,7 @@ export default function People() {
     if (intent) {
       if (intent.folder) setFolder(intent.folder);
       if (intent.sel) setSel(intent.sel);
+      if (intent.import) setImporting(intent.import);
       clearIntent();
     }
   }, []);

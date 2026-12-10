@@ -54,14 +54,16 @@ export default function Home() {
           <p>{fmtDay(T)} · {total} students in residence · {d.staff.length} staff</p>
         </div>
         <div className="toolrow">
-          <button className="btn" onClick={() => go('passes', { compose: true })}>
+          {can('requestPass') && <button className="btn" onClick={() => go('passes', { compose: true })}>
             <Icon n="plus" s={17} /> New pass
-          </button>
-          <button className="btn btn-pri" onClick={() => go('hostel')}>
-            <Icon n="hostel" s={17} /> Start check-in
-          </button>
+          </button>}
+          {can('checkin') && <button className="btn btn-pri" onClick={() => go('hostel', { scan: true })}>
+            <Icon n="hostel" s={17} /> Start roll call
+          </button>}
         </div>
       </div>
+
+      <MyDay />
 
       <section className="panel headcount" aria-label="Where students are right now">
         <div className="panel-h">
@@ -200,5 +202,48 @@ export default function Home() {
         </div>
       </div>
     </div>
+  );
+}
+
+function MyDay() {
+  const { d, me, can } = useStore();
+  const { go } = useNav();
+  const T = today();
+  const nowHM = new Date().toTimeString().slice(0, 5);
+  const mine = d.duties.filter((x) => x.assignee === me?.id && x.date === T).sort((a, b) => a.start.localeCompare(b.start));
+  const next = mine.find((x) => !['Approved', 'Submitted', 'Missed'].includes(x.status));
+  const returned = d.duties.filter((x) => x.assignee === me?.id && x.status === 'Returned');
+  const toConfirm = d.notices.filter((n: any) => n.confirm && !n.acks?.[me?.id]?.endsWith('|pw'));
+  const unread = d.notices.filter((n) => !n.reads.includes(me?.id));
+  const myClass = me?.classOf;
+  const classDone = myClass && d.att[`${myClass}|${T}`]?.submitted;
+  const myHouse = me?.role === 'warden' ? me.house : null;
+  const nextSession = myHouse ? SESSIONS.find((x) => SESSION_TIME[x] >= nowHM && !d.checkins.some((c) => c.date === T && c.house === myHouse && c.session === x)) : null;
+  const review = can('assignTasks') ? d.duties.filter((x) => x.status === 'Submitted' && x.assignee !== me?.id).length : 0;
+  const cards = [
+    next && { tone: next.start <= nowHM ? 'now' : 'next', label: next.start <= nowHM ? 'On duty now' : 'Next duty', title: next.title, sub: `${next.start}–${next.end} · ${next.place}`, cta: next.status === 'Scheduled' ? 'Open' : 'Continue', act: () => go('duties', { sel: next.id, folder: 'mine' }) },
+    !next && mine.length > 0 && { tone: 'done', label: 'Duties today', title: `All ${mine.length} done`, sub: 'Nothing left for you today', cta: 'View', act: () => go('duties', { folder: 'mine' }) },
+    returned.length > 0 && { tone: 'warn', label: 'Returned to you', title: `${returned.length} dut${returned.length > 1 ? 'ies need' : 'y needs'} correction`, sub: returned[0].title, cta: 'Fix', act: () => go('duties', { folder: 'returned' }) },
+    review > 0 && { tone: 'warn', label: 'To review', title: `${review} duties waiting`, sub: 'Signed and submitted by staff', cta: 'Review', act: () => go('duties', { folder: 'review' }) },
+    myClass && { tone: classDone ? 'done' : 'next', label: `Class ${myClass}`, title: classDone ? 'Attendance marked' : 'Attendance not marked yet', sub: 'Your class today', cta: classDone ? 'View' : 'Mark', act: () => go('attendance') },
+    myHouse && { tone: nextSession ? 'next' : 'done', label: `${myHouse} house`, title: nextSession ? `${nextSession} roll call at ${SESSION_TIME[nextSession]}` : 'All roll calls done', sub: 'Scan cards or tap names', cta: nextSession ? 'Start' : 'View', act: () => go('hostel', nextSession ? { scan: true } : undefined) },
+    toConfirm.length > 0 && { tone: 'warn', label: 'Notices', title: `${toConfirm.length} to confirm with password`, sub: toConfirm[0].title, cta: 'Read', act: () => go('desk', { folder: 'notices' }) },
+    !toConfirm.length && unread.length > 0 && { tone: 'next', label: 'Notices', title: `${unread.length} unread`, sub: unread[0].title, cta: 'Read', act: () => go('desk', { folder: 'notices' }) },
+  ].filter(Boolean) as any[];
+  if (!cards.length) return null;
+  return (
+    <section className="myday" aria-label="My day">
+      <h2>My day</h2>
+      <div className="myday-row">
+        {cards.map((c, i) => (
+          <button key={i} className={`md-card md-${c.tone}`} onClick={c.act}>
+            <small>{c.label}</small>
+            <b>{c.title}</b>
+            <span>{c.sub}</span>
+            <em>{c.cta} →</em>
+          </button>
+        ))}
+      </div>
+    </section>
   );
 }

@@ -19,6 +19,7 @@ export default function Desk() {
 
   useEffect(() => {
     if (intent?.folder) setFolder(intent.folder);
+    if (intent?.compose) setCompose(true);
     if (intent) clearIntent();
   }, []);
 

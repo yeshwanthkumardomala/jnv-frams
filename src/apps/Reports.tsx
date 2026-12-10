@@ -75,7 +75,7 @@ export default function Reports() {
           <select value={grade} onChange={(e) => setGrade(e.target.value)} style={{ height: 38 }} aria-label="Grade">
             <option value="">All grades</option>{['6', '7', '8', '9', '10', '11', '12'].map((g) => <option key={g} value={g}>Grade {g}</option>)}
           </select>
-          {can('reports') !== false && <button className="btn btn-pri" onClick={inspection}>Inspection pack (Excel)</button>}
+          {<button className="btn btn-pri" onClick={inspection}>Inspection pack (Excel)</button>}
           <button className="btn" onClick={() => window.print()}>Print</button>
         </div>
       </div>
