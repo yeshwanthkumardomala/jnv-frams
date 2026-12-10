@@ -3,6 +3,8 @@ import type React from 'react';
 import { useEffect, useMemo, useState } from 'react';
 import { useStore } from '@/lib/store';
 import { pickPhoto } from '@/components/Extras';
+import { adminCall } from '@/lib/cloud';
+import { exportXlsx, exportCsv, importXlsx, tablesOf } from '@/lib/dataio';
 import { useNav, APPS } from '@/components/Shell';
 import Icon from '@/components/Icon';
 import { Chip, Confirm, Empty, Field, Workspace } from '@/components/ui';
@@ -57,6 +59,7 @@ export default function Admin() {
     { id: 'centre', label: 'Command centre', icon: 'home', group: 'Oversee' },
     { id: 'users', label: 'Users and logins', icon: 'people', group: 'Accounts', count: d.staff.length },
     { id: 'requests', label: 'Account requests', icon: 'people', group: 'Accounts' },
+    { id: 'cloud', label: 'Cloud accounts', icon: 'people', group: 'Accounts' },
     { id: 'helpr', label: 'Help reports and change requests', icon: 'people', group: 'Accounts' },
     { id: 'parents', label: 'Parent accounts', icon: 'people', group: 'Accounts', count: ((d as any).guardians || []).length },
     { id: 'security', label: 'Passwords and locks', icon: 'shield', group: 'Accounts' },
@@ -66,7 +69,7 @@ export default function Admin() {
     { id: 'school', label: 'School and lists', icon: 'settings', group: 'Data' },
     { id: 'backup', label: 'Backup and restore', icon: 'reports', group: 'Data' },
   ];
-  const V: Record<string, () => React.ReactElement> = { centre: Centre, users: Users, requests: Requests, helpr: HelpReports, parents: Parents, security: Security, perms: Perms, apps: AppAccess, data: DataEditor, school: School, backup: Backup };
+  const V: Record<string, () => React.ReactElement> = { centre: Centre, users: Users, requests: Requests, helpr: HelpReports, cloud: CloudAccounts, parents: Parents, security: Security, perms: Perms, apps: AppAccess, data: DataEditor, school: School, backup: Backup };
   const View = V[folder];
   return (
     <div className="page">
@@ -421,6 +424,7 @@ export default function Admin() {
   function Backup() {
     const { update, reset, showToast } = useStore();
     const [err, setErr] = useState('');
+    const [csvSel, setCsvSel] = useState('students');
     const size = Math.round(JSON.stringify(d).length / 1024);
     const download = () => {
       const blob = new Blob([JSON.stringify(d)], { type: 'application/json' });
@@ -448,6 +452,14 @@ export default function Admin() {
           <label className="btn">Restore from a backup<input type="file" accept=".json,application/json" hidden onChange={(e) => e.target.files?.[0] && restore(e.target.files[0])} /></label>
           <Confirm label="Reset to sample data" className="btn btn-danger" onConfirm={reset} />
         </div>
+        <h3 style={{ margin: '18px 0 6px' }}>Excel and CSV (no photos)</h3>
+        <div className="toolrow">
+          <button id="bk-xlsx" className="btn" onClick={() => exportXlsx(d, `nivas-data-${today()}.xlsx`)}>Download all data (Excel)</button>
+          <label className="btn">Load data from Excel<input id="bk-xin" type="file" accept=".xlsx" hidden onChange={async (e) => { const f = e.target.files?.[0]; if (!f) return; try { const got = await importXlsx(f); const keep: any = {}; ['students', 'staff', 'guardians'].forEach((k) => { keep[k] = new Map(((d as any)[k] || []).map((x: any) => [x.id, x])); }); update((x: any) => { Object.entries(got).forEach(([k, v]: any) => { if (['students', 'staff', 'guardians'].includes(k) && Array.isArray(v)) v.forEach((r: any) => { const o = keep[k].get(r.id); if (o?.photo) r.photo = o.photo; if (o?.dp) r.dp = o.dp; }); x[k] = v; }); }, { area: 'Backup', what: `Loaded data from ${f.name}` }); showToast(`Loaded ${Object.keys(got).length} sheets`); } catch { setErr('Could not read this Excel file.'); } }} /></label>
+          <select id="bk-sel" className="input" value={csvSel} onChange={(e) => setCsvSel(e.target.value)} style={{ maxWidth: 200 }}>{tablesOf(d).map((t) => <option key={t.name}>{t.name}</option>)}</select>
+          <button id="bk-csv" className="btn" onClick={() => exportCsv(d, csvSel || 'students', `${csvSel || 'students'}-${today()}.csv`)}>Download this list (CSV)</button>
+        </div>
+        <p className="muted" style={{ fontSize: 13, marginTop: 6 }}>Data is kept as sheets and CSV lists. Photos are stored separately and are not in these files; loading Excel keeps existing photos.</p>
         {err && <p style={{ color: 'var(--bad)', marginTop: 10 }}>{err}</p>}
         <p className="muted" style={{ fontSize: 13, marginTop: 12 }}>Restoring replaces everything on this device with the backup. Download a fresh backup first if unsure.</p>
       </div>
@@ -515,3 +527,61 @@ function HelpReports() {
     </div>
   );
 }
+
+// Creates and manages real (cloud) logins. Only works while signed in to the cloud as Super admin.
+function CloudAccounts() {
+  const { d, cloud } = useStore();
+  const [pw, setPw] = useState('');
+  const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [list, setList] = useState<any[]>([]);
+  const [up, setUp] = useState({ login: '', role: 'parent', ref: '', sids: '' });
+  const [rs, setRs] = useState({ login: '', pw: '' });
+  const load = async () => { const r = await adminCall({ action: 'list' }); if (r.error) setMsg(r.error); else setList(r.profiles || []); };
+  useEffect(() => { if (cloud.on) load(); }, [cloud.on]);
+  if (!cloud.on) return <div className="dash"><div className="dash-h"><div><h1>Cloud accounts</h1><p>Sign in to the cloud as Super admin (with your own cloud login) to manage real accounts.</p></div></div></div>;
+  const createAll = async () => {
+    if (pw.length < 8) return setMsg('Choose a starting password of at least 8 characters. People must change it at first sign-in.');
+    setBusy(true); setMsg('');
+    const g: any[] = (d as any).guardians || [];
+    const users = [
+      ...d.staff.map((e: any) => ({ login: e.login, name: e.name, title: e.title, role: e.role, ref_id: e.id, house: e.house || null, class_of: e.classOf || null, password: pw })),
+      ...g.map((x: any) => ({ login: x.login, name: x.name, title: 'Parent', role: 'parent', ref_id: x.id, student_ids: [x.sid], password: pw })),
+    ].filter((u) => u.role !== 'admin');
+    let ok = 0, bad = 0;
+    for (let i = 0; i < users.length; i += 25) { const r = await adminCall({ action: 'import', users: users.slice(i, i + 25) }); (r.results || []).forEach((x: any) => (x.ok ? ok++ : bad++)); if (r.error) { setMsg(r.error); break; } setMsg(`Created ${ok} so far…`); }
+    setMsg(`Done. ${ok} accounts ready, ${bad} failed.`); setBusy(false); load();
+  };
+  const act = async (b: any) => { const r = await adminCall(b); setMsg(r.error || 'Done.'); load(); };
+  return (
+    <div className="dash">
+      <div className="dash-h"><div><h1>Cloud accounts</h1><p>Real logins that work on any phone. Staff and parents are created from this school's list.</p></div></div>
+      <Panel2 title="Create logins for all staff and parents">
+        <div className="toolrow"><input id="ca-pw" className="input" type="password" placeholder="Starting password (8+)" value={pw} onChange={(e) => setPw(e.target.value)} style={{ maxWidth: 260 }} /><button id="ca-go" className="btn btn-pri" disabled={busy} onClick={createAll}>{busy ? 'Working…' : 'Create all'}</button></div>
+        <p className="muted" style={{ fontSize: 13, marginTop: 6 }}>You choose this password and share it privately. Each person is asked to set their own at first sign-in. Existing accounts are skipped. The Super admin account itself is never created here.</p>
+      </Panel2>
+      <Panel2 title="Upgrade a guest or change a role">
+        <div className="toolrow">
+          <select className="input" value={up.login} onChange={(e) => setUp({ ...up, login: e.target.value })} style={{ maxWidth: 260 }}><option value="">Choose a person</option>{list.map((p) => <option key={p.login} value={p.login}>{p.login} · {p.name} ({p.role})</option>)}</select>
+          <select className="input" value={up.role} onChange={(e) => setUp({ ...up, role: e.target.value })} style={{ maxWidth: 160 }}>{ROLES.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}<option value="admin">Super admin</option><option value="guest">Guest</option></select>
+          <input className="input" placeholder="Local ID (staff EM… / parent PG…)" value={up.ref} onChange={(e) => setUp({ ...up, ref: e.target.value })} style={{ maxWidth: 220 }} />
+          <input className="input" placeholder="Student IDs for a parent (comma)" value={up.sids} onChange={(e) => setUp({ ...up, sids: e.target.value })} style={{ maxWidth: 240 }} />
+          <button className="btn btn-pri" disabled={!up.login} onClick={() => act({ action: 'setrole', login: up.login, role: up.role, ref_id: up.ref || null, student_ids: up.sids.split(',').map((x) => x.trim()).filter(Boolean) })}>Save</button>
+        </div>
+      </Panel2>
+      <Panel2 title="Reset password, lock or close">
+        <div className="toolrow">
+          <input className="input" placeholder="Login ID" value={rs.login} onChange={(e) => setRs({ ...rs, login: e.target.value })} style={{ maxWidth: 160 }} />
+          <input className="input" type="password" placeholder="New temporary password" value={rs.pw} onChange={(e) => setRs({ ...rs, pw: e.target.value })} style={{ maxWidth: 220 }} />
+          <button className="btn" disabled={!rs.login || rs.pw.length < 8} onClick={() => act({ action: 'reset', login: rs.login, password: rs.pw })}>Reset</button>
+          {['Locked', 'Closed', 'Active'].map((st) => <button key={st} className="btn" disabled={!rs.login} onClick={() => act({ action: 'status', login: rs.login, status: st })}>{st === 'Active' ? 'Reopen' : st === 'Locked' ? 'Lock' : 'Close'}</button>)}
+        </div>
+      </Panel2>
+      {msg && <p style={{ margin: '10px 0' }}>{msg}</p>}
+      <div className="tbl"><table><thead><tr><th>Login</th><th>Name</th><th>Role</th><th>Status</th><th>Linked</th></tr></thead><tbody>
+        {list.slice(0, 200).map((p) => <tr key={p.login}><td>{p.login}</td><td>{p.name}</td><td>{p.role}</td><td>{p.status}</td><td>{(p.student_ids || []).join(', ') || p.ref_id || ''}</td></tr>)}
+      </tbody></table></div>
+    </div>
+  );
+}
+function Panel2({ title, children }: { title: string; children: React.ReactNode }) { return <section className="panel" style={{ marginBottom: 12 }}><div className="panel-h"><h2>{title}</h2></div>{children}</section>; }

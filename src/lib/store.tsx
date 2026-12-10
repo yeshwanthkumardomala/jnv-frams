@@ -1,4 +1,6 @@
 'use client';
+import { idbGet, idbSet, keepStorage } from './idb';
+import * as cl from './cloud';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, ReactNode } from 'react';
 import { makeSeed, Data, Role, PERMS, nowStamp, today } from './data';
 import { sha256 } from './sha256';
@@ -19,6 +21,10 @@ type Ctx = {
   // helpers
   signedIn: boolean;
   demo: boolean; demoSignIn: (role: string) => void;
+  cloud: { on: boolean; guest: boolean; profile: any; status: string; last: string; pending: number; error: string };
+  cloudSignIn: (login: string, password: string) => Promise<string>;
+  cloudSync: () => Promise<void>;
+  cloudMfa: (code: string) => Promise<string>;
   signIn: (login: string, password: string, remember?: boolean) => string;
   prefs: Prefs;
   attest: (pw: string) => boolean;
@@ -66,29 +72,78 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [queue, setQueue] = useState<any[]>([]);
 
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed?.v === 6) setD({ ...makeSeed(), ...parsed });
-      }
-      const u = localStorage.getItem(KEY + ':user') || sessionStorage.getItem(KEY + ':user');
-      if (u) { setUserId(u); setSignedIn(true); }
-      const pr = localStorage.getItem('nivas-prefs');
-      if (pr) setPrefs({ ...DEFAULT_PREFS, ...JSON.parse(pr) });
-    } catch {}
-    setReady(true);
+    (async () => {
+      try {
+        const raw = (await idbGet(KEY)) || localStorage.getItem(KEY);
+        if (raw) { const parsed = JSON.parse(raw); if (parsed?.v === 6) setD({ ...makeSeed(), ...parsed }); }
+        const u = localStorage.getItem(KEY + ':user') || sessionStorage.getItem(KEY + ':user');
+        if (u) { setUserId(u); setSignedIn(true); }
+        const pr = localStorage.getItem('nivas-prefs');
+        if (pr) setPrefs({ ...DEFAULT_PREFS, ...JSON.parse(pr) });
+        keepStorage();
+        const { data } = await cl.client().auth.getSession();
+        if (data.session) await attach(data.session.user.id);
+      } catch {}
+      setReady(true);
+    })();
   }, []);
 
   const showToastRef: { fn?: (m: string) => void } = (globalThis as any).__nivasToast ||= {};
+  const saveTimer = useRef<any>(null);
   const persist = (next: Data) => {
     if (demoRef.on) return;
-    try {
-      localStorage.setItem(KEY, JSON.stringify(next));
-    } catch (e: any) {
-      if (e?.name === 'QuotaExceededError' || /quota/i.test(String(e?.message))) setTimeout(() => showToastRef.fn?.('This device is out of space for photos. The change shows now but may not survive a reload; remove some photos or wait for the backend.'), 0);
-    }
+    clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(async () => {
+      const txt = JSON.stringify(next);
+      if (await idbSet(KEY, txt)) { try { localStorage.removeItem(KEY); } catch {} return; }
+      try { localStorage.setItem(KEY, txt); } catch { showToastRef.fn?.('This device is out of space. Free some space; recent changes may not survive a reload.'); }
+    }, 400);
   };
+
+  // ---- Cloud (Supabase) ----
+  const [cloud, setCloud] = useState({ on: false, guest: false, profile: null as any, status: 'off', last: '', pending: 0, error: '' });
+  const dRef = useRef(d); dRef.current = d;
+  const attach = async (uid: string) => {
+    const { data: p } = await cl.client().from('profiles').select('*').eq('id', uid).single();
+    if (!p || p.status !== 'Active') { await cl.client().auth.signOut(); throw new Error(p ? 'This account is locked or closed.' : 'No profile for this account yet. Ask the Super admin.'); }
+    const guest = p.role === 'guest';
+    const poolNow: any[] = [...dRef.current.staff, ...((dRef.current as any).guardians || [])];
+    const local = poolNow.find((e) => e.id === p.ref_id) || poolNow.find((e) => e.login?.toLowerCase() === String(p.login).toLowerCase());
+    const id = local?.id || (dRef.current.roleUser as any)[p.role] || 'EM001';
+    setUserId(id); setViewId(null); setSignedIn(true);
+    try { localStorage.setItem(KEY + ':user', id); } catch {}
+    setCloud((c) => ({ ...c, on: true, guest, profile: p, status: 'idle' }));
+    if (!guest) setTimeout(() => syncAll(), 50);
+  };
+  const syncAll = async () => {
+    if (demoRef.on || !onlineRef.online) return;
+    setCloud((c) => ({ ...c, status: 'syncing' }));
+    const got = await cl.pull(dRef.current);
+    if (got.error) return setCloud((c) => ({ ...c, status: 'error', error: got.error! }));
+    if (got.n) { setD(got.next); dRef.current = got.next; persist(got.next); }
+    const sent = await cl.push(dRef.current);
+    setCloud((c) => ({ ...c, status: sent.error ? 'error' : 'ok', error: sent.error || '', pending: sent.pending, last: new Date().toLocaleTimeString() }));
+  };
+  const cloudSignIn = async (login: string, password: string) => {
+    if (!onlineRef.online) return 'You are offline. Connect once to sign in with a cloud account.';
+    const { data, error } = await cl.client().auth.signInWithPassword({ email: cl.emailOf(login), password });
+    if (error || !data.user) return /banned|locked/i.test(error?.message || '') ? 'This account is locked or closed.' : 'Wrong ID or password.';
+    const aal = await cl.client().auth.mfa.getAuthenticatorAssuranceLevel();
+    if (aal.data?.nextLevel === 'aal2' && aal.data.currentLevel !== 'aal2') return 'MFA';
+    try { await attach(data.user.id); } catch (e: any) { return e.message; }
+    return '';
+  };
+  const cloudMfa = async (code: string) => {
+    const c = cl.client(); const f = await c.auth.mfa.listFactors(); const fac = f.data?.totp?.[0];
+    if (!fac) return 'No 2-step factor found.';
+    const r = await c.auth.mfa.challengeAndVerify({ factorId: fac.id, code: code.trim() });
+    if (r.error) return 'That code is not right.';
+    const { data } = await c.auth.getUser(); try { await attach(data.user!.id); } catch (e: any) { return e.message; }
+    return '';
+  };
+  // push soon after any change; pull on a timer and when the app comes back online
+  useEffect(() => { if (!cloud.on || cloud.guest) return; const t = setTimeout(() => cl.push(d).then((r) => setCloud((c) => ({ ...c, pending: r.pending, error: r.error || '', status: r.error ? 'error' : 'ok', last: new Date().toLocaleTimeString() }))).catch(() => {}), 2500); return () => clearTimeout(t); }, [d, cloud.on, cloud.guest]);
+  useEffect(() => { if (!cloud.on || cloud.guest) return; const i = setInterval(syncAll, 60000); const f = () => syncAll(); window.addEventListener('online', f); return () => { clearInterval(i); window.removeEventListener('online', f); }; }, [cloud.on, cloud.guest]);
 
   const [viewId, setViewId] = useState<string | null>(null);
   // Sign-in accounts: staff, plus one parent account per student.
@@ -163,7 +218,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return '';
   };
   const demoSignIn = (r: string) => { demoRef.on = true; setDemo(true); setUserId(d.roleUser[r as Role] || 'EM001'); setViewId(null); setSignedIn(true); };
-  const signOut = () => { if (demo) { location.reload(); return; } setViewId(null); setSignedIn(false); try { localStorage.removeItem(KEY + ':user'); sessionStorage.removeItem(KEY + ':user'); } catch {} };
+  const signOut = () => { if (cloud.on) { const snap = dRef.current; const fin = () => { cl.client().auth.signOut(); cl.clearSyncState(); const fresh = makeSeed(); setD(fresh); idbSet(KEY, JSON.stringify(fresh)); }; (cloud.guest ? Promise.resolve() : cl.push(snap)).catch(() => {}).finally(fin); setCloud((c) => ({ ...c, on: false, guest: false, profile: null, status: 'off' })); } if (demo) { location.reload(); return; } setViewId(null); setSignedIn(false); try { localStorage.removeItem(KEY + ':user'); sessionStorage.removeItem(KEY + ':user'); } catch {} };
 
   const notify = (text: string) =>
     update((x) => {
@@ -224,7 +279,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return roles.includes(role) || (role === 'vp' && p !== 'settings' && !(d as any).permOverrides?.[p] && roles.includes('principal'));
     },
     update, notify, reset, toast, showToast,
-    demo, demoSignIn, signedIn, signIn, signOut, online, setOnline, queue, syncNow, retryQueued, dropQueued, prefs, setPref,
+    cloud, cloudSignIn, cloudMfa, cloudSync: syncAll, demo, demoSignIn, signedIn, signIn, signOut, online, setOnline, queue, syncNow, retryQueued, dropQueued, prefs, setPref,
     attest: (pw) => pwOk(d, realMe.id, pw),
     realMe,
     viewing: !!viewId,

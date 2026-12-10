@@ -5,9 +5,12 @@ import { SCHOOL } from '@/lib/extras';
 import Icon from './Icon';
 import { LANGS } from '@/lib/i18n';
 import { DemoPopup } from './Extras';
+import { REQUIRE_CLOUD, guestSignUp } from '@/lib/cloud';
 
 export default function SignIn() {
-  const { signIn, d, prefs, setPref } = useStore();
+  const { signIn, cloudSignIn, cloudMfa, d, prefs, setPref } = useStore();
+  const [mfa, setMfa] = useState(false);
+  const [code, setCode] = useState('');
   const [login, setLogin] = useState('');
   const [password, setPassword] = useState('');
   const [show, setShow] = useState(false);
@@ -17,7 +20,7 @@ export default function SignIn() {
   const [remember, setRemember] = useState(true);
   const [forgot, setForgot] = useState(false);
   const [demoOpen, setDemoOpen] = useState(false);
-  useEffect(() => { try { if (/[?&]demo=1/.test(location.search) || (!navigator.webdriver && !sessionStorage.getItem('nivas-demo-seen'))) setDemoOpen(true); } catch {} }, []);
+  useEffect(() => { try { if (/[?&]demo=1/.test(location.search) || (!navigator.webdriver && !localStorage.getItem('nivas-demo-seen'))) setDemoOpen(true); } catch {} }, []);
   const [page, setPage] = useState<'' | 'help' | 'privacy' | 'install' | 'signup'>('');
   const matches = q.trim().length < 2 ? [] : d.staff.filter((e) => (e.name + ' ' + e.title).toLowerCase().includes(q.toLowerCase())).slice(0, 8);
 
@@ -36,10 +39,15 @@ export default function SignIn() {
       </div>
       <form
         className="si-card"
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault();
-          const m = signIn(login, password, remember);
-          setErr(m);
+          setErr('');
+          if (mfa) { const r = await cloudMfa(code); setErr(r); if (!r) setMfa(false); return; }
+          const m = REQUIRE_CLOUD ? 'x' : signIn(login, password, remember);
+          if (!m) return;
+          const c = await cloudSignIn(login.trim(), password);
+          if (c === 'MFA') { setMfa(true); setErr(''); return; }
+          setErr(c ? (REQUIRE_CLOUD || m === 'x' ? c : m) : '');
         }}
       >
         <h2>Sign in</h2>
@@ -64,6 +72,7 @@ export default function SignIn() {
         </div>
         {forgot && <p className="muted" style={{ fontSize: 13.5, marginTop: 8, padding: '10px 12px', background: 'var(--pane-2)', borderRadius: 10 }}>Ask the school office to reset it. Once the secure backend is connected, you'll be able to reset it yourself with a code sent to your registered phone.</p>}
         {!remember && <p className="muted" style={{ fontSize: 12.5, marginTop: 6 }}>On a shared computer you'll be signed out when this browser closes.</p>}
+        {mfa && <label className="field" style={{ marginTop: 12 }}><span>6-digit code from your authenticator app</span><input id="si-mfa" className="input" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} /></label>}
         {err && <p style={{ color: 'var(--bad)', fontSize: 14, marginTop: 10 }}>{err}</p>}
         <button className="btn btn-pri" style={{ width: '100%', height: 44, marginTop: 18, fontSize: 15 }}>Sign in</button>
         <button type="button" className="link" style={{ marginTop: 14 }} onClick={() => setFind(!find)}>
@@ -80,8 +89,8 @@ export default function SignIn() {
             ))}
           </div>
         )}
-        <button type="button" className="btn" style={{ width: '100%', marginTop: 12 }} onClick={() => setDemoOpen(true)}>Try demo mode</button>
-        {demoOpen && <DemoPopup onClose={() => { setDemoOpen(false); try { sessionStorage.setItem('nivas-demo-seen', '1'); } catch {} }} />}
+        <button type="button" className="link" style={{ marginTop: 10, fontSize: 13 }} onClick={() => setDemoOpen(true)}>Try demo mode</button>
+        {demoOpen && <DemoPopup onClose={() => { setDemoOpen(false); try { localStorage.setItem('nivas-demo-seen', '1'); } catch {} }} />}
         <p className="muted si-credit">Developed by Sidya.works</p>
         <p className="muted" style={{ fontSize: 12.5, marginTop: 16, display: 'flex', gap: 6 }}>
           <Icon n="shield" s={15} /> Test workspace. Student records are fictional; data stays in this browser.
@@ -128,25 +137,22 @@ export default function SignIn() {
   );
 }
 
-// Accounts are created by the school's Super admin. This form only sends a request to them.
+// Anyone who installs the app can create a Guest account. A Guest sees no school data until the Super admin links the account.
 function SignUp({ onDone }: { onDone: () => void }) {
-  const [f, setF] = useState({ kind: 'Parent', name: '', ref: '', phone: '', note: '' });
-  const [done, setDone] = useState(false);
-  if (done) return <><p><b>Request sent.</b> The school office will create your login and tell you your ID. You can sign in once they confirm.</p><button className="btn btn-pri" onClick={onDone}>OK</button></>;
-  const ok = f.name.trim().length > 2 && f.ref.trim().length > 1;
+  const [f, setF] = useState({ name: '', note: '', pw: '', pw2: '' });
+  const [res, setRes] = useState<{ login?: string; error?: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  if (res?.login) return <><p><b>Your account is ready.</b> Your ID is <b>{res.login}</b>. Write it down. Sign in with it and your password. The Super admin will connect your account to your child or your role.</p><button className="btn btn-pri" onClick={onDone}>OK</button></>;
+  const ok = f.name.trim().length > 2 && f.pw.length >= 8 && f.pw === f.pw2;
   return (
     <div style={{ display: 'grid', gap: 10 }}>
-      <p className="muted">Logins are created by the school. Tell us who you are and the office will set you up.</p>
-      <label className="field"><span>I am a</span><select className="input" value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}><option>Parent</option><option>Staff member</option></select></label>
-      <label className="field"><span>Full name</span><input className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
-      <label className="field"><span>{f.kind === 'Parent' ? "Child's name and admission number" : 'Post and department'}</span><input className="input" value={f.ref} onChange={(e) => setF({ ...f, ref: e.target.value })} /></label>
-      <label className="field"><span>Phone</span><input className="input" inputMode="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></label>
-      <label className="field"><span>Note</span><input className="input" value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></label>
-      <button type="button" className="btn btn-pri" disabled={!ok} onClick={() => {
-        if (!ok) return;
-        try { const k = 'nivas-account-requests'; const l = JSON.parse(localStorage.getItem(k) || '[]'); l.unshift({ ...f, at: new Date().toISOString(), status: 'New' }); localStorage.setItem(k, JSON.stringify(l.slice(0, 200))); } catch {}
-        setDone(true);
-      }}>Send request</button>
+      <p className="muted">Create a guest account. You need an internet connection once.</p>
+      <label className="field"><span>Full name</span><input id="su-name" className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
+      <label className="field"><span>Who are you? (for example: parent of Sai Kiran, class 6A)</span><input id="su-note" className="input" value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></label>
+      <label className="field"><span>Choose a password (8 or more characters)</span><input id="su-pw" className="input" type="password" value={f.pw} onChange={(e) => setF({ ...f, pw: e.target.value })} autoComplete="new-password" /></label>
+      <label className="field"><span>Type it again</span><input id="su-pw2" className="input" type="password" value={f.pw2} onChange={(e) => setF({ ...f, pw2: e.target.value })} autoComplete="new-password" /></label>
+      {res?.error && <p style={{ color: 'var(--bad)', fontSize: 14 }}>{res.error}</p>}
+      <button id="su-go" type="button" className="btn btn-pri" disabled={!ok || busy} onClick={async () => { setBusy(true); const r = await guestSignUp({ name: f.name, note: f.note, password: f.pw }); setBusy(false); setRes(r); }}>{busy ? 'Creating…' : 'Create account'}</button>
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { useStore } from '@/lib/store';
 import { appsFor } from '@/components/Shell';
 import { Confirm, Field, Seg, Switch } from '@/components/ui';
 import { LANGS } from '@/lib/i18n';
+import { CloudPanel } from '@/components/Extras';
 import { CLASSES, HOUSES, HOUSE_COLOR, PERMS, ROLES, SESSIONS, SESSION_TIME, today } from '@/lib/data';
 
 const ACCENTS = [
@@ -90,7 +91,9 @@ export default function Settings() {
           <div><dt>Post</dt><dd>{me?.title}</dd></div>
           <div><dt>Access</dt><dd>{ROLES.find((r) => r.id === role)?.label}</dd></div>
         </dl>
-        <div className="toolrow">
+        <h3 style={{ margin: '14px 0 6px' }}>Cloud and storage</h3>
+        <CloudPanel />
+        <div className="toolrow" style={{ marginTop: 12 }}>
           <button className="btn" onClick={() => { try { Object.keys(sessionStorage).forEach((k) => sessionStorage.removeItem(k)); } catch {} showToast('Image cache reloaded'); setTimeout(() => location.reload(), 400); }}>Reload image cache</button>
           <button className="btn" onClick={signOut}>Sign out</button>
         </div>

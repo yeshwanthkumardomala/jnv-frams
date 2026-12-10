@@ -40,7 +40,9 @@ export default function Parent() {
 
   const AREAS: [string, string, string][] = [['Sports', 'Won the inter-house relay', 'House'], ['Academics', 'Top three in the maths quiz', 'Class'], ['Arts', 'Drew the winning poster for Children\u2019s Day', 'School'], ['Sports', 'Selected for the cluster volleyball team', 'Cluster'], ['Community', 'Led the clean campus drive', 'House'], ['Academics', 'Scored full marks in a science test', 'Class']];
   const hash = [...s.id].reduce((t, c) => t + c.charCodeAt(0), 0);
-  const ach = [0, 1, 2].map((i) => { const a0 = AREAS[(hash + i * 2) % AREAS.length]; return [addDays(T, -(10 + ((hash + i * 7) % 60))), a0[0], a0[1], a0[2]]; }).sort((x, y) => (y[0] > x[0] ? 1 : -1));
+  const real: any[] = ((d as any).achievements || []).filter((x: any) => x.sid === s.id).map((x: any) => [x.date, x.area, x.title, x.level]);
+  const sample = [0, 1, 2].map((i) => { const a0 = AREAS[(hash + i * 2) % AREAS.length]; return [addDays(T, -(10 + ((hash + i * 7) % 60))), a0[0], a0[1], a0[2]]; }).sort((x, y) => (y[0] > x[0] ? 1 : -1));
+  const ach = real.length ? real.sort((x, y) => (y[0] > x[0] ? 1 : -1)) : sample;
   const request = (e: any) => {
     e.preventDefault();
     if (f.ret < f.out) return showToast('The return date is before the leaving date.');
@@ -115,7 +117,7 @@ export default function Parent() {
       {tab === 'ach' && (
         <Panel title="Achievements">
           <Tbl head={['Date', 'Area', 'Achievement', 'Level']} rows={ach.map((x) => [fmtDay(x[0]), x[1], x[2], <Chip key={x[2]} tone="ok">{x[3]}</Chip>])} empty="No achievements recorded yet." />
-          <p className="muted" style={{ fontSize: 13, marginTop: 8 }}>Sample entries. Teachers will add real ones once the school approves live data.</p>
+          <p className="muted" style={{ fontSize: 13, marginTop: 8 }}>{real.length ? 'Added by your child\'s teachers.' : 'Sample entries. Teachers add real ones from the Achievements app.'}</p>
         </Panel>
       )}
       {tab === 'report' && (

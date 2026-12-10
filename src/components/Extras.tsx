@@ -16,20 +16,20 @@ const DEMO_ROLES: [string, string, string][] = [
 
 export function DemoPopup({ onClose }: { onClose: () => void }) {
   const { demoSignIn } = useStore();
+  const [r, setR] = useState('parent');
   return (
-    <div className="scrim" onClick={onClose}>
-      <div className="palette" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Demo mode">
-        <div className="sheet-h"><b>Demo mode</b><button type="button" className="icon-btn" onClick={onClose} aria-label="Close">×</button></div>
-        <div className="pad" style={{ display: 'grid', gap: 10 }}>
-          <img src="logo.png" alt="Nivas" style={{ height: 44, justifySelf: 'start' }} />
-          <p className="muted" style={{ fontSize: 14 }}>Look around Nivas with sample data. Nothing here is real and nothing is sent anywhere. Pick who you want to see it as.</p>
-          <div className="demo-roles">
-            {DEMO_ROLES.map(([r, l, h]) => (
-              <button key={r} type="button" className="btn demo-role" onClick={() => demoSignIn(r)}><b>{l}</b><small>{h}</small></button>
-            ))}
-          </div>
-          <button type="button" className="link" onClick={onClose}>Back to sign in</button>
-        </div>
+    <div className="demo-pop" role="dialog" aria-label="Demo mode">
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <img src="logo.png" alt="Nivas" style={{ height: 22 }} />
+        <b style={{ flex: 1 }}>Demo mode</b>
+        <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">×</button>
+      </div>
+      <p className="muted" style={{ fontSize: 12.5, margin: '6px 0' }}>Look around with sample data. Nothing is saved.</p>
+      <div style={{ display: 'flex', gap: 6 }}>
+        <select id="demo-role" className="input" value={r} onChange={(e) => setR(e.target.value)} style={{ height: 34, flex: 1 }} aria-label="View as">
+          {DEMO_ROLES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+        </select>
+        <button id="demo-go" type="button" className="btn btn-pri" style={{ height: 34 }} onClick={() => demoSignIn(r)}>Open demo</button>
       </div>
     </div>
   );
@@ -42,13 +42,14 @@ export function DemoBanner() {
 }
 
 export function HelpDialog({ onClose }: { onClose: () => void }) {
-  const { me, role, update, showToast } = useStore();
+  const { me, role, update, showToast, cloud } = useStore();
   const [text, setText] = useState('');
   const [kind, setKind] = useState('Problem');
   const [sent, setSent] = useState(false);
   const page = typeof window !== 'undefined' ? document.title : '';
   const send = () => {
     update((x: any) => { (x.helpReports ||= []).unshift({ id: 'HR' + Date.now(), at: nowStamp(), by: me?.id, who: me?.name, role, kind, text: text.trim(), page, status: 'New' }); }, { area: 'Help', what: `${kind} reported to the Super admin` });
+    if (cloud.on) import('@/lib/cloud').then((m) => m.client().from('help_reports').insert({ from_id: cloud.profile?.id, who: me?.name, role, page, message: `${kind}: ${text.trim()}` })).catch(() => {});
     setSent(true); showToast('Sent to the Super admin.');
   };
   return (
@@ -136,4 +137,90 @@ export function pickPhoto(file: File, done: (url: string) => void) {
   const r = new FileReader();
   r.onload = () => { img.onload = () => { const n = 256, c = document.createElement('canvas'); c.width = c.height = n; const m = Math.min(img.width, img.height); c.getContext('2d')!.drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, n, n); done(c.toDataURL('image/jpeg', 0.8)); }; img.src = String(r.result); };
   r.readAsDataURL(file);
+}
+
+export function GuestHome() {
+  const { cloud, signOut, me } = useStore();
+  const [help, setHelp] = useState(false);
+  return (
+    <div className="signin" style={{ placeItems: 'center' }}>
+      <div className="si-card" style={{ maxWidth: 460 }}>
+        <img src="logo.png" alt="Nivas" style={{ height: 36 }} />
+        <h2 style={{ marginTop: 12 }}>Welcome, {cloud.profile?.name}</h2>
+        <p className="muted" style={{ margin: '8px 0' }}>Your guest ID is <b>{cloud.profile?.login}</b>. The Super admin has not connected your account yet, so no school data is shown. Once they link you to your child or your role, sign in again to see more.</p>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
+          <button className="btn" onClick={() => setHelp(true)}>Tell the Super admin</button>
+          <button className="btn" onClick={signOut}>Sign out</button>
+        </div>
+        <p className="muted si-credit">Developed by Sidya.works</p>
+        {help && <GuestHelp onClose={() => setHelp(false)} />}
+      </div>
+    </div>
+  );
+}
+function GuestHelp({ onClose }: { onClose: () => void }) {
+  const { cloud } = useStore();
+  const [t, setT] = useState(''); const [done, setDone] = useState(false);
+  return (
+    <div className="scrim" onClick={onClose}><div className="palette" onClick={(e) => e.stopPropagation()}>
+      <div className="sheet-h"><b>Message to the Super admin</b><button type="button" className="icon-btn" onClick={onClose}>×</button></div>
+      <div className="pad" style={{ display: 'grid', gap: 10 }}>
+        {done ? <p><b>Sent.</b></p> : <><textarea className="input" rows={4} value={t} onChange={(e) => setT(e.target.value)} placeholder="For example: I am the parent of ... in class 6A" /><button className="btn btn-pri" disabled={t.trim().length < 5} onClick={async () => { const { client } = await import('@/lib/cloud'); await client().from('help_reports').insert({ from_id: cloud.profile?.id, who: cloud.profile?.name, role: 'guest', page: 'guest', message: t.trim() }); setDone(true); }}>Send</button></>}
+      </div>
+    </div></div>
+  );
+}
+
+export function CloudPanel() {
+  const { cloud, cloudSync, online } = useStore();
+  const [use, setUse] = useState<{ used: number; quota: number } | null>(null);
+  const [kept, setKept] = useState<boolean | null>(null);
+  useEffect(() => { import('@/lib/idb').then(async (m) => { setUse(await m.storageUse()); setKept(await m.keepStorage()); }); }, [cloud.last]);
+  const mb = (n: number) => (n / 1048576).toFixed(1);
+  return (
+    <div style={{ display: 'grid', gap: 6, fontSize: 14 }}>
+      <div><b>Cloud:</b> {cloud.on ? (cloud.status === 'syncing' ? 'syncing…' : cloud.status === 'error' ? 'problem: ' + cloud.error : `connected${cloud.last ? ', last sync ' + cloud.last : ''}`) : 'not signed in to the cloud (this device only)'}{cloud.on && cloud.pending > 0 ? ` · ${cloud.pending} waiting to send` : ''}{!online ? ' · offline, changes will send when you are back online' : ''}</div>
+      <div><b>On this device:</b> {use ? `${mb(use.used)} MB used of ${mb(use.quota)} MB available` : 'storage size unknown'}{kept === false ? ' · the browser may clear it when space is low (install the app to keep it)' : kept ? ' · protected from automatic clearing' : ''}</div>
+      {cloud.on && cloud.profile?.role === 'admin' && <Mfa />}
+      {cloud.on && <div><button id="cloud-sync" className="btn" onClick={() => cloudSync()}>Sync now</button></div>}
+      <small className="muted">A copy of the cloud data is saved every night at 10 PM and kept for 14 nights.</small>
+    </div>
+  );
+}
+
+function Mfa() {
+  const [st, setSt] = useState<any>(null); const [code, setCode] = useState(''); const [msg, setMsg] = useState(''); const [on, setOn] = useState<boolean | null>(null);
+  useEffect(() => { import('@/lib/cloud').then(async (m) => { const f = await m.client().auth.mfa.listFactors(); setOn(!!f.data?.totp?.length); }); }, [msg]);
+  const start = async () => { const m = await import('@/lib/cloud'); const r = await m.client().auth.mfa.enroll({ factorType: 'totp' }); if (r.error) return setMsg(r.error.message); setSt(r.data); };
+  const verify = async () => { const m = await import('@/lib/cloud'); const c = m.client(); const ch = await c.auth.mfa.challenge({ factorId: st.id }); if (ch.error) return setMsg(ch.error.message); const v = await c.auth.mfa.verify({ factorId: st.id, challengeId: ch.data.id, code: code.trim() }); setMsg(v.error ? 'That code is not right.' : '2-step sign-in is on.'); if (!v.error) setSt(null); };
+  return (
+    <div><b>2-step sign-in:</b> {on ? 'on' : 'off'} {!on && !st && <button className="btn" onClick={start}>Turn on</button>}
+      {st && <div style={{ display: 'grid', gap: 6, marginTop: 6 }}><img src={st.totp.qr_code} alt="Scan with an authenticator app" style={{ width: 160, height: 160, background: '#fff' }} /><small>Scan with Google Authenticator or similar, then type the 6-digit code.</small><input className="input" value={code} onChange={(e) => setCode(e.target.value)} inputMode="numeric" style={{ maxWidth: 160 }} /><button className="btn btn-pri" style={{ width: 120 }} onClick={verify}>Confirm</button></div>}
+      {msg && <small> {msg}</small>}</div>
+  );
+}
+
+const INTROS: Record<string, string> = {
+  home: 'Your day at a glance: duties, alerts and shortcuts.',
+  attendance: 'Mark who is present, absent or late for your class.',
+  board: 'Swipe a card right for present, left for absent, up for late.',
+  passes: 'Home passes: request, approve and track who is off campus.',
+  health: 'Health room visits and who is resting right now.',
+  hostel: 'House roll calls and who is missing from the house.',
+  duties: 'Your duties for today with a checklist you can tick and sign.',
+  staffroom: 'Staff notice board and chat for everyone at school.',
+  reports: 'Reports you can download as Excel or CSV.',
+  admin: 'Super admin tools: accounts, access, backup and help reports.',
+  settings: 'Language, look, cloud sync and storage for this device.',
+  profile: 'Your photo and details. Contact changes go to the office to approve.',
+  achievements: 'Record prizes and good work. Parents see them on their child\'s page.',
+  parent: 'Everything about your child: today, marks, achievements, report card, passes and notices.',
+  people: 'Find any student or staff member and open their details.',
+};
+export function AppIntro({ app }: { app: string }) {
+  const [hide, setHide] = useState(true);
+  const key = `nivas-intro-${app}`;
+  useEffect(() => { try { setHide(!INTROS[app] || !!localStorage.getItem(key)); } catch { setHide(true); } }, [app]);
+  if (hide) return null;
+  return <div className="intro" role="note"><span>{INTROS[app]}</span><button className="link" onClick={() => { try { localStorage.setItem(key, '1'); } catch {} setHide(true); }}>Got it</button></div>;
 }

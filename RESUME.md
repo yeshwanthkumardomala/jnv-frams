@@ -81,3 +81,11 @@ Owner decisions (10 Dec 2026): no SMS/WhatsApp (parents log in on this platform)
 ## Latest (demo, help, tour, profile)
 - Demo mode pop-up (sign-in), demo banner, no persistence in demo. Help dialog -> Admin "Help reports and change requests". First-time tour per user. Profile: DP, about, emergency name; phone/email/address go to office approval. Admin sets student photos. Parent: Achievements (sample), Report card, Details + password gate for health.
 - NOT done: cloud sync to Supabase (schema + edge fn admin-users exist), first Super admin account (must be created by the owner), guest-signup edge function, IndexedDB, te/hi translations of new strings, student login role.
+
+## Update 3 (cloud, guest, Excel/CSV)
+- src/lib/cloud.ts (Supabase client, push/pull of `records` rows, guest signup, admin-users calls), src/lib/idb.ts (IndexedDB, persist, storage meter), src/lib/dataio.ts (Excel/CSV export+import, photos excluded).
+- Cloud sign-in uses `<login>@nivas.school`. Edge functions: admin-users (create/import/setrole/list/reset/status/link/backup/restore), guest-signup (public, rate limited, creates role `guest`). Guests see only GuestHome.
+- NEXT_PUBLIC_REQUIRE_CLOUD=1 (Vercel) disables local test logins; GitHub Pages stays a sandbox with local sample logins.
+- Profile self-update trigger blocks role/status changes; prof_read hides profiles from guests/parents.
+- Super admin: create the auth user in Supabase dashboard (rr-adm01@nivas.school, own password, auto-confirm) then set profiles.role='admin' (profile row must exist, or ask Claude to insert it after the user exists).
+- Not tested from sandbox: any live Supabase call (host blocked). Test on a phone.

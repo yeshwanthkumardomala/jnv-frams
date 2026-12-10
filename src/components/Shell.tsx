@@ -1,6 +1,6 @@
 'use client';
 import { createContext, Fragment, ReactNode, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { DemoBanner, HelpDialog, Tour } from './Extras';
+import { AppIntro, DemoBanner, HelpDialog, Tour } from './Extras';
 import Icon from './Icon';
 import { Avatar, Chip } from './ui';
 import SignIn from './SignIn';
@@ -48,6 +48,7 @@ export const APPS = [
   { id: 'staffhr', label: 'Leave and training', icon: 'people', group: 'Staff', roles: EVERYONE },
   { id: 'returns', label: 'Returns', icon: 'reports', group: 'Oversight', roles: ['principal', 'vp', 'office'] },
   { id: 'board', label: 'Class board', icon: 'attendance', group: 'Students', roles: ['teacher'] },
+  { id: 'achievements', label: 'Achievements', icon: 'reports', group: 'Students', roles: ['principal', 'vp', 'teacher', 'warden', 'office'] },
   { id: 'rfid', label: 'RFID attendance', icon: 'card', group: 'Students', roles: ['principal', 'vp', 'teacher', 'warden'] },
   { id: 'admin', label: 'Super admin', icon: 'shield', group: 'Oversight', roles: ['admin', 'principal'] },
   { id: 'reports', label: 'Reports', icon: 'reports', group: 'Oversight', roles: ['principal', 'vp', 'office'] },
@@ -225,7 +226,7 @@ export default function Shell({ children }: { children: ReactNode }) {
             <button className="btn" onClick={() => { viewAs(null); go('admin'); }}>Back to my account</button>
           </div>
         )}
-        <main className="content">{children}</main>
+        <main className="content"><AppIntro app={app} />{children}</main>
       </div>
 
       <nav className="mobilebar" aria-label="Apps">
