@@ -73,7 +73,7 @@ export function Workspace({
   const groups: Record<string, Folder[]> = {};
   folders.forEach((f) => (groups[f.group || ''] ||= []).push(f));
   return (
-    <div className={`ws ${hasSelection ? 'ws-sel' : ''}`}>
+    <div className={`ws ${hasSelection ? 'ws-sel' : ''} ${list === null ? 'ws-nolist' : ''}`}>
       <nav className="ws-folders" aria-label="Folders">
         {Object.entries(groups).map(([g, fs]) => (
           <div key={g} className="fgroup">

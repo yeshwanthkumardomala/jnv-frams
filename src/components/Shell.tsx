@@ -1,24 +1,35 @@
 'use client';
 import { createContext, ReactNode, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import Icon from './Icon';
-import { Avatar } from './ui';
+import { Avatar, Chip } from './ui';
+import SignIn from './SignIn';
 import { useStore } from '@/lib/store';
 import { ROLES, Role, fmtStamp, HOUSE_COLOR } from '@/lib/data';
 
 export const APPS = [
-  { id: 'home', label: 'Home', icon: 'home' },
-  { id: 'desk', label: 'Desk', icon: 'desk' },
-  { id: 'calendar', label: 'Calendar', icon: 'calendar' },
-  { id: 'people', label: 'People', icon: 'people' },
-  { id: 'attendance', label: 'Attendance', icon: 'attendance' },
-  { id: 'hostel', label: 'Hostel', icon: 'hostel' },
-  { id: 'passes', label: 'Passes', icon: 'passes' },
-  { id: 'health', label: 'Health', icon: 'health' },
-  { id: 'dutylog', label: 'Duty log', icon: 'dutylog' },
-  { id: 'reports', label: 'Reports', icon: 'reports' },
-  { id: 'audit', label: 'Audit', icon: 'audit' },
-  { id: 'labs', label: 'Upcoming', icon: 'labs' },
-  { id: 'settings', label: 'Settings', icon: 'settings' },
+  { id: 'home', label: 'Home', icon: 'home', group: 'Daily', pin: true },
+  { id: 'desk', label: 'Desk', icon: 'desk', group: 'Daily', pin: true },
+  { id: 'calendar', label: 'Calendar', icon: 'calendar', group: 'Daily', pin: true },
+  { id: 'tasks', label: 'Tasks', icon: 'dutylog', group: 'Daily', pin: true },
+  { id: 'timetable', label: 'Timetable', icon: 'calendar', group: 'Daily' },
+  { id: 'dutylog', label: 'Duty log', icon: 'dutylog', group: 'Daily' },
+  { id: 'people', label: 'People', icon: 'people', group: 'Students', pin: true },
+  { id: 'attendance', label: 'Attendance', icon: 'attendance', group: 'Students', pin: true },
+  { id: 'hostel', label: 'Hostel', icon: 'hostel', group: 'Students', pin: true },
+  { id: 'passes', label: 'Passes', icon: 'passes', group: 'Students', pin: true },
+  { id: 'health', label: 'Health', icon: 'health', group: 'Students', pin: true },
+  { id: 'dining', label: 'Dining', icon: 'home', group: 'Students' },
+  { id: 'cards', label: 'ID cards', icon: 'card', group: 'Students' },
+  { id: 'academics', label: 'Academics', icon: 'reports', group: 'Learning' },
+  { id: 'careers', label: 'Careers', icon: 'people', group: 'Learning' },
+  { id: 'programmes', label: 'Programmes', icon: 'labs', group: 'Learning' },
+  { id: 'staffdesk', label: 'Staff desk', icon: 'card', group: 'Staff' },
+  { id: 'community', label: 'Community', icon: 'bell', group: 'Staff' },
+  { id: 'reports', label: 'Reports', icon: 'reports', group: 'Oversight' },
+  { id: 'audit', label: 'Audit', icon: 'audit', group: 'Oversight' },
+  { id: 'labs', label: 'Upcoming', icon: 'labs', group: 'Oversight' },
+  { id: 'settings', label: 'Settings', icon: 'settings', group: 'Oversight' },
+  { id: 'profile', label: 'My profile', icon: 'people', group: 'Oversight' },
 ];
 
 type Intent = { sel?: string; folder?: string; compose?: boolean } | null;
@@ -61,7 +72,8 @@ function useBadges() {
 }
 
 export default function Shell({ children }: { children: ReactNode }) {
-  const { d, role, setRole, me, toast, update } = useStore();
+  const { d, role, setRole, me, toast, update, signedIn, online, setOnline, queue, syncNow } = useStore();
+  const [sync, setSync] = useState(false);
   const { app, go } = useNav();
   const badges = useBadges();
   const [palette, setPalette] = useState(false);
@@ -79,6 +91,7 @@ export default function Shell({ children }: { children: ReactNode }) {
         setPalette(false);
         setBell(false);
         setMore(false);
+        setSync(false);
       }
     };
     window.addEventListener('keydown', k);
@@ -86,6 +99,7 @@ export default function Shell({ children }: { children: ReactNode }) {
   }, []);
 
   const current = APPS.find((a) => a.id === app);
+  if (!signedIn) return <SignIn />;
 
   return (
     <div className="shell">
@@ -96,13 +110,17 @@ export default function Shell({ children }: { children: ReactNode }) {
             <path d="M8 23V10l8 8V10M24 9v14" stroke="#fff" strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </div>
-        {APPS.map((a) => (
+        {APPS.filter((a) => a.pin || a.id === app).map((a) => (
           <button key={a.id} className={`appbtn ${app === a.id ? 'on' : ''}`} onClick={() => go(a.id)} title={a.label} aria-label={a.label}>
             <Icon n={a.icon} s={21} />
             <span>{a.label}</span>
             {badges[a.id] > 0 && <em>{badges[a.id]}</em>}
           </button>
         ))}
+        <button className="appbtn" onClick={() => setMore(true)} title="All apps" aria-label="All apps">
+          <Icon n="menu" s={21} />
+          <span>All apps</span>
+        </button>
       </aside>
 
       <div className="main">
@@ -127,17 +145,21 @@ export default function Shell({ children }: { children: ReactNode }) {
                 ))}
               </select>
             </label>
+            <button className={`syncchip ${online ? '' : 'off'}`} onClick={() => setSync((v) => !v)} aria-label="Sync centre">
+              <i />
+              <span>{online ? (queue.length ? `Syncing ${queue.length}` : 'Online') : `Offline · ${queue.length} queued`}</span>
+            </button>
             <button className="icon-btn bellbtn" onClick={() => setBell((b) => !b)} aria-label="Notifications">
               <Icon n="bell" s={20} />
               {unreadNotifs > 0 && <em>{unreadNotifs}</em>}
             </button>
-            <span className="me">
+            <button className="me" onClick={() => go('profile')} title="My profile">
               <Avatar name={me?.name} size={32} color={me?.house ? HOUSE_COLOR[me.house] : undefined} />
               <span className="me-t">
                 <b>{me?.name}</b>
                 <small>{me?.title}</small>
               </span>
-            </span>
+            </button>
           </div>
         </header>
         <main className="content">{children}</main>
@@ -169,12 +191,19 @@ export default function Shell({ children }: { children: ReactNode }) {
                 <Icon n="x" />
               </button>
             </div>
-            <div className="appgrid">
-              {APPS.map((a) => (
-                <button key={a.id} onClick={() => { go(a.id); setMore(false); }} className={app === a.id ? 'on' : ''}>
-                  <Icon n={a.icon} s={24} />
-                  <span>{a.label}</span>
-                </button>
+            <div className="launcher">
+              {Array.from(new Set(APPS.map((a) => a.group))).map((g) => (
+                <div key={g}>
+                  <div className="fgroup-h" style={{ padding: '10px 14px 2px' }}>{g}</div>
+                  <div className="appgrid">
+                    {APPS.filter((a) => a.group === g).map((a) => (
+                      <button key={a.id} onClick={() => { go(a.id); setMore(false); }} className={app === a.id ? 'on' : ''}>
+                        <Icon n={a.icon} s={24} />
+                        <span>{a.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
               ))}
             </div>
           </div>
@@ -200,6 +229,34 @@ export default function Shell({ children }: { children: ReactNode }) {
                   </div>
                 </div>
               ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {sync && (
+        <div className="scrim clear" onClick={() => setSync(false)}>
+          <div className="flyout" onClick={(e) => e.stopPropagation()}>
+            <div className="sheet-h">
+              <b>Sync centre</b>
+              <Chip tone={online ? 'ok' : 'warn'}>{online ? 'Online' : 'Offline'}</Chip>
+            </div>
+            <div className="pad" style={{ display: 'grid', gap: 12 }}>
+              <p className="muted" style={{ fontSize: 14 }}>Changes made without a connection wait here and are sent in order when the connection returns. Try it: go offline, mark a check-in, come back online.</p>
+              <div className="toolrow">
+                <button className="btn" onClick={() => setOnline(!online)}>{online ? 'Simulate offline' : 'Go back online'}</button>
+                <button className="btn btn-pri" disabled={!online || !queue.length} onClick={syncNow}>Sync now</button>
+              </div>
+              {queue.length === 0 ? <p className="muted" style={{ fontSize: 14 }}>Nothing waiting. Everything is saved.</p> : (
+                <ul className="agenda">
+                  {queue.map((q) => (
+                    <li key={q.id} style={{ gridTemplateColumns: 'minmax(0,1fr) auto' }}>
+                      <span className="ab"><b style={{ fontWeight: 500 }}>{q.what}</b><small>{q.area} · {fmtStamp(q.at)}</small></span>
+                      <Chip tone="warn">Queued</Chip>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
           </div>
         </div>

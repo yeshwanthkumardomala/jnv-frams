@@ -25,6 +25,8 @@ export default function Reports() {
   const reasons = PASS_REASONS.map((r) => ({ r, v: d.passes.filter((p) => p.reason === r).length })).sort((a, b) => b.v - a.v);
   const maxR = Math.max(1, ...reasons.map((r) => r.v));
 
+  const nowS = `${T}T${new Date().toTimeString().slice(0, 5)}`;
+  const tk = { assigned: d.tasks.length, done: d.tasks.filter((t) => t.status === 'Completed').length, overdue: d.tasks.filter((t) => t.status !== 'Completed' && t.status !== 'Submitted' && t.due < nowS).length };
   const houses = HOUSES.map((h) => ({ h, n: activeStudents.filter((s) => s.house === h).length }));
   const sa = Object.values(d.staffAtt[T] || {});
 
@@ -78,6 +80,16 @@ export default function Reports() {
             </div>
           </section>
         </div>
+
+        <section className="panel">
+          <div className="panel-h"><h2>Task completion</h2><span className="muted" style={{ fontSize: 13 }}>All areas, this term</span></div>
+          <div className="statrow">
+            <div className="stat"><b>{tk.assigned}</b><span>Assigned</span></div>
+            <div className="stat"><b>{tk.done}</b><span>Completed</span></div>
+            <div className="stat"><b style={{ color: 'var(--bad)' }}>{tk.overdue}</b><span>Overdue</span></div>
+            <div className="stat"><b>{tk.assigned ? Math.round((tk.done / tk.assigned) * 100) : 0}%</b><span>Completion rate</span></div>
+          </div>
+        </section>
 
         <section className="panel">
           <div className="panel-h"><h2>Residents by house</h2></div>

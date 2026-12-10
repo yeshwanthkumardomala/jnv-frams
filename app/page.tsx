@@ -15,6 +15,16 @@ import Reports from '@/apps/Reports';
 import Audit from '@/apps/Audit';
 import Labs from '@/apps/Labs';
 import Settings from '@/apps/Settings';
+import Tasks from '@/apps/Tasks';
+import Timetable from '@/apps/Timetable';
+import StaffDesk from '@/apps/StaffDesk';
+import Cards from '@/apps/Cards';
+import Dining from '@/apps/Dining';
+import Programmes from '@/apps/Programmes';
+import Community from '@/apps/Community';
+import Academics from '@/apps/Academics';
+import Careers from '@/apps/Careers';
+import Profile from '@/apps/Profile';
 
 const VIEWS: Record<string, React.ComponentType> = {
   home: Home,
@@ -30,6 +40,16 @@ const VIEWS: Record<string, React.ComponentType> = {
   audit: Audit,
   labs: Labs,
   settings: Settings,
+  tasks: Tasks,
+  timetable: Timetable,
+  staffdesk: StaffDesk,
+  cards: Cards,
+  dining: Dining,
+  programmes: Programmes,
+  community: Community,
+  academics: Academics,
+  careers: Careers,
+  profile: Profile,
 };
 
 function Router() {
