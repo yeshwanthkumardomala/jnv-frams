@@ -22,7 +22,7 @@ export default function Desk() {
   const action: any[] = [
     ...(can('approvePass') ? d.passes.filter((p) => p.status === 'Requested').map((p) => ({ key: 'p:' + p.id, kind: 'pass', at: p.created, title: `Campus pass · ${stu(p.sid)?.name}`, sub: `${p.reason} · ${fmtStamp(p.out)} → ${fmtStamp(p.ret)}`, ref: p })) : []),
     ...(can('approveLeave') ? d.leaves.filter((l) => l.status === 'Pending').map((l) => ({ key: 'l:' + l.id, kind: 'leave', at: l.from + 'T08:00', title: `Leave · ${emp(l.eid)?.name}`, sub: `${l.type} · ${fmtDay(l.from)}${l.to !== l.from ? ' – ' + fmtDay(l.to) : ''}`, ref: l })) : []),
-    ...(can('ackDuty') ? Object.entries(d.duty).filter(([, v]: any) => v.status === 'Submitted').map(([date, v]: any) => ({ key: 'm:' + date, kind: 'duty', at: date + 'T22:00', title: `Duty log · ${fmtDay(date)}`, sub: `Submitted by ${emp(v.officer)?.name}`, ref: { date, ...v } })) : []),
+    ...(can('ackDuty') ? Object.entries(d.duty).filter(([, v]: any) => v.status === 'Submitted').map(([date, v]: any) => ({ key: 'm:' + date, kind: 'duty', at: date + 'T22:00', title: `MOD register · ${fmtDay(date)}`, sub: `Submitted by ${emp(v.officer)?.name}`, ref: { date, ...v } })) : []),
   ].sort((a, b) => b.at.localeCompare(a.at));
   const notices = d.notices.map((n) => ({ key: 'n:' + n.id, kind: 'notice', at: n.date + 'T09:00', title: n.title, sub: `${emp(n.by)?.name} · ${n.audience}`, unread: !n.reads.includes(me?.id), ref: n }));
   const updates = d.notifs.map((n) => ({ key: 'u:' + n.id, kind: 'update', at: n.at, title: n.text, sub: fmtStamp(n.at), unread: !n.read, ref: n }));
@@ -153,13 +153,13 @@ export default function Desk() {
             </div>
           ) : cur.kind === 'duty' ? (
             <div className="read">
-              <div className="read-h"><div style={{ flex: 1 }}><h2>Duty log · {fmtDay(cur.ref.date)}</h2><p className="read-sub">Duty officer {emp(cur.ref.officer)?.name}</p></div></div>
+              <div className="read-h"><div style={{ flex: 1 }}><h2>MOD register · {fmtDay(cur.ref.date)}</h2><p className="read-sub">Duty officer {emp(cur.ref.officer)?.name}</p></div></div>
               <div className="read-actions">
                 <button className="btn btn-pri" onClick={() => signDuty(cur.ref.date)}><Icon n="check" s={17} /> Sign off</button>
                 <button className="btn" onClick={() => go('dutylog')}>Open duty log</button>
               </div>
               <dl className="kv">
-                <div><dt>Checkpoints done</dt><dd>{Object.values(cur.ref.checks).filter((c: any) => c.done).length} of 12</dd></div>
+                <div><dt>Checkpoints done</dt><dd>{Object.values(cur.ref.checks).filter((c: any) => c.done).length} of 14</dd></div>
                 <div><dt>Incidents</dt><dd>{cur.ref.incidents || 'None recorded'}</dd></div>
                 <div><dt>Handover</dt><dd>{cur.ref.handover || '—'}</dd></div>
               </dl>

@@ -25,6 +25,8 @@ import Community from '@/apps/Community';
 import Academics from '@/apps/Academics';
 import Careers from '@/apps/Careers';
 import Profile from '@/apps/Profile';
+import Duties from '@/apps/Duties';
+import StaffRoom from '@/apps/StaffRoom';
 
 const VIEWS: Record<string, React.ComponentType> = {
   home: Home,
@@ -50,6 +52,8 @@ const VIEWS: Record<string, React.ComponentType> = {
   academics: Academics,
   careers: Careers,
   profile: Profile,
+  duties: Duties,
+  staffroom: StaffRoom,
 };
 
 function Router() {

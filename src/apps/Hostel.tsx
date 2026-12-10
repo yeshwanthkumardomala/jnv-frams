@@ -8,7 +8,7 @@ import { HOUSES, HOUSE_COLOR, SESSIONS, fmtDay, nowStamp, today, hm } from '@/li
 export default function Hostel() {
   const { d, me, role, update, can, stu, emp, activeStudents, showToast, notify } = useStore();
   const T = today();
-  const [house, setHouse] = useState<string>(role === 'warden' && me?.house ? me.house : 'Amber');
+  const [house, setHouse] = useState<string>(role === 'warden' && me?.house ? me.house : 'Aravali');
   const [session, setSession] = useState<string>(() => SESSIONS.find((s) => !d.checkins.some((c) => c.date === T && c.house === house && c.session === s)) || 'Night');
   const [sel, setSel] = useState<string | null>(null);
   const [q, setQ] = useState('');

@@ -239,7 +239,7 @@ function StaffCard({ e }: { e: any }) {
 
 function AddStudent({ onDone, onCancel }: any) {
   const { d, update, showToast } = useStore();
-  const [f, setF] = useState({ name: '', cls: '6A', house: 'Amber', room: 'N-101', dob: '2015-01-01', blood: 'O+', guardian: '', relation: 'Father', phone: '' });
+  const [f, setF] = useState({ name: '', cls: '6A', house: 'Aravali', room: 'N-101', dob: '2015-01-01', blood: 'O+', guardian: '', relation: 'Father', phone: '' });
   const set = (k: string, v: string) => setF((o) => ({ ...o, [k]: v }));
   return (
     <form className="read" onSubmit={(e) => {

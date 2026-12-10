@@ -133,7 +133,7 @@ export function makeExtras(staff: any[], students: any[]) {
   ];
 
   const posts = [
-    { id: 'PO-1', feed: 'achievements', by: 'EM016', at: `${addDays(T, -1)}T18:20`, text: 'Amber house wins the inter-house relay. Well run, everyone.', likes: 14, photos: 2 },
+    { id: 'PO-1', feed: 'achievements', by: 'EM016', at: `${addDays(T, -1)}T18:20`, text: 'Aravali house wins the inter-house relay. Well run, everyone.', likes: 14, photos: 2 },
     { id: 'PO-2', feed: 'operations', by: 'EM024', at: `${T}T08:10`, text: 'New menu board up in the dining hall for this week.', likes: 6, photos: 1 },
     { id: 'PO-3', feed: 'duty', by: 'EM013', at: `${T}T07:45`, text: 'Assembly on science week done; morning rounds clear in all blocks.', likes: 3, photos: 0 },
     { id: 'PO-4', feed: 'achievements', by: 'EM011', at: `${addDays(T, -3)}T12:00`, text: 'Two grade 11 students selected for the district debate final.', likes: 21, photos: 1 },
@@ -167,5 +167,23 @@ export function makeExtras(staff: any[], students: any[]) {
     { id: 'CS-3', sid: students[226].id, topic: 'Interest in design careers', status: 'Done', at: `${addDays(T, -4)}T15:00` },
   ];
 
-  return { tasks, timetable, subjTeacher, roster, cover: [], staffCards, diets, meals, proposals, deliveries, posts, albums, exams, marks, counselling, careerAnswers: {} as Record<string, number[]> };
+  const staffBy = (pred: (e: any) => boolean) => staff.find(pred)?.id;
+  const P = staffBy((e) => e.title === 'Principal');
+  const CA = staffBy((e) => e.title === 'Catering Assistant');
+  const HM = (h: string) => staffBy((e) => e.house === h);
+  const chat = [
+    { id: 'M1', ch: 'announcements', by: P, at: `${addDays(T, -1)}T19:30`, text: 'Inspection team visits on Monday. Please keep registers updated and dormitories in order.', photos: [] },
+    { id: 'M2', ch: 'general', by: staff[7].id, at: `${T}T07:10`, text: 'Good morning everyone. Physics lab is booked for grade 11 practicals till 11:00.', photos: [] },
+    { id: 'M3', ch: 'general', by: staff[11].id, at: `${T}T07:25`, text: 'Telugu elocution entries close on Friday. Class teachers, please send names.', photos: [] },
+    { id: 'M4', ch: 'duty', by: staff[6].id, at: `${T}T06:20`, text: 'MOD update: rising bell and PT done, all houses present at the ground.', photos: [] },
+    { id: 'M5', ch: 'duty', by: staff[24].id, at: `${T}T07:35`, text: 'Gate: two students left on approved passes with their parents.', photos: [] },
+    { id: 'M6', ch: 'mess', by: CA, at: `${T}T08:20`, text: 'Breakfast served: idli, sambar and chutney. Milk delivery came at 06:10.', photos: [] },
+    { id: 'M7', ch: 'mess', by: staff[26].id, at: `${T}T11:50`, text: 'Lunch ready: rice, dal, cabbage curry, curd. Extra chapatis for the sports team.', photos: [] },
+    { id: 'M8', ch: 'house-aravali', by: HM('Aravali'), at: `${addDays(T, -1)}T21:40`, text: 'Night roll call done, all present. Two fans need repair in room N-112.', photos: [] },
+    { id: 'M9', ch: 'house-nilgiri', by: HM('Nilgiri'), at: `${addDays(T, -1)}T21:35`, text: 'All present. One student in the sick room overnight with fever.', photos: [] },
+    { id: 'M10', ch: 'activities', by: staff[16].id, at: `${addDays(T, -1)}T17:45`, text: '', photos: [], activity: { title: 'Rangoli competition, house-wise', date: addDays(T, -1), time: '15:30–17:00', place: 'Assembly ground', participants: 64, summary: 'Each house made two rangolis on the theme of the harvest festival. Nilgiri won first place, Shivalik second.' } },
+    { id: 'M11', ch: 'activities', by: staff[37].id, at: `${addDays(T, -2)}T16:40`, text: '', photos: [], activity: { title: 'ATL session: line-following robot', date: addDays(T, -2), time: '14:00–16:00', place: 'ATL lab', participants: 24, summary: 'Grade 8 teams wired IR sensors and tested their robots on a printed track. Three teams finished the course.' } },
+    { id: 'M12', ch: 'general', by: P, at: `${T}T09:05`, text: 'Thank you all for the smooth science week preparations. Keep it up.', photos: [] },
+  ];
+  return { chat, tasks, timetable, subjTeacher, roster, cover: [], staffCards, diets, meals, proposals, deliveries, posts, albums, exams, marks, counselling, careerAnswers: {} as Record<string, number[]> };
 }

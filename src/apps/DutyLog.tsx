@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useStore } from '@/lib/store';
 import Icon from '@/components/Icon';
 import { Chip, Field, Ribbon, Workspace } from '@/components/ui';
-import { DUTY_CHECKS, fmtDay, hm, schoolDays, today } from '@/lib/data';
+import { DUTY_CHECKS, MOD_PARTS, fmtDay, hm, schoolDays, today } from '@/lib/data';
 
 export default function DutyLog() {
   const { d, me, update, can, emp, showToast } = useStore();
@@ -31,7 +31,7 @@ export default function DutyLog() {
     <div className="page">
       <Ribbon
         actions={[
-          { label: 'Open today’s log', icon: 'plus', primary: true, onClick: ensure, hide: !!log || !can('duty') || date !== T },
+          { label: 'Open today’s register', icon: 'plus', primary: true, onClick: ensure, hide: !!log || !can('duty') || date !== T },
           { label: 'Submit for sign-off', icon: 'shield', onClick: submit, disabled: !editable, hide: !log },
           { label: 'Sign off', icon: 'check', onClick: sign, disabled: !log || log.status !== 'Submitted', hide: !can('ackDuty') },
         ]}
@@ -43,7 +43,7 @@ export default function DutyLog() {
         onFolder={(f) => { setFolder(f); setPicked(false); }}
         hasSelection={picked}
         onBack={() => setPicked(false)}
-        listTitle={<>Duty logs<small>One log per day, kept by the duty officer</small></>}
+        listTitle={<>MOD register<small>One register per day, kept by the Master on Duty</small></>}
         list={listDates.map((x) => {
           const l = d.duty[x];
           const n = l ? Object.values(l.checks).filter((c: any) => c.done).length : 0;
@@ -65,25 +65,33 @@ export default function DutyLog() {
             <div className="read" style={{ maxWidth: 980 }}>
               <div className="read-h">
                 <div style={{ flex: 1 }}>
-                  <h2>Duty log · {fmtDay(date)}</h2>
-                  <p className="read-sub">Duty officer {emp(log.officer)?.name} · {done} of {DUTY_CHECKS.length} checkpoints{log.signedBy ? ` · signed off by ${emp(log.signedBy)?.name}` : ''}</p>
+                  <h2>MOD register · {fmtDay(date)}</h2>
+                  <p className="read-sub">Master on Duty {emp(log.officer)?.name} · {done} of {DUTY_CHECKS.length} checkpoints{log.signedBy ? ` · signed off by ${emp(log.signedBy)?.name}` : ''}</p>
                 </div>
               </div>
-              <div className="checks">
-                {DUTY_CHECKS.map((k) => {
-                  const c = log.checks[k] || { done: false, time: '', remark: '' };
-                  return (
-                    <div key={k} className={`check ${c.done ? 'done' : ''}`}>
-                      <input type="checkbox" aria-label={k} checked={!!c.done} disabled={!editable} onChange={(e) => setCheck(k, { done: e.target.checked, time: e.target.checked ? hm() : '' })} />
-                      <b style={{ fontWeight: 600 }}>{k}</b>
-                      <span className="ct">{c.time || '—'}</span>
-                      <input className="input" placeholder="Remark" value={c.remark} disabled={!editable} onChange={(e) => setCheck(k, { remark: e.target.value })} aria-label={`${k} remark`} />
-                    </div>
-                  );
-                })}
-              </div>
+              {MOD_PARTS.map((part) => (
+                <div key={part.part} className="sect" style={{ marginTop: 14 }}>
+                  <h3>{part.part}</h3>
+                  <div className="checks">
+                    {part.items.map(([key, label]) => {
+                      const k = `${key}. ${label}`;
+                      const c = log.checks[k] || { done: false, time: '', remark: '' };
+                      return (
+                        <div key={k} className={`check ${c.done ? 'done' : ''}`}>
+                          <input type="checkbox" aria-label={label} checked={!!c.done} disabled={!editable} onChange={(e) => setCheck(k, { done: e.target.checked, time: e.target.checked ? hm() : '' })} />
+                          <b style={{ fontWeight: 600 }}><span style={{ color: 'var(--brand-ink)', marginRight: 6 }}>{key}</span>{label}</b>
+                          <span className="ct">{c.time || '—'}</span>
+                          <input className="input" placeholder="Remark" value={c.remark} disabled={!editable} onChange={(e) => setCheck(k, { remark: e.target.value })} aria-label={`${label} remark`} />
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
               <div className="form" style={{ marginTop: 22 }}>
                 <Field label="Incidents" wide><textarea id="dl-inc" className="input" value={log.incidents} disabled={!editable} onChange={(e) => setField('incidents', e.target.value)} placeholder="Anything unusual, with time and action taken" /></Field>
+                <Field label="Sick room (names and condition)"><textarea id="dl-sick" className="input" value={log.sick || ''} disabled={!editable} onChange={(e) => setField('sick', e.target.value)} /></Field>
+                <Field label="CCTV and security log"><textarea id="dl-cctv" className="input" value={log.cctv || ''} disabled={!editable} onChange={(e) => setField('cctv', e.target.value)} placeholder="Cameras working, recordings checked, gate log seen" /></Field>
                 <Field label="Visitors"><textarea id="dl-vis" className="input" value={log.visitors} disabled={!editable} onChange={(e) => setField('visitors', e.target.value)} /></Field>
                 <Field label="Handover to next officer"><textarea id="dl-hand" className="input" value={log.handover} disabled={!editable} onChange={(e) => setField('handover', e.target.value)} /></Field>
               </div>

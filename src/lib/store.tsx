@@ -2,7 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, ReactNode } from 'react';
 import { makeSeed, Data, Role, PERMS, nowStamp, today } from './data';
 
-const KEY = 'nivas-jnvrr-v3';
+const KEY = 'nivas-jnvrr-v4';
 
 type Ctx = {
   d: Data;
@@ -17,7 +17,10 @@ type Ctx = {
   showToast: (t: string) => void;
   // helpers
   signedIn: boolean;
-  signIn: (role: Role, school: string) => void;
+  signIn: (login: string, password: string) => string;
+  prefs: Prefs;
+  attest: (pw: string) => boolean;
+  setPref: (k: keyof Prefs, v: any) => void;
   signOut: () => void;
   online: boolean;
   setOnline: (v: boolean) => void;
@@ -30,13 +33,19 @@ type Ctx = {
   unaccounted: () => any[];
 };
 
+export type Prefs = { theme: 'system' | 'light' | 'dark'; accent: string; size: 'sm' | 'md' | 'lg'; density: 'comfortable' | 'compact'; motion: boolean; toasts: boolean; start: string; sound: boolean };
+const DEFAULT_PREFS: Prefs = { theme: 'system', accent: 'pine', size: 'md', density: 'comfortable', motion: true, toasts: true, start: 'home', sound: false };
+// Demo only: one shared password for every account. The real backend must force each person to set their own at first sign-in.
+const DEMO_PASSWORD = '123456';
 const C = createContext<Ctx>(null as any);
 const onlineRef = { online: true };
+const prefsRef = { toasts: true };
 export const useStore = () => useContext(C);
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [d, setD] = useState<Data>(() => makeSeed());
-  const [role, setRoleState] = useState<Role>('principal');
+  const [userId, setUserId] = useState<string>('EM001');
+  const [prefs, setPrefs] = useState<Prefs>(DEFAULT_PREFS);
   const [toast, setToast] = useState('');
   const [ready, setReady] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
@@ -48,11 +57,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const raw = localStorage.getItem(KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (parsed?.v === 3) setD(parsed);
+        if (parsed?.v === 4) setD(parsed);
       }
-      const r = localStorage.getItem(KEY + ':role') as Role | null;
-      if (r) setRoleState(r);
-      if (localStorage.getItem(KEY + ':in') === '1') setSignedIn(true);
+      const u = localStorage.getItem(KEY + ':user');
+      if (u) { setUserId(u); setSignedIn(true); }
+      const pr = localStorage.getItem('nivas-prefs');
+      if (pr) setPrefs({ ...DEFAULT_PREFS, ...JSON.parse(pr) });
     } catch {}
     setReady(true);
   }, []);
@@ -63,38 +73,52 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     } catch {}
   };
 
-  const setRole = (r: Role) => {
-    setRoleState(r);
-    try {
-      localStorage.setItem(KEY + ':role', r);
-    } catch {}
-  };
-
-  const me = useMemo(() => d.staff.find((e) => e.id === d.roleUser[role]), [d, role]);
+  const me = useMemo(() => d.staff.find((e) => e.id === userId) || d.staff[0], [d, userId]);
+  const role = (me?.role || 'staff') as Role;
+  const setRole = (r: Role) => setUserId(d.roleUser[r] || 'EM001');
+  const setPref = (k: keyof Prefs, v: any) =>
+    setPrefs((p) => {
+      const n = { ...p, [k]: v };
+      try { localStorage.setItem('nivas-prefs', JSON.stringify(n)); } catch {}
+      return n;
+    });
+  useEffect(() => {
+    const el = document.documentElement;
+    if (prefs.theme === 'system') el.removeAttribute('data-theme'); else el.setAttribute('data-theme', prefs.theme);
+    el.setAttribute('data-accent', prefs.accent);
+    el.setAttribute('data-size', prefs.size);
+    el.setAttribute('data-density', prefs.density);
+    el.setAttribute('data-motion', prefs.motion ? 'on' : 'off');
+  }, [prefs]);
 
   const update = useCallback(
     (fn: (d: Data) => void, log?: { area: string; what: string }) => {
       setD((prev) => {
         const next = structuredClone(prev);
         fn(next);
-        if (log) next.audit.unshift({ at: nowStamp(), by: next.roleUser[role], role, ...log });
+        if (log) next.audit.unshift({ at: nowStamp(), by: userId, role, ...log });
         if (log && !onlineRef.online) setQueue((q) => [{ id: Date.now() + Math.random(), at: nowStamp(), ...log, tries: 0 }, ...q]);
         persist(next);
         return next;
       });
     },
-    [role],
+    [role, userId],
   );
 
   onlineRef.online = online;
+  prefsRef.toasts = prefs.toasts;
   const setOnline = (v: boolean) => { setOnlineState(v); if (v) setTimeout(() => setQueue([]), 1200); };
   const syncNow = () => { if (online) setQueue([]); };
-  const signIn = (r: Role, school: string) => {
-    setRole(r);
+  const signIn = (login: string, password: string) => {
+    const u = d.staff.find((e) => e.login.toLowerCase() === login.trim().toLowerCase());
+    if (!u) return 'No account with that staff ID.';
+    if (password !== DEMO_PASSWORD) return 'Wrong password.';
+    setUserId(u.id);
     setSignedIn(true);
-    try { localStorage.setItem(KEY + ':in', '1'); } catch {}
+    try { localStorage.setItem(KEY + ':user', u.id); } catch {}
+    return '';
   };
-  const signOut = () => { setSignedIn(false); try { localStorage.removeItem(KEY + ':in'); } catch {} };
+  const signOut = () => { setSignedIn(false); try { localStorage.removeItem(KEY + ':user'); } catch {} };
 
   const notify = (text: string) =>
     update((x) => {
@@ -102,6 +126,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     });
 
   const showToast = (t: string) => {
+    if (!prefsRef.toasts) return;
     setToast(t);
     window.clearTimeout((window as any).__nt);
     (window as any).__nt = window.setTimeout(() => setToast(''), 2600);
@@ -134,7 +159,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const out = new Set(d.passes.filter((p) => p.status === 'Out').map((p) => p.sid));
     const sick = new Set(d.health.filter((h) => !h.out).map((h) => h.sid));
     const res: any[] = [];
-    ['Amber', 'Teal', 'Indigo', 'Coral'].forEach((h) => {
+    ['Aravali', 'Nilgiri', 'Shivalik', 'Udaygiri'].forEach((h) => {
       const last = d.checkins.filter((c) => c.date === T && c.house === h && c.status === 'closed').slice(-1)[0];
       if (!last) return;
       Object.entries(last.marks).forEach(([sid, m]) => {
@@ -146,9 +171,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const value: Ctx = {
     d, role, setRole, me,
-    can: (p) => !!PERMS[p]?.roles.includes(role),
+    can: (p) => !!PERMS[p] && (PERMS[p].roles.includes(role) || (role === 'vp' && p !== 'settings' && PERMS[p].roles.includes('principal'))),
     update, notify, reset, toast, showToast,
-    signedIn, signIn, signOut, online, setOnline, queue, syncNow,
+    signedIn, signIn, signOut, online, setOnline, queue, syncNow, prefs, setPref,
+    attest: (pw) => pw === DEMO_PASSWORD,
     stu: (id) => stuMap.get(id),
     emp: (id) => empMap.get(id),
     activeStudents, status, unaccounted,

@@ -51,7 +51,7 @@ export default function Programmes() {
     <div className="page">
       <Ribbon
         actions={[
-          { label: 'New proposal', icon: 'plus', primary: true, onClick: () => { setFolder('proposals'); setCompose(true); setSel(null); }, hide: !can('programmes') },
+          { label: 'Proposal cart', icon: 'plus', primary: true, onClick: () => { setFolder('proposals'); setCompose(true); setSel(null); }, hide: !can('programmes') },
           { label: 'Send to committee', icon: 'desk', disabled: !curP || curP.status !== 'Draft', onClick: () => step(curP.id, 'Committee review'), hide: !can('programmes') },
           { label: 'Record sanction', icon: 'check', disabled: !curP || curP.status !== 'Committee review', onClick: () => step(curP.id, 'Sanctioned'), hide: !can('programmes') },
           { label: 'Sign delivery', icon: 'shield', disabled: !curD || curD.status !== 'Evidence submitted', onClick: () => sign(curD.id), hide: !can('programmes') },
@@ -124,31 +124,52 @@ export default function Programmes() {
   );
 
   function NewProposal() {
-    const [f, setF] = useState({ title: '', provider: '', head: BUDGET_HEADS[0].id, amount: '', quarter: 'Q4', beneficiaries: '100' });
-    const h = BUDGET_HEADS.find((x) => x.id === f.head);
-    const left = h.cap - used(f.head);
+    const [f, setF] = useState({ title: '', provider: '' });
+    const [items, setItems] = useState([{ head: BUDGET_HEADS[0].id, amount: '', quarter: 'Q4', beneficiaries: '100', priority: 'Normal', coordinator: '' }]);
+    const setItem = (k: number, key: string, v: string) => setItems(items.map((it, n) => (n === k ? { ...it, [key]: v } : it)));
+    const total = items.reduce((s, it) => s + (Number(it.amount) || 0), 0);
     return (
       <form className="read" onSubmit={(e) => {
         e.preventDefault();
-        const amt = Number(f.amount);
-        if (!f.title.trim() || !amt) return showToast('Add a title and an amount');
-        if (amt > left) return showToast(`Only ${inr(left)} is left in this head`);
+        if (!f.title.trim() || !total) return showToast('Add a title and at least one amount');
+        for (const it of items) {
+          const h = BUDGET_HEADS.find((x) => x.id === it.head);
+          const left = h.cap - used(it.head) - items.filter((o) => o !== it && o.head === it.head).reduce((s, o) => s + (Number(o.amount) || 0), 0);
+          if (Number(it.amount) > left) return showToast(`${h.name}: only ${inr(left)} left`);
+        }
         const id = `PR-${pad(d.proposals.length + 1)}`;
-        update((x) => { x.proposals.push({ id, title: f.title, provider: f.provider || 'To be chosen', items: [{ head: f.head, amount: amt, quarter: f.quarter, beneficiaries: Number(f.beneficiaries) }], status: 'Draft', created: today() }); }, { area: 'Programmes', what: `Created ${id}` });
+        update((x) => { x.proposals.push({ id, title: f.title, provider: f.provider || 'To be chosen', items: items.filter((it) => Number(it.amount)).map((it) => ({ ...it, amount: Number(it.amount), beneficiaries: Number(it.beneficiaries) })), status: 'Draft', created: today() }); }, { area: 'Programmes', what: `Created ${id}` });
         showToast('Proposal saved as draft');
         setCompose(false);
         setSel(id);
       }}>
-        <h2 style={{ marginBottom: 16 }}>New proposal</h2>
+        <h2 style={{ marginBottom: 6 }}>Proposal cart</h2>
+        <p className="read-sub" style={{ marginBottom: 16 }}>Add one line per budget head. The cart checks every head against what is left.</p>
         <div className="form">
-          <Field label="Title" wide><input id="pr-title" className="input" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></Field>
-          <Field label="Budget head" wide><select id="pr-head" className="input" value={f.head} onChange={(e) => setF({ ...f, head: e.target.value })}>{BUDGET_HEADS.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>
-          <Field label={`Amount (₹), ${inr(left)} left`}><input id="pr-amt" className="input" type="number" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} /></Field>
-          <Field label="Quarter"><select id="pr-q" className="input" value={f.quarter} onChange={(e) => setF({ ...f, quarter: e.target.value })}>{['Q1', 'Q2', 'Q3', 'Q4'].map((q) => <option key={q}>{q}</option>)}</select></Field>
-          <Field label="Students reached"><input id="pr-ben" className="input" type="number" value={f.beneficiaries} onChange={(e) => setF({ ...f, beneficiaries: e.target.value })} /></Field>
-          <Field label="Provider"><input id="pr-prov" className="input" value={f.provider} onChange={(e) => setF({ ...f, provider: e.target.value })} placeholder="Any provider" /></Field>
-          <div className="form-actions"><button type="button" className="btn" onClick={() => setCompose(false)}>Cancel</button><button className="btn btn-pri">Save draft</button></div>
+          <Field label="Proposal title" wide><input id="pr-title" className="input" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></Field>
+          <Field label="Provider" wide><input id="pr-prov" className="input" value={f.provider} onChange={(e) => setF({ ...f, provider: e.target.value })} placeholder="Any provider" /></Field>
         </div>
+        {items.map((it, k) => {
+          const h = BUDGET_HEADS.find((x) => x.id === it.head);
+          return (
+            <div key={k} className="panel" style={{ marginTop: 12 }}>
+              <div className="form">
+                <Field label={`Line ${k + 1}: budget head`} wide><select className="input" value={it.head} onChange={(e) => setItem(k, 'head', e.target.value)}>{BUDGET_HEADS.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>
+                <Field label={`Amount (₹), ${inr(h.cap - used(it.head))} left`}><input className="input" type="number" value={it.amount} onChange={(e) => setItem(k, 'amount', e.target.value)} /></Field>
+                <Field label="Quarter"><select className="input" value={it.quarter} onChange={(e) => setItem(k, 'quarter', e.target.value)}>{['Q1 (Apr–Jun)', 'Q2 (Jul–Sep)', 'Q3 (Oct–Dec)', 'Q4 (Jan–Mar)'].map((q) => <option key={q} value={q.slice(0, 2)}>{q}</option>)}</select></Field>
+                <Field label="Priority"><select className="input" value={it.priority} onChange={(e) => setItem(k, 'priority', e.target.value)}>{['Normal', 'High', 'Urgent'].map((q) => <option key={q}>{q}</option>)}</select></Field>
+                <Field label="Students reached"><input className="input" type="number" value={it.beneficiaries} onChange={(e) => setItem(k, 'beneficiaries', e.target.value)} /></Field>
+                <Field label="School coordinator" wide><select className="input" value={it.coordinator} onChange={(e) => setItem(k, 'coordinator', e.target.value)}><option value="">Choose</option>{d.staff.filter((x) => x.area === 'Teaching').map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>
+              </div>
+              {items.length > 1 && <button type="button" className="link" style={{ marginTop: 8, color: 'var(--bad)' }} onClick={() => setItems(items.filter((_, n) => n !== k))}>Remove line</button>}
+            </div>
+          );
+        })}
+        <div className="toolrow" style={{ marginTop: 12, justifyContent: 'space-between' }}>
+          <button type="button" className="btn" onClick={() => setItems([...items, { head: BUDGET_HEADS[1].id, amount: '', quarter: 'Q4', beneficiaries: '100', priority: 'Normal', coordinator: '' }])}>Add another head</button>
+          <b style={{ font: '600 18px var(--display)' }}>Total {inr(total)}</b>
+        </div>
+        <div className="form-actions" style={{ marginTop: 14 }}><button type="button" className="btn" onClick={() => setCompose(false)}>Cancel</button><button className="btn btn-pri">Save draft</button></div>
       </form>
     );
   }

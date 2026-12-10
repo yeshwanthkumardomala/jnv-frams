@@ -1,34 +1,45 @@
 // Sample data generator. Everything here is fictional.
 import { makeExtras } from './extras';
+import { makeDuties } from './duties';
 
-export const HOUSES = ['Amber', 'Teal', 'Indigo', 'Coral'] as const;
+export const HOUSES = ['Aravali', 'Nilgiri', 'Shivalik', 'Udaygiri'] as const;
 export const HOUSE_COLOR: Record<string, string> = {
-  Amber: '#d48a1e',
-  Teal: '#14857f',
-  Indigo: '#4a52b0',
-  Coral: '#d0533d',
+  Aravali: '#2f6fc9',
+  Nilgiri: '#1f8a4c',
+  Shivalik: '#c93a32',
+  Udaygiri: '#d69a12',
 };
 export const SESSIONS = ['Morning', 'Games', 'Evening study', 'Night'] as const;
 export const GRADES = ['6', '7', '8', '9', '10', '11', '12'];
 export const CLASSES: string[] = GRADES.flatMap((g) => ['A', 'B'].map((s) => `${g}${s}`));
 export const PASS_REASONS = ['Home visit', 'Medical appointment', 'Family event', 'Sports meet', 'Exam centre'];
-export const DUTY_CHECKS = [
-  'Wake-up bell',
-  'Morning exercise',
-  'Assembly',
-  'Breakfast',
-  'Classes begin',
-  'Lunch',
-  'Games period',
-  'Evening snacks',
-  'Evening study',
-  'Dinner',
-  'Night check-in',
-  'Lights out',
+// Master on Duty register: Part I routine (A–I), Part II night roll call (J–K), Part III sick room, CCTV and security.
+export const MOD_PARTS = [
+  { part: 'Part I · Daily routine', items: [
+    ['A', 'Rising bell and morning PT'],
+    ['B', 'Dormitory and bath area inspection'],
+    ['C', 'Morning assembly'],
+    ['D', 'Breakfast in the dining hall'],
+    ['E', 'Classes begin, period check'],
+    ['F', 'Lunch in the dining hall'],
+    ['G', 'Rest hour in dormitories'],
+    ['H', 'Games and sports field'],
+    ['I', 'Evening snacks and prep begins'],
+  ] },
+  { part: 'Part II · Night', items: [
+    ['J', 'Night roll call, all houses'],
+    ['K', 'Lights out and dormitory round'],
+  ] },
+  { part: 'Part III · Safety', items: [
+    ['L', 'Sick room status checked'],
+    ['M', 'CCTV cameras and recording checked'],
+    ['N', 'Gate and security log checked'],
+  ] },
 ];
+export const DUTY_CHECKS = MOD_PARTS.flatMap((p) => p.items.map(([k, t]) => `${k}. ${t}`));
 
-const FIRST = ['Aarav','Diya','Kabir','Meera','Rohan','Ananya','Vikram','Isha','Arjun','Sana','Dev','Kavya','Nikhil','Riya','Aditya','Pooja','Rahul','Tara','Siddharth','Neha','Karthik','Lakshmi','Imran','Zoya','Joel','Maria','Harpreet','Simran','Varun','Asha','Manoj','Divya','Ravi','Sneha','Yash','Anjali','Farhan','Priya','Gautam','Nisha'];
-const LAST = ['Sharma','Reddy','Iyer','Khan','Das','Patel','Nair','Singh','Rao','Menon','Gupta','Joshi','Kumar','Thomas','Bose','Pillai','Verma','Shetty','Naidu','Mehta'];
+const FIRST = ['Sai Kiran','Lakshmi','Karthik','Divya','Harsha','Keerthana','Vamsi','Sravani','Arun','Meenakshi','Pranav','Sowmya','Rakesh','Anusha','Naveen','Bhavana','Teja','Swathi','Manoj','Revathi','Charan','Pavani','Vignesh','Haritha','Surya','Nandini','Akhil','Sneha','Rohith','Deepika','Varun','Yamini','Gopi','Likitha','Abhiram','Mounika','Sathvik','Harini','Praveen','Kavya','Srinivas','Madhavi','Venkatesh','Padma','Raghu','Jyothi','Prasanna','Gayathri','Ajay','Sindhu','Shaik Imran','Salma','Joseph','Mercy','Ganesh','Tejaswini','Dinesh','Aparna','Mahesh','Sirisha'];
+const LAST = ['Reddy','Rao','Naidu','Goud','Varma','Raju','Chary','Iyer','Pillai','Nair','Menon','Gowda','Hegde','Murthy','Prasad','Sastry','Kumar','Babu','Chowdary','Krishnan','Subramanian','Rajan','Achari','Setty','Kurup'];
 
 export const pad = (n: number, l = 2) => String(n).padStart(l, '0');
 export const ymd = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -50,7 +61,7 @@ export const fmtDay = (s: string) => {
 export const fmtStamp = (s: string) => (s ? `${fmtDate(s)}, ${s.slice(11, 16)}` : '');
 export const initials = (n: string) => n.split(' ').map((p) => p[0]).slice(0, 2).join('').toUpperCase();
 
-export type Role = 'principal' | 'teacher' | 'warden' | 'gate' | 'office' | 'nurse';
+export type Role = 'principal' | 'vp' | 'teacher' | 'warden' | 'gate' | 'office' | 'nurse' | 'staff';
 export const ROLES: { id: Role; label: string }[] = [
   { id: 'principal', label: 'Principal' },
   { id: 'teacher', label: 'Class teacher' },
@@ -58,6 +69,8 @@ export const ROLES: { id: Role; label: string }[] = [
   { id: 'gate', label: 'Gate desk' },
   { id: 'office', label: 'Office' },
   { id: 'nurse', label: 'Nurse' },
+  { id: 'vp', label: 'Vice Principal' },
+  { id: 'staff', label: 'Support staff' },
 ];
 
 export const PERMS: Record<string, { label: string; roles: Role[] }> = {
@@ -126,47 +139,67 @@ export function makeSeed() {
     }
   });
 
-  const STAFF_DEF: [string, string, Role | 'staff', string?][] = [
-    ['Principal', 'Leadership', 'principal'],
-    ['Vice principal', 'Leadership', 'principal'],
-    ['House master', 'Teaching', 'warden', 'Amber'],
-    ['House master', 'Teaching', 'warden', 'Teal'],
-    ['House master', 'Teaching', 'warden', 'Indigo'],
-    ['House master', 'Teaching', 'warden', 'Coral'],
-    ['Senior teacher, Mathematics', 'Teaching', 'teacher'],
-    ['Senior teacher, Physics', 'Teaching', 'teacher'],
-    ['Senior teacher, Chemistry', 'Teaching', 'teacher'],
-    ['Senior teacher, Biology', 'Teaching', 'teacher'],
-    ['Senior teacher, English', 'Teaching', 'teacher'],
-    ['Teacher, Hindi', 'Teaching', 'teacher'],
-    ['Teacher, Social science', 'Teaching', 'teacher'],
-    ['Teacher, Mathematics', 'Teaching', 'teacher'],
-    ['Teacher, Computer science', 'Teaching', 'teacher'],
-    ['Teacher, Physical education', 'Teaching', 'teacher'],
-    ['Teacher, Art', 'Teaching', 'teacher'],
-    ['Teacher, Music', 'Teaching', 'teacher'],
-    ['Librarian', 'Teaching', 'teacher'],
-    ['Counsellor', 'Teaching', 'teacher'],
-    ['Office manager', 'Office', 'office'],
-    ['Office assistant', 'Office', 'office'],
-    ['Nurse', 'Support', 'nurse'],
-    ['Catering lead', 'Support', 'staff'],
-    ['Gate desk', 'Support', 'gate'],
-    ['Gate desk', 'Support', 'gate'],
+  // [title, area, role, house?, login prefix]
+  const STAFF_DEF: [string, string, Role | 'staff' | 'vp', string | null, string][] = [
+    ['Principal', 'Leadership', 'principal', null, 'PRN'],
+    ['Vice Principal', 'Leadership', 'vp', null, 'VP'],
+    ['House Master · TGT English', 'Teaching', 'warden', 'Aravali', 'TGT'],
+    ['House Mistress · TGT Science', 'Teaching', 'warden', 'Nilgiri', 'TGT'],
+    ['House Master · TGT Social Science', 'Teaching', 'warden', 'Shivalik', 'TGT'],
+    ['House Mistress · TGT Hindi', 'Teaching', 'warden', 'Udaygiri', 'TGT'],
+    ['PGT Mathematics', 'Teaching', 'teacher', null, 'PGT'],
+    ['PGT Physics', 'Teaching', 'teacher', null, 'PGT'],
+    ['PGT Chemistry', 'Teaching', 'teacher', null, 'PGT'],
+    ['PGT Biology', 'Teaching', 'teacher', null, 'PGT'],
+    ['PGT English', 'Teaching', 'teacher', null, 'PGT'],
+    ['TGT Telugu', 'Teaching', 'teacher', null, 'TGT'],
+    ['TGT Social Science', 'Teaching', 'teacher', null, 'TGT'],
+    ['TGT Mathematics', 'Teaching', 'teacher', null, 'TGT'],
+    ['PGT Computer Science', 'Teaching', 'teacher', null, 'PGT'],
+    ['PET (Male)', 'Teaching', 'teacher', null, 'MT'],
+    ['Art Teacher', 'Teaching', 'teacher', null, 'MT'],
+    ['Music Teacher', 'Teaching', 'teacher', null, 'MT'],
+    ['Librarian', 'Teaching', 'teacher', null, 'MT'],
+    ['Counsellor', 'Teaching', 'teacher', null, 'CN'],
+    ['Office Superintendent', 'Office', 'office', null, 'OS'],
+    ['Junior Secretariat Assistant', 'Office', 'office', null, 'JSA'],
+    ['Staff Nurse', 'Health', 'nurse', null, 'SN'],
+    ['Catering Assistant', 'Mess and kitchen', 'staff', null, 'CA'],
+    ['Chowkidar (Day)', 'Security', 'gate', null, 'CW'],
+    ['Chowkidar (Night)', 'Security', 'gate', null, 'CW'],
+    ['Cook', 'Mess and kitchen', 'staff', null, 'CK'],
+    ['Cook', 'Mess and kitchen', 'staff', null, 'CK'],
+    ['Mess Helper', 'Mess and kitchen', 'staff', null, 'MH'],
+    ['Mess Helper', 'Mess and kitchen', 'staff', null, 'MH'],
+    ['Matron (Boys hostel)', 'Hostel', 'staff', null, 'MA'],
+    ['Matron (Girls hostel)', 'Hostel', 'staff', null, 'MA'],
+    ['Electrician cum Plumber', 'Maintenance', 'staff', null, 'EP'],
+    ['Lab Attendant', 'Labs', 'staff', null, 'LA'],
+    ['Driver', 'Transport', 'staff', null, 'DR'],
+    ['Multi Tasking Staff', 'Maintenance', 'staff', null, 'MTS'],
+    ['Multi Tasking Staff', 'Maintenance', 'staff', null, 'MTS'],
+    ['PET (Female)', 'Teaching', 'teacher', null, 'MT'],
+    ['ATL Facilitator', 'Teaching', 'teacher', null, 'MT'],
+    ['TGT Hindi', 'Teaching', 'teacher', null, 'TGT'],
   ];
-  const staff = STAFF_DEF.map(([title, area, role, house], i) => ({
-    id: `EM${pad(i + 1, 3)}`,
-    name: `${pick(FIRST)} ${pick(LAST)}`,
-    title: house ? `${title} · ${house}` : title,
-    area,
-    role,
-    house: house || null,
-    classOf: i >= 6 && i <= 19 ? CLASSES[i - 6] : null,
-    phone: `+91 90001 ${pad(20000 + i, 5)}`,
-    email: `staff${pad(i + 1, 2)}@sample.school`,
-    joined: `${2015 + (i % 10)}-07-01`,
-    status: 'Active',
-  }));
+  const seq: Record<string, number> = {};
+  const staff = STAFF_DEF.map(([title, area, role, house, prefix], i) => {
+    seq[prefix] = (seq[prefix] || 0) + 1;
+    return {
+      id: `EM${pad(i + 1, 3)}`,
+      login: `RR-${prefix}${pad(seq[prefix])}`,
+      name: `${pick(FIRST)} ${pick(LAST)}`,
+      title,
+      area,
+      role,
+      house: house || null,
+      classOf: i >= 6 && i <= 19 ? CLASSES[i - 6] : null,
+      phone: `+91 90001 ${pad(20000 + i, 5)}`,
+      email: `staff${pad(i + 1, 2)}@jnvrr.sample`,
+      joined: `${2012 + (i % 13)}-07-01`,
+      status: 'Active',
+    };
+  });
   const roleUser: Record<Role, string> = {
     principal: 'EM001',
     teacher: 'EM013',
@@ -174,6 +207,8 @@ export function makeSeed() {
     gate: 'EM025',
     office: 'EM021',
     nurse: 'EM023',
+    vp: 'EM002',
+    staff: 'EM024',
   };
 
   const active = students.filter((x) => x.status === 'Active');
@@ -259,7 +294,7 @@ export function makeSeed() {
     active.filter((x) => x.house === h).forEach((x) => {
       if (outIds.has(x.id)) marks[x.id] = 'Pass';
       else if (sickIds.has(x.id)) marks[x.id] = 'Sick';
-      else if (h === 'Coral' && missed < 1 && r() < 0.2) {
+      else if (h === 'Udaygiri' && missed < 1 && r() < 0.2) {
         marks[x.id] = 'M';
         missed++;
       } else marks[x.id] = 'P';
@@ -306,21 +341,27 @@ export function makeSeed() {
   ];
 
   const audit = [
-    { at: `${T}T06:20`, by: 'EM006', role: 'warden', area: 'Hostel', what: 'Closed Morning check-in · Coral' },
+    { at: `${T}T06:20`, by: 'EM006', role: 'warden', area: 'Hostel', what: 'Closed Morning check-in · Udaygiri' },
     { at: `${T}T07:31`, by: 'EM025', role: 'gate', area: 'Passes', what: 'Recorded exit · CP-0007' },
     { at: `${T}T08:42`, by: 'EM023', role: 'nurse', area: 'Health', what: 'Admitted HR-001' },
     { at: `${T}T09:05`, by: 'EM007', role: 'teacher', area: 'Attendance', what: 'Submitted attendance · 6A' },
-    { at: `${addDays(T, -1)}T21:40`, by: 'EM003', role: 'warden', area: 'Hostel', what: 'Closed Night check-in · Amber' },
+    { at: `${addDays(T, -1)}T21:40`, by: 'EM003', role: 'warden', area: 'Hostel', what: 'Closed Night check-in · Aravali' },
   ];
 
   const notifs = [
-    { id: 'N1', at: `${T}T06:21`, text: 'Morning check-in, Coral: 1 student not accounted for', read: false },
+    { id: 'N1', at: `${T}T06:21`, text: 'Morning check-in, Udaygiri: 1 student not accounted for', read: false },
     { id: 'N2', at: `${T}T08:42`, text: 'Health room admission recorded', read: false },
     { id: 'N3', at: `${addDays(T, -1)}T18:10`, text: 'Three campus passes waiting for approval', read: true },
   ];
 
+  const duties = makeDuties(staff);
+  const modOn = (date: string) => duties.find((x) => x.type === 'mod' && x.date === date)?.assignee;
+  if (duty[T]) duty[T].officer = modOn(T) || duty[T].officer;
+  if (duty[y]) duty[y].officer = modOn(y) || duty[y].officer;
+
   return {
-    v: 3,
+    v: 4,
+    duties,
     school: { id: 'jnvrr', name: 'Jawahar Navodaya Vidyalaya, Rangareddy', short: 'JNV Rangareddy', year: '2026–27', city: 'Rangareddy, Telangana' },
     students, staff, roleUser, att, passes, health, checkins, cards, staffAtt, leaves, duty, notices, events, audit, notifs,
     ...makeExtras(staff, active),

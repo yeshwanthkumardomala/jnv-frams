@@ -35,7 +35,7 @@ export default function Home() {
     can('approvePass') && reqPasses.length > 0 && { icon: 'passes', tone: 'warn', title: `${reqPasses.length} campus passes to approve`, sub: 'Requested by house masters', act: () => go('desk', { folder: 'action' }) },
     can('approveLeave') && reqLeave.length > 0 && { icon: 'calendar', tone: 'warn', title: `${reqLeave.length} leave requests`, sub: 'Staff leave waiting for a decision', act: () => go('desk', { folder: 'action' }) },
     pendingClasses.length > 0 && { icon: 'attendance', tone: 'info', title: `${pendingClasses.length} classes yet to mark attendance`, sub: pendingClasses.slice(0, 6).join(', ') + (pendingClasses.length > 6 ? '…' : ''), act: () => go('attendance') },
-    dutyToday && dutyToday.status === 'Draft' && { icon: 'dutylog', tone: 'info', title: 'Duty log in progress', sub: `${emp(dutyToday.officer)?.name} · ${Object.values(dutyToday.checks).filter((c: any) => c.done).length} of 12 checkpoints`, act: () => go('dutylog') },
+    dutyToday && dutyToday.status === 'Draft' && { icon: 'dutylog', tone: 'info', title: 'MOD register in progress', sub: `${emp(dutyToday.officer)?.name} · ${Object.values(dutyToday.checks).filter((c: any) => c.done).length} of 14 items`, act: () => go('dutylog') },
   ].filter(Boolean) as any[];
 
   const agenda = [

@@ -1,28 +1,103 @@
 'use client';
 import { useState } from 'react';
 import { useStore } from '@/lib/store';
-import { Confirm, Field } from '@/components/ui';
+import { appsFor } from '@/components/Shell';
+import { Confirm, Field, Seg, Switch } from '@/components/ui';
 import { HOUSES, HOUSE_COLOR, PERMS, ROLES, SESSIONS } from '@/lib/data';
 
+const ACCENTS = [
+  { id: 'pine', label: 'Pine', c: '#127a57' },
+  { id: 'ocean', label: 'Ocean', c: '#1f63b5' },
+  { id: 'plum', label: 'Plum', c: '#7b3fa8' },
+  { id: 'saffron', label: 'Saffron', c: '#b8640a' },
+  { id: 'ruby', label: 'Ruby', c: '#b3263a' },
+  { id: 'slate', label: 'Slate', c: '#3d5566' },
+];
+
 export default function Settings() {
-  const { d, update, can, reset, showToast } = useStore();
+  const { d, me, role, update, can, reset, showToast, prefs, setPref, signOut } = useStore();
   const [f, setF] = useState({ name: d.school.name, year: d.school.year, city: d.school.city });
+  const [notif, setNotif] = useState<Record<string, boolean>>(() => {
+    try { return JSON.parse(localStorage.getItem('nivas-notif') || '') ; } catch { return { duties: true, passes: true, hostel: true, notices: true, chat: true }; }
+  });
+  const setN = (k: string, v: boolean) => { const n = { ...notif, [k]: v }; setNotif(n); try { localStorage.setItem('nivas-notif', JSON.stringify(n)); } catch {} };
   const editable = can('settings');
+  const myApps = appsFor(role);
+
   return (
-    <div className="dash" style={{ maxWidth: 1100 }}>
+    <div className="dash" style={{ maxWidth: 1000 }}>
       <div className="dash-h">
         <div>
           <h1>Settings</h1>
-          <p>School profile, houses, check-in sessions and who can do what.</p>
+          <p>Personal preferences apply on this device. School settings are managed by the Principal.</p>
         </div>
       </div>
 
       <section className="panel">
-        <div className="panel-h"><h2>School profile</h2></div>
+        <div className="panel-h"><h2>Appearance</h2></div>
+        <div className="pref-row">
+          <span><b>Theme</b><small>Follow the device, or pick one</small></span>
+          <Seg value={prefs.theme} onChange={(v) => setPref('theme', v)} options={[{ v: 'system', label: 'System' }, { v: 'light', label: 'Light' }, { v: 'dark', label: 'Dark' }]} />
+        </div>
+        <div className="pref-row">
+          <span><b>Colour</b><small>Accent for buttons, highlights and the app bar</small></span>
+          <div className="swatches">
+            {ACCENTS.map((a) => (
+              <button key={a.id} className={`swatch ${prefs.accent === a.id ? 'on' : ''}`} onClick={() => setPref('accent', a.id)} aria-pressed={prefs.accent === a.id}>
+                <i style={{ background: a.c }} />
+                {a.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="pref-row">
+          <span><b>Text size</b><small>Scales the whole workspace</small></span>
+          <Seg value={prefs.size} onChange={(v) => setPref('size', v)} options={[{ v: 'sm', label: 'Small' }, { v: 'md', label: 'Default' }, { v: 'lg', label: 'Large' }]} />
+        </div>
+        <div className="pref-row">
+          <span><b>Layout density</b><small>Compact fits more rows on screen</small></span>
+          <Seg value={prefs.density} onChange={(v) => setPref('density', v)} options={[{ v: 'comfortable', label: 'Comfortable' }, { v: 'compact', label: 'Compact' }]} />
+        </div>
+        <div className="pref-row">
+          <span><b>Open on</b><small>The page you see after signing in</small></span>
+          <select className="input" style={{ maxWidth: 260 }} value={prefs.start} onChange={(e) => setPref('start', e.target.value)} aria-label="Start page">
+            {myApps.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
+          </select>
+        </div>
+        <Switch on={!prefs.motion} onChange={(v) => setPref('motion', !v)} label="Reduce motion" hint="Turns off panel animations" />
+        <Switch on={prefs.toasts} onChange={(v) => setPref('toasts', v)} label="Show confirmation messages" hint="Small messages at the bottom after you save" />
+      </section>
+
+      <section className="panel">
+        <div className="panel-h"><h2>Notifications</h2><span className="muted" style={{ fontSize: 13 }}>Which alerts reach your bell</span></div>
+        <Switch on={notif.duties} onChange={(v) => setN('duties', v)} label="My duties" hint="New, changed and returned duties" />
+        <Switch on={notif.passes} onChange={(v) => setN('passes', v)} label="Campus passes" hint="Requests, exits and overdue returns" />
+        <Switch on={notif.hostel} onChange={(v) => setN('hostel', v)} label="Hostel roll call" hint="Students not accounted for" />
+        <Switch on={notif.notices} onChange={(v) => setN('notices', v)} label="Notices and announcements" />
+        <Switch on={notif.chat} onChange={(v) => setN('chat', v)} label="Staff room messages" />
+      </section>
+
+      <section className="panel">
+        <div className="panel-h"><h2>My account</h2></div>
+        <dl className="kv" style={{ marginBottom: 14 }}>
+          <div><dt>Name</dt><dd>{me?.name}</dd></div>
+          <div><dt>Staff ID</dt><dd>{me?.login}</dd></div>
+          <div><dt>Post</dt><dd>{me?.title}</dd></div>
+          <div><dt>Access</dt><dd>{ROLES.find((r) => r.id === role)?.label}</dd></div>
+        </dl>
+        <div className="toolrow">
+          <button className="btn" onClick={() => { try { Object.keys(sessionStorage).forEach((k) => sessionStorage.removeItem(k)); } catch {} showToast('Image cache reloaded'); setTimeout(() => location.reload(), 400); }}>Reload image cache</button>
+          <button className="btn" onClick={signOut}>Sign out</button>
+        </div>
+        <p className="muted" style={{ fontSize: 13, marginTop: 10 }}>Password change and phone sign-in arrive with the backend. Every account will set its own password at first sign-in.</p>
+      </section>
+
+      <section className="panel">
+        <div className="panel-h"><h2>School profile</h2>{!editable && <span className="muted" style={{ fontSize: 13 }}>View only</span>}</div>
         <form className="form" onSubmit={(e) => { e.preventDefault(); update((x) => { x.school = { ...x.school, ...f }; }, { area: 'Settings', what: 'Updated school profile' }); showToast('Saved'); }}>
           <Field label="School name" wide><input id="st-name" className="input" value={f.name} disabled={!editable} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
           <Field label="Academic year"><input id="st-year" className="input" value={f.year} disabled={!editable} onChange={(e) => setF({ ...f, year: e.target.value })} /></Field>
-          <Field label="City"><input id="st-city" className="input" value={f.city} disabled={!editable} onChange={(e) => setF({ ...f, city: e.target.value })} /></Field>
+          <Field label="District"><input id="st-city" className="input" value={f.city} disabled={!editable} onChange={(e) => setF({ ...f, city: e.target.value })} /></Field>
           {editable && <div className="form-actions"><button className="btn btn-pri">Save</button></div>}
         </form>
       </section>
@@ -40,37 +115,42 @@ export default function Settings() {
           </div>
         </section>
         <section className="panel">
-          <div className="panel-h"><h2>Check-in sessions</h2></div>
+          <div className="panel-h"><h2>Roll call sessions</h2></div>
           <ul className="agenda">
-            {SESSIONS.map((s, i) => (
-              <li key={s}><span className="at">{['06:15', '16:30', '18:30', '21:30'][i]}</span><span className="ab"><b>{s}</b><small>Every house, every day</small></span></li>
-            ))}
+            {SESSIONS.map((s, i) => <li key={s}><span className="at">{['06:15', '16:30', '18:30', '21:30'][i]}</span><span className="ab"><b>{s}</b><small>Every house, every day</small></span></li>)}
           </ul>
         </section>
       </div>
 
-      <section className="panel">
-        <div className="panel-h"><h2>Roles and access</h2><span className="muted" style={{ fontSize: 13 }}>Enforced by the database in the full version</span></div>
-        <div className="tbl">
-          <table>
-            <thead><tr><th>Permission</th>{ROLES.map((r) => <th key={r.id} style={{ textAlign: 'center' }}>{r.label}</th>)}</tr></thead>
-            <tbody>
-              {Object.entries(PERMS).map(([k, p]) => (
-                <tr key={k}>
-                  <td>{p.label}</td>
-                  {ROLES.map((r) => <td key={r.id} style={{ textAlign: 'center', color: p.roles.includes(r.id) ? 'var(--brand)' : 'var(--ink-3)', fontWeight: 700 }}>{p.roles.includes(r.id) ? '✓' : '·'}</td>)}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
+      {(role === 'principal' || role === 'vp') && (
+        <section className="panel">
+          <div className="panel-h"><h2>Roles and access</h2></div>
+          <div className="tbl">
+            <table>
+              <thead><tr><th>Permission</th>{ROLES.map((r) => <th key={r.id} style={{ textAlign: 'center' }}>{r.label}</th>)}</tr></thead>
+              <tbody>
+                {Object.entries(PERMS).map(([k, p]) => (
+                  <tr key={k}>
+                    <td>{p.label}</td>
+                    {ROLES.map((r) => {
+                      const ok = p.roles.includes(r.id) || (r.id === 'vp' && k !== 'settings' && p.roles.includes('principal'));
+                      return <td key={r.id} style={{ textAlign: 'center', color: ok ? 'var(--brand)' : 'var(--ink-3)', fontWeight: 700 }}>{ok ? '✓' : '·'}</td>;
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
 
-      <section className="panel">
-        <div className="panel-h"><h2>Sample data</h2></div>
-        <p className="muted" style={{ marginBottom: 12 }}>Everything in this prototype is fictional and stored only in this browser. Reset brings back the original sample school.</p>
-        <Confirm label="Reset sample data" onConfirm={() => { reset(); showToast('Sample data reset'); }} />
-      </section>
+      {editable && (
+        <section className="panel">
+          <div className="panel-h"><h2>Sample data</h2></div>
+          <p className="muted" style={{ marginBottom: 12 }}>Student and staff records are fictional and stored only in this browser. Reset brings back the original sample records.</p>
+          <Confirm label="Reset sample data" onConfirm={() => { reset(); showToast('Sample data reset'); }} />
+        </section>
+      )}
     </div>
   );
 }

@@ -6,31 +6,36 @@ import SignIn from './SignIn';
 import { useStore } from '@/lib/store';
 import { ROLES, Role, fmtStamp, HOUSE_COLOR } from '@/lib/data';
 
+const EVERYONE = ['principal', 'vp', 'teacher', 'warden', 'gate', 'office', 'nurse', 'staff'];
+const ACADEMIC = ['principal', 'vp', 'teacher', 'warden', 'office', 'nurse'];
 export const APPS = [
-  { id: 'home', label: 'Home', icon: 'home', group: 'Daily', pin: true },
-  { id: 'desk', label: 'Desk', icon: 'desk', group: 'Daily', pin: true },
-  { id: 'calendar', label: 'Calendar', icon: 'calendar', group: 'Daily', pin: true },
-  { id: 'tasks', label: 'Tasks', icon: 'dutylog', group: 'Daily', pin: true },
-  { id: 'timetable', label: 'Timetable', icon: 'calendar', group: 'Daily' },
-  { id: 'dutylog', label: 'Duty log', icon: 'dutylog', group: 'Daily' },
-  { id: 'people', label: 'People', icon: 'people', group: 'Students', pin: true },
-  { id: 'attendance', label: 'Attendance', icon: 'attendance', group: 'Students', pin: true },
-  { id: 'hostel', label: 'Hostel', icon: 'hostel', group: 'Students', pin: true },
-  { id: 'passes', label: 'Passes', icon: 'passes', group: 'Students', pin: true },
-  { id: 'health', label: 'Health', icon: 'health', group: 'Students', pin: true },
-  { id: 'dining', label: 'Dining', icon: 'home', group: 'Students' },
-  { id: 'cards', label: 'ID cards', icon: 'card', group: 'Students' },
-  { id: 'academics', label: 'Academics', icon: 'reports', group: 'Learning' },
-  { id: 'careers', label: 'Careers', icon: 'people', group: 'Learning' },
-  { id: 'programmes', label: 'Programmes', icon: 'labs', group: 'Learning' },
-  { id: 'staffdesk', label: 'Staff desk', icon: 'card', group: 'Staff' },
-  { id: 'community', label: 'Community', icon: 'bell', group: 'Staff' },
-  { id: 'reports', label: 'Reports', icon: 'reports', group: 'Oversight' },
-  { id: 'audit', label: 'Audit', icon: 'audit', group: 'Oversight' },
-  { id: 'labs', label: 'Upcoming', icon: 'labs', group: 'Oversight' },
-  { id: 'settings', label: 'Settings', icon: 'settings', group: 'Oversight' },
-  { id: 'profile', label: 'My profile', icon: 'people', group: 'Oversight' },
+  { id: 'home', label: 'Home', icon: 'home', group: 'Daily', pin: true, roles: EVERYONE },
+  { id: 'desk', label: 'Desk', icon: 'desk', group: 'Daily', pin: true, roles: EVERYONE },
+  { id: 'duties', label: 'Duties', icon: 'shield', group: 'Daily', pin: true, roles: EVERYONE },
+  { id: 'staffroom', label: 'Staff room', icon: 'people', group: 'Daily', pin: true, roles: EVERYONE },
+  { id: 'dutylog', label: 'MOD register', icon: 'dutylog', group: 'Daily', pin: true, roles: ACADEMIC },
+  { id: 'calendar', label: 'Calendar', icon: 'calendar', group: 'Daily', roles: EVERYONE },
+  { id: 'tasks', label: 'Tasks', icon: 'dutylog', group: 'Daily', roles: EVERYONE },
+  { id: 'timetable', label: 'Timetable', icon: 'calendar', group: 'Daily', roles: ACADEMIC },
+  { id: 'people', label: 'People', icon: 'people', group: 'Students', pin: true, roles: ACADEMIC },
+  { id: 'attendance', label: 'Attendance', icon: 'attendance', group: 'Students', pin: true, roles: ACADEMIC },
+  { id: 'hostel', label: 'Hostel', icon: 'hostel', group: 'Students', pin: true, roles: [...ACADEMIC, 'gate'] },
+  { id: 'passes', label: 'Passes', icon: 'passes', group: 'Students', pin: true, roles: [...ACADEMIC, 'gate'] },
+  { id: 'health', label: 'Health', icon: 'health', group: 'Students', roles: ACADEMIC },
+  { id: 'dining', label: 'Mess', icon: 'home', group: 'Students', roles: EVERYONE },
+  { id: 'cards', label: 'ID cards', icon: 'card', group: 'Students', roles: ACADEMIC },
+  { id: 'academics', label: 'Academics', icon: 'reports', group: 'Learning', roles: ACADEMIC },
+  { id: 'careers', label: 'Careers', icon: 'people', group: 'Learning', roles: ACADEMIC },
+  { id: 'programmes', label: 'Programmes', icon: 'labs', group: 'Learning', roles: ACADEMIC },
+  { id: 'staffdesk', label: 'Staff desk', icon: 'card', group: 'Staff', roles: EVERYONE },
+  { id: 'community', label: 'Community', icon: 'bell', group: 'Staff', roles: EVERYONE },
+  { id: 'reports', label: 'Reports', icon: 'reports', group: 'Oversight', roles: ['principal', 'vp', 'office'] },
+  { id: 'audit', label: 'Audit', icon: 'audit', group: 'Oversight', roles: ['principal', 'vp'] },
+  { id: 'labs', label: 'Upcoming', icon: 'labs', group: 'Oversight', roles: EVERYONE },
+  { id: 'settings', label: 'Settings', icon: 'settings', group: 'Oversight', roles: EVERYONE },
+  { id: 'profile', label: 'My profile', icon: 'people', group: 'Oversight', roles: EVERYONE },
 ];
+export const appsFor = (role: string) => APPS.filter((a) => a.roles.includes(role));
 
 type Intent = { sel?: string; folder?: string; compose?: boolean } | null;
 type Nav = { app: string; intent: Intent; go: (app: string, intent?: Intent) => void; clearIntent: () => void };
@@ -72,7 +77,8 @@ function useBadges() {
 }
 
 export default function Shell({ children }: { children: ReactNode }) {
-  const { d, role, setRole, me, toast, update, signedIn, online, setOnline, queue, syncNow } = useStore();
+  const { d, role, me, toast, update, signedIn, online, setOnline, queue, syncNow, prefs } = useStore();
+  const myApps = appsFor(role);
   const [sync, setSync] = useState(false);
   const { app, go } = useNav();
   const badges = useBadges();
@@ -99,6 +105,9 @@ export default function Shell({ children }: { children: ReactNode }) {
   }, []);
 
   const current = APPS.find((a) => a.id === app);
+  useEffect(() => {
+    if (signedIn && !myApps.some((a) => a.id === app)) go(myApps.some((a) => a.id === prefs.start) ? prefs.start : 'home');
+  }, [signedIn, role, app]);
   if (!signedIn) return <SignIn />;
 
   return (
@@ -110,7 +119,7 @@ export default function Shell({ children }: { children: ReactNode }) {
             <path d="M8 23V10l8 8V10M24 9v14" stroke="#fff" strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </div>
-        {APPS.filter((a) => a.pin || a.id === app).map((a) => (
+        {myApps.filter((a) => a.pin || a.id === app).map((a) => (
           <button key={a.id} className={`appbtn ${app === a.id ? 'on' : ''}`} onClick={() => go(a.id)} title={a.label} aria-label={a.label}>
             <Icon n={a.icon} s={21} />
             <span>{a.label}</span>
@@ -135,16 +144,7 @@ export default function Shell({ children }: { children: ReactNode }) {
             <kbd>Ctrl K</kbd>
           </button>
           <div className="tb-right">
-            <label className="rolesel" title="Preview the app as a different role">
-              <span className="sr">View as</span>
-              <select value={role} onChange={(e) => setRole(e.target.value as Role)} aria-label="View as role">
-                {ROLES.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.label}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <span className="rolechip">{ROLES.find((r) => r.id === role)?.label}</span>
             <button className={`syncchip ${online ? '' : 'off'}`} onClick={() => setSync((v) => !v)} aria-label="Sync centre">
               <i />
               <span>{online ? (queue.length ? `Syncing ${queue.length}` : 'Online') : `Offline · ${queue.length} queued`}</span>
@@ -166,7 +166,7 @@ export default function Shell({ children }: { children: ReactNode }) {
       </div>
 
       <nav className="mobilebar" aria-label="Apps">
-        {['home', 'desk', 'passes', 'hostel'].map((id) => {
+        {['home', 'duties', 'staffroom', 'desk'].map((id) => {
           const a = APPS.find((x) => x.id === id)!;
           return (
             <button key={id} className={app === id ? 'on' : ''} onClick={() => go(id)}>
@@ -192,11 +192,11 @@ export default function Shell({ children }: { children: ReactNode }) {
               </button>
             </div>
             <div className="launcher">
-              {Array.from(new Set(APPS.map((a) => a.group))).map((g) => (
+              {Array.from(new Set(myApps.map((a) => a.group))).map((g) => (
                 <div key={g}>
                   <div className="fgroup-h" style={{ padding: '10px 14px 2px' }}>{g}</div>
                   <div className="appgrid">
-                    {APPS.filter((a) => a.group === g).map((a) => (
+                    {myApps.filter((a) => a.group === g).map((a) => (
                       <button key={a.id} onClick={() => { go(a.id); setMore(false); }} className={app === a.id ? 'on' : ''}>
                         <Icon n={a.icon} s={24} />
                         <span>{a.label}</span>
