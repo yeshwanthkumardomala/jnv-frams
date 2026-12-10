@@ -51,7 +51,6 @@ export default function SignIn() {
         <h1 className="sr-only">Nivas</h1>
         <p>{'The all-in-one campus workspace. Duties, MOD register, hostel, mess, attendance, passes, health and the staff room in one place.'}</p>
         <div className="si-lang" data-notr>{LANGS.map((l) => <button key={l.id} type="button" className={`btn${prefs.lang === l.id ? ' primary' : ''}`} onClick={() => setPref('lang', l.id)}>{l.label}</button>)}</div>
-        <div className="si-colors" data-notr><small>Colour</small>{SWATCH.map(([k, c]) => <button key={k} type="button" aria-label={k} className={prefs.accent === k ? 'on' : ''} style={{ background: c }} onClick={() => setPref('accent', k)} />)}</div>
         <ul>
           <li>Every staff member signs in with their own staff ID</li>
           <li>Each person sees their own duties and the tools for their role</li>
