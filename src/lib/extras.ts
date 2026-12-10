@@ -1,11 +1,7 @@
 // Extra sample data for the wider modules. Fictional throughout.
 import { CLASSES, addDays, pad, schoolDays, today } from './data';
 
-export const SCHOOLS = [
-  { id: 'greenfield', name: 'Greenfield Residential School', city: 'Sample city', students: 250 },
-  { id: 'riverside', name: 'Riverside Residential School', city: 'Sample town', students: 0 },
-  { id: 'hillview', name: 'Hillview Residential School', city: 'Sample district', students: 0 },
-];
+export const SCHOOL = { id: 'jnvrr', name: 'Jawahar Navodaya Vidyalaya, Rangareddy', short: 'JNV Rangareddy', city: 'Rangareddy, Telangana' };
 
 export const SUBJECTS = ['Mathematics', 'Science', 'English', 'Hindi', 'Social science', 'Computer science', 'Art', 'Physical education'];
 export const PERIODS = ['08:10', '09:00', '09:50', '11:00', '11:50', '13:30', '14:20'];

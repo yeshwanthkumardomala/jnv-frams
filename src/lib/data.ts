@@ -320,8 +320,8 @@ export function makeSeed() {
   ];
 
   return {
-    v: 2,
-    school: { id: 'greenfield', name: 'Greenfield Residential School', year: '2026–27', city: 'Sample city' },
+    v: 3,
+    school: { id: 'jnvrr', name: 'Jawahar Navodaya Vidyalaya, Rangareddy', short: 'JNV Rangareddy', year: '2026–27', city: 'Rangareddy, Telangana' },
     students, staff, roleUser, att, passes, health, checkins, cards, staffAtt, leaves, duty, notices, events, audit, notifs,
     ...makeExtras(staff, active),
   };

@@ -127,7 +127,7 @@ export default function Shell({ children }: { children: ReactNode }) {
         <header className="topbar">
           <div className="tb-title">
             <span className="tb-app">{current?.label}</span>
-            <span className="tb-school">{d.school.name} · Sample data</span>
+            <span className="tb-school">{d.school.name} · Sample records</span>
           </div>
           <button className="searchbox" onClick={() => setPalette(true)}>
             <Icon n="search" s={17} />

@@ -1,11 +1,11 @@
 # Nivas — residential campus operations (front-end prototype)
 
-Nivas is a campus operations workspace for residential schools: daily attendance,
+Nivas is the campus operations workspace for Jawahar Navodaya Vidyalaya, Rangareddy (JNV RR): daily attendance,
 hostel check-ins, campus passes, the health room, duty logs, notices and reports,
 in one place.
 
-**Status:** UI prototype. All data is generated sample data (fictional school,
-fictional people). There is no backend yet; changes are kept in the browser only.
+**Status:** UI prototype. Student and staff records are generated samples (fictional
+people). There is no backend yet; changes are kept in the browser only.
 
 ## Design
 
