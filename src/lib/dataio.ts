@@ -1,5 +1,5 @@
 // Whole-system data in Excel (one sheet per collection) and CSV (one collection at a time). Photos stay out of the sheets.
-const SKIP = new Set(['passwords', 'mustChange']);
+const SKIP = new Set(['passwords', 'mustChange', 'faceSigs']);
 const isPhoto = (k: string, v: any) => (k === 'photo' || k === 'dp') && typeof v === 'string' && v.startsWith('data:');
 const cell = (k: string, v: any): string | number => {
   if (v == null) return '';

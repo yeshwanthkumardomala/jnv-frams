@@ -10,7 +10,7 @@ let sb: SupabaseClient | null = null;
 export const client = () => (sb ||= createClient(CLOUD_URL, KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'nivas-auth' } }));
 
 // Never uploaded: password hashes live in Supabase Auth now, and audit has its own hash-chained table.
-const SKIP = new Set(['passwords', 'mustChange', 'audit', 'v']);
+const SKIP = new Set(['passwords', 'mustChange', 'audit', 'v', 'faceSigs']);
 export type Row = { collection: string; id: string; data: any; sid: string | null; cls: string | null; house: string | null };
 
 export function rowsOf(d: any): Map<string, Row> {

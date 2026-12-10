@@ -90,3 +90,4 @@ Owner decisions (10 Dec 2026): no SMS/WhatsApp (parents log in on this platform)
 - Super admin: create the auth user in Supabase dashboard (rr-adm01@nivas.school, own password, auto-confirm) then set profiles.role='admin' (profile row must exist, or ask Claude to insert it after the user exists).
 - Not tested from sandbox: any live Supabase call (host blocked). Test on a phone.
 - Added: request routing editor (Admin), quiet hours (Settings), cloud help reports in Admin. Later upgrades: student login, parent requests via private requests table, per-role data minimisation on devices.
+- Face check-in (staff, test mode): src/apps/Face.tsx, models in public/models, signatures stay on device (not synced, not in Excel). Students off until consent.
