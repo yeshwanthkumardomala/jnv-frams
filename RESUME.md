@@ -67,3 +67,9 @@ Owner decisions (10 Dec 2026): no SMS/WhatsApp (parents log in on this platform)
 - `npm run build` stamps `public/version.json` and `src/lib/build.ts`; an open app compares them every 5 minutes and on focus and shows "Update now".
 - Install: Settings → Install app, or "Install app" on the sign-in page (help text for iPhone, Android, computer).
 - The site UI never shows the repository name or link (checked in source; only library notices inside bundled code mention it).
+
+## Backend (Supabase free plan) — status
+- Project `nivas-jnvrr` (ref ygbsbdrnqvrdrluwjpji, Mumbai). URL https://ygbsbdrnqvrdrluwjpji.supabase.co ; front end uses ONLY the publishable key (never the service key).
+- Done: tables profiles, collection_perms, records, requests, routing_rules, audit_log (SHA-256 chain, immutable, audit_verify()), backups; RLS on all; private `media` bucket; pg_cron `nivas-nightly-backup` 22:00 IST (keeps 14); Edge Function `admin-users` (create/import/reset/status/link/backup/download/restore, Super admin only).
+- Login = school ID mapped to `<id>@nivas.school` auth email.
+- TODO: first Super admin account (owner chooses password), connect front end (IndexedDB offline store + outbox), board attendance swipe, DP/profile edit, requests inbox, 3 languages, Vercel deploy.
