@@ -7,6 +7,7 @@ import Home from '@/apps/Home';
 import Desk from '@/apps/Desk';
 import CalendarApp from '@/apps/Calendar';
 import People from '@/apps/People';
+import Translator from '@/components/Translator';
 import Board from '@/apps/Board';
 import Attendance from '@/apps/Attendance';
 import Hostel from '@/apps/Hostel';
@@ -104,6 +105,7 @@ function Router() {
 export default function Page() {
   return (
     <StoreProvider>
+      <Translator />
       <NavProvider>
         <Shell>
           <Router />

@@ -98,11 +98,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return own ? sha256(own.salt + pw) === own.hash : pw === DEMO_PASSWORD;
   };
   const role = (me?.role || 'staff') as Role;
+  useEffect(() => { // each person's language is remembered
+    if (!signedIn) return;
+    try { const l = localStorage.getItem(`nivas-lang-${userId}`); if (l === 'en' || l === 'te' || l === 'hi') setPrefs((p) => (p.lang === l ? p : { ...p, lang: l })); } catch {}
+  }, [signedIn, userId]);
   const setRole = (r: Role) => setUserId(d.roleUser[r] || 'EM001');
   const setPref = (k: keyof Prefs, v: any) =>
     setPrefs((p) => {
       const n = { ...p, [k]: v };
-      try { localStorage.setItem('nivas-prefs', JSON.stringify(n)); } catch {}
+      try { localStorage.setItem('nivas-prefs', JSON.stringify(n)); if (k === 'lang') localStorage.setItem(`nivas-lang-${userId}`, v); } catch {}
       return n;
     });
   useEffect(() => {

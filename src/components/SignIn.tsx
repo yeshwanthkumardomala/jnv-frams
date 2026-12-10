@@ -3,9 +3,10 @@ import { useState } from 'react';
 import { useStore } from '@/lib/store';
 import { SCHOOL } from '@/lib/extras';
 import Icon from './Icon';
+import { LANGS } from '@/lib/i18n';
 
 export default function SignIn() {
-  const { signIn, d } = useStore();
+  const { signIn, d, prefs, setPref } = useStore();
   const [login, setLogin] = useState('');
   const [password, setPassword] = useState('');
   const [show, setShow] = useState(false);
@@ -22,7 +23,8 @@ export default function SignIn() {
       <div className="si-side">
         <img src="logo.png" alt="Nivas" className="si-logo" />
         <h1 className="sr-only">Nivas</h1>
-        <p>The all-in-one campus workspace for {SCHOOL.name}. Duties, MOD register, hostel, mess, attendance, passes, health and the staff room in one place.</p>
+        <p>{'The all-in-one campus workspace. Duties, MOD register, hostel, mess, attendance, passes, health and the staff room in one place.'}</p>
+        <div className="si-lang" data-notr>{LANGS.map((l) => <button key={l.id} type="button" className={`btn${prefs.lang === l.id ? ' primary' : ''}`} onClick={() => setPref('lang', l.id)}>{l.label}</button>)}</div>
         <ul>
           <li>Every staff member signs in with their own staff ID</li>
           <li>Each person sees their own duties and the tools for their role</li>

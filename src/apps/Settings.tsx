@@ -61,7 +61,7 @@ export default function Settings() {
         </div>
         <div className="pref-row">
           <span><b>Language</b><small>Menu and app names. Other text stays in English for now; Telugu and Hindi wording needs a teacher's review.</small></span>
-          <Seg value={prefs.lang || 'en'} onChange={(v) => setPref('lang', v)} options={LANGS.map((l) => ({ v: l.id, label: l.label }))} />
+          <span data-notr><Seg value={prefs.lang || 'en'} onChange={(v) => setPref('lang', v)} options={LANGS.map((l) => ({ v: l.id, label: l.label }))} /></span>
         </div>
         <div className="pref-row">
           <span><b>Open on</b><small>The page you see after signing in</small></span>

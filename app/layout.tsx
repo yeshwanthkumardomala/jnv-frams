@@ -1,4 +1,8 @@
 import './globals.css';
+import '@fontsource/noto-sans-telugu/400.css';
+import '@fontsource/noto-sans-telugu/600.css';
+import '@fontsource/noto-sans-devanagari/400.css';
+import '@fontsource/noto-sans-devanagari/600.css';
 import type { ReactNode } from 'react';
 
 export const metadata = {

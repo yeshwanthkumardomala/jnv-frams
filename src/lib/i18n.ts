@@ -18,5 +18,47 @@ const HI: Record<string, string> = {
   'Assets and labs': 'संपत्ति और प्रयोगशाला', Library: 'पुस्तकालय', Classroom: 'कक्षा', Exams: 'परीक्षाएँ', 'Early warning': 'पूर्व चेतावनी', 'Leave and training': 'अवकाश और प्रशिक्षण', Returns: 'रिटर्न',
   Daily: 'दैनिक', Students: 'विद्यार्थी', Learning: 'शिक्षण', Staff: 'स्टाफ', Oversight: 'निगरानी', 'All apps': 'सभी ऐप', Notifications: 'सूचनाएँ', 'Search people, passes, pages': 'लोग, पास, पेज खोजें',
 };
-export const tr = (lang: Lang, s: string) => (lang === 'te' ? TE[s] : lang === 'hi' ? HI[s] : undefined) || s;
+
+import { D1 } from './dict1';
+import { D2, D3, D4, D5, D6 } from './dict2';
+// Full-site dictionary: English phrase -> [Telugu, Hindi]
+const FULL: Record<string, [string, string]> = {};
+for (const blk of [D1, D2, D3, D4, D5, D6]) for (const line of blk.split('\n')) {
+  const p = line.split(' ¦ ');
+  if (p.length === 3) FULL[p[0].trim()] = [p[1].trim(), p[2].trim()];
+}
+const get = (lang: Lang, s: string): string | undefined => {
+  if (lang === 'en') return undefined;
+  const m = lang === 'te' ? TE : HI;
+  return m[s] ?? FULL[s]?.[lang === 'te' ? 0 : 1];
+};
+const PAT: { re: RegExp; te: string; hi: string }[] = [];
+const PRE: { k: string; te: string; hi: string }[] = [];
+for (const [k, v] of Object.entries(FULL)) {
+  if (k.includes('{n}')) {
+    const re = new RegExp('^' + k.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{n\}/g, '(\\d[\\d,.]*)') + '$');
+    PAT.push({ re, te: v[0], hi: v[1] });
+  } else if (k.endsWith(' *')) PRE.push({ k: k.slice(0, -1), te: v[0], hi: v[1] });
+}
+const fill = (tpl: string, nums: string[], rest?: string) => { let i = 0; return tpl.replace(/\{n\}/g, () => nums[i++] ?? '').replace('*', rest ?? ''); };
+const NUM = /^([\d][\d,.:%/₹]*)\s+(.+)$/;
+const NUM_END = /^(.+?)\s+([\d][\d,.:%/₹]*)$/;
+const COLON = /^([^:]{2,40}):\s+(.+)$/;
+/** Translate one phrase: exact, then "n word", "word n", "Label: value", and " · " parts. */
+export const trText = (lang: Lang, s: string): string => {
+  if (lang === 'en' || !s) return s;
+  const hit = get(lang, s);
+  if (hit) return hit;
+  if (s.includes(' · ')) { const parts = s.split(' · '); const out = parts.map((x) => trText(lang, x)); return out.join(' · '); }
+  for (const p of PAT) { const mm = s.match(p.re); if (mm) return fill(lang === 'te' ? p.te : p.hi, mm.slice(1)); }
+  for (const p of PRE) if (s.startsWith(p.k)) { const rest = s.slice(p.k.length); return fill(lang === 'te' ? p.te : p.hi, [], trText(lang, rest)); }
+  let m = s.match(NUM); if (m) { const r = get(lang, m[2]); if (r) return `${m[1]} ${r}`; }
+  m = s.match(NUM_END); if (m) { const r = get(lang, m[1]); if (r) return `${r} ${m[2]}`; }
+  m = s.match(COLON); if (m) { const a = get(lang, m[1]), b = trText(lang, m[2]); if (a) return `${a}: ${b}`; }
+  const m2 = s.match(/^(\d+) of (\d+) (.+) left$/); if (m2) { const w = get(lang, m2[3]); if (w) return lang === 'te' ? `${m2[2]} లో ${m2[1]} ${w} మిగిలారు` : `${m2[2]} में से ${m2[1]} ${w} शेष`; }
+  // last resort: translate day and month words inside dates
+  if (/\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun|Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b/.test(s)) return s.replace(/\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun|Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b/g, (w) => get(lang, w) || w);
+  return s;
+};
+export const tr = (lang: Lang, s: string) => trText(lang, s);
 export const LANGS: { id: Lang; label: string }[] = [{ id: 'en', label: 'English' }, { id: 'te', label: 'తెలుగు' }, { id: 'hi', label: 'हिन्दी' }];
