@@ -1,6 +1,7 @@
 // Sample data generator. Everything here is fictional.
 import { makeExtras } from './extras';
 import { makeDuties } from './duties';
+import { ROSTER } from './roster';
 
 export const HOUSES = ['Aravali', 'Nilgiri', 'Shivalik', 'Udaygiri'] as const;
 export const HOUSE_COLOR: Record<string, string> = {
@@ -139,75 +140,24 @@ export function makeSeed() {
     }
   });
 
-  // [title, area, role, house?, login prefix]
-  const STAFF_DEF: [string, string, Role | 'staff' | 'vp', string | null, string][] = [
-    ['Principal', 'Leadership', 'principal', null, 'PRN'],
-    ['Vice Principal', 'Leadership', 'vp', null, 'VP'],
-    ['House Master · TGT English', 'Teaching', 'warden', 'Aravali', 'TGT'],
-    ['House Master · TGT Science', 'Teaching', 'warden', 'Nilgiri', 'TGT'],
-    ['House Master · TGT Social Science', 'Teaching', 'warden', 'Shivalik', 'TGT'],
-    ['House Master · TGT Hindi', 'Teaching', 'warden', 'Udaygiri', 'TGT'],
-    ['PGT Mathematics', 'Teaching', 'teacher', null, 'PGT'],
-    ['PGT Physics', 'Teaching', 'teacher', null, 'PGT'],
-    ['PGT Chemistry', 'Teaching', 'teacher', null, 'PGT'],
-    ['PGT Biology', 'Teaching', 'teacher', null, 'PGT'],
-    ['PGT English', 'Teaching', 'teacher', null, 'PGT'],
-    ['TGT Telugu', 'Teaching', 'teacher', null, 'TGT'],
-    ['TGT Social Science', 'Teaching', 'teacher', null, 'TGT'],
-    ['TGT Mathematics', 'Teaching', 'teacher', null, 'TGT'],
-    ['PGT Computer Science', 'Teaching', 'teacher', null, 'PGT'],
-    ['PET (Male)', 'Teaching', 'teacher', null, 'MT'],
-    ['Art Teacher', 'Teaching', 'teacher', null, 'MT'],
-    ['Music Teacher', 'Teaching', 'teacher', null, 'MT'],
-    ['Librarian', 'Teaching', 'teacher', null, 'MT'],
-    ['Counsellor', 'Teaching', 'teacher', null, 'CN'],
-    ['Office Superintendent', 'Office', 'office', null, 'OS'],
-    ['Junior Secretariat Assistant', 'Office', 'office', null, 'JSA'],
-    ['Staff Nurse', 'Health', 'nurse', null, 'SN'],
-    ['Catering Assistant', 'Mess and kitchen', 'staff', null, 'CA'],
-    ['Chowkidar (Day)', 'Security', 'gate', null, 'CW'],
-    ['Chowkidar (Night)', 'Security', 'gate', null, 'CW'],
-    ['Cook', 'Mess and kitchen', 'staff', null, 'CK'],
-    ['Cook', 'Mess and kitchen', 'staff', null, 'CK'],
-    ['Mess Helper', 'Mess and kitchen', 'staff', null, 'MH'],
-    ['Mess Helper', 'Mess and kitchen', 'staff', null, 'MH'],
-    ['Matron (Boys hostel)', 'Hostel', 'staff', null, 'MA'],
-    ['Matron (Girls hostel)', 'Hostel', 'staff', null, 'MA'],
-    ['Electrician cum Plumber', 'Maintenance', 'staff', null, 'EP'],
-    ['Lab Attendant', 'Labs', 'staff', null, 'LA'],
-    ['Driver', 'Transport', 'staff', null, 'DR'],
-    ['Multi Tasking Staff', 'Maintenance', 'staff', null, 'MTS'],
-    ['Multi Tasking Staff', 'Maintenance', 'staff', null, 'MTS'],
-    ['PET (Female)', 'Teaching', 'teacher', null, 'MT'],
-    ['ATL Facilitator', 'Teaching', 'teacher', null, 'MT'],
-    ['TGT Hindi', 'Teaching', 'teacher', null, 'TGT'],
-  ];
   const seq: Record<string, number> = {};
-  const usedFirst = new Set<string>();
-  const staffName = () => {
-    let f = pick(FIRST);
-    while (usedFirst.has(f)) f = pick(FIRST);
-    usedFirst.add(f);
-    return `${f} ${pick(LAST)}`;
-  };
-  const staff = STAFF_DEF.map(([title, area, role, house, prefix], i) => {
-    seq[prefix] = (seq[prefix] || 0) + 1;
+  const staff = ROSTER.map((row, i) => {
+    seq[row.prefix] = (seq[row.prefix] || 0) + 1;
     return {
       id: `EM${pad(i + 1, 3)}`,
-      login: `RR-${prefix}${pad(seq[prefix])}`,
-      name: staffName(),
-      title,
-      area,
-      role,
-      house: house || null,
+      login: `RR-${row.prefix}${pad(seq[row.prefix])}`,
+      name: row.name,
+      title: row.title,
+      area: row.area,
+      role: row.role,
+      house: row.house,
       classOf: i >= 6 && i <= 19 ? CLASSES[i - 6] : null,
-      phone: `+91 90001 ${pad(20000 + i, 5)}`,
-      email: `staff${pad(i + 1, 2)}@jnvrr.sample`,
+      phone: '',
+      email: '',
       joined: `${2012 + (i % 13)}-07-01`,
       status: 'Active',
     };
-  });
-  const roleUser: Record<Role, string> = {
+  });  const roleUser: Record<Role, string> = {
     principal: 'EM001',
     teacher: 'EM013',
     warden: 'EM003',
@@ -367,7 +317,7 @@ export function makeSeed() {
   if (duty[y]) duty[y].officer = modOn(y) || duty[y].officer;
 
   return {
-    v: 4,
+    v: 5,
     duties,
     school: { id: 'jnvrr', name: 'Jawahar Navodaya Vidyalaya, Rangareddy', short: 'JNV Rangareddy', year: '2026–27', city: 'Rangareddy, Telangana' },
     students, staff, roleUser, att, passes, health, checkins, cards, staffAtt, leaves, duty, notices, events, audit, notifs,

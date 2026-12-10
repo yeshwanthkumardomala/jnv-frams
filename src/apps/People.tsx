@@ -223,8 +223,8 @@ function StaffCard({ e }: { e: any }) {
         <div><dt>Area</dt><dd>{e.area}</dd></div>
         <div><dt>Class teacher of</dt><dd>{e.classOf ? `Grade ${e.classOf}` : '—'}</dd></div>
         <div><dt>House</dt><dd>{e.house || '—'}</dd></div>
-        <div><dt>Phone</dt><dd>{e.phone}</dd></div>
-        <div><dt>Email</dt><dd>{e.email}</dd></div>
+        <div><dt>Phone</dt><dd>{e.phone || 'Added with the secure backend'}</dd></div>
+        <div><dt>Email</dt><dd>{e.email || 'Added with the secure backend'}</dd></div>
         <div><dt>Joined</dt><dd>{fmtDate(e.joined)} {e.joined.slice(0, 4)}</dd></div>
       </dl>
       <div className="sect">

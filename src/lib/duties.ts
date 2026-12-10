@@ -61,10 +61,11 @@ export function makeDuties(staff: any[]) {
   const cw = by((e) => e.title.startsWith('Chowkidar'));
   const cooks = by((e) => e.title === 'Cook');
   const helpers = by((e) => e.title === 'Mess Helper');
-  const ca = by((e) => e.title === 'Catering Assistant')[0];
+  const ca = by((e) => e.title.startsWith('Catering'))[0];
   const matrons = by((e) => e.title.startsWith('Matron'));
   const nurse = by((e) => e.title === 'Staff Nurse')[0];
   const ep = by((e) => e.title.startsWith('Electrician'))[0];
+  const hasAll = (...xs: any[]) => xs.every((x) => (Array.isArray(x) ? x.length : x));
   const la = by((e) => e.title === 'Lab Attendant')[0];
   const mts = by((e) => e.title === 'Multi Tasking Staff');
   const driver = by((e) => e.title === 'Driver')[0];
@@ -97,8 +98,8 @@ export function makeDuties(staff: any[]) {
       add(date, 'games', pet[(di + 1) % pet.length].id, '16:30', '17:30', 'Playground');
       add(date, 'remedial', r(subject, 7), '16:00', '16:45', 'Room 9A', 'Grade 9 Mathematics');
       add(date, 'remedial', r(subject, 11), '16:00', '16:45', 'Room 10B', 'Grade 10 Science');
-      add(date, 'library', librarian.id, '14:00', '16:00', 'Library');
-      add(date, 'lab', la.id, '08:30', '13:00', 'Science labs');
+      if (librarian) add(date, 'library', librarian.id, '14:00', '16:00', 'Library');
+      if (la) add(date, 'lab', la.id, '08:30', '13:00', 'Science labs');
     }
     if (k === 2) ['9A', '9B', '10A', '10B'].forEach((c, i) => add(date, 'invigilation', r(subject, 17 + i), '09:00', '10:30', `Room ${c}`, `Unit test, grade ${c}`));
     add(date, 'gate', cw[0].id, '06:00', '18:00', 'Main gate', 'Day shift');
@@ -109,12 +110,12 @@ export function makeDuties(staff: any[]) {
       add(date, 'kitchen', helpers[(di + i) % helpers.length].id, s, e, 'Kitchen', `${meal} · helper`);
     });
     add(date, 'stores', ca.id, '09:00', '10:00', 'Mess stores');
-    add(date, 'matron', matrons[0].id, '18:00', '07:00', 'Boys hostel');
-    add(date, 'matron', matrons[1].id, '18:00', '07:00', 'Girls hostel');
+    if (matrons[0]) add(date, 'matron', matrons[0].id, '18:00', '07:00', 'Boys hostel');
+    if (matrons[1]) add(date, 'matron', matrons[1].id, '18:00', '07:00', 'Girls hostel');
     add(date, 'sickroom', nurse.id, '08:00', '20:00', 'Sick room');
     add(date, 'ro', ep.id, '07:00', '08:00', 'RO plant and power room');
     mts.forEach((e, i) => add(date, 'cleaning', e.id, '06:30', '08:30', i === 0 ? 'Academic block' : 'Hostel block'));
-    if ([2, 5].includes(new Date(y, m - 1, d).getDay())) add(date, 'transport', driver.id, '10:00', '13:00', 'School bus', 'Hospital and market run');
+    if (driver && [2, 5].includes(new Date(y, m - 1, d).getDay())) add(date, 'transport', driver.id, '10:00', '13:00', 'School bus', 'Hospital and market run');
   }
 
   const now = hm();

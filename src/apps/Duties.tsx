@@ -14,7 +14,7 @@ export default function Duties() {
   const { d, me, role, update, can, emp, showToast, notify, attest } = useStore();
   const { go } = useNav();
   const T = today();
-  const reviewer = can('assignTasks') || me?.title === 'Catering Assistant';
+  const reviewer = can('assignTasks') || me?.title?.startsWith('Catering');
   const [folder, setFolder] = useState(() => (d.duties.some((x) => x.assignee === me?.id) ? 'mine' : reviewer ? 'review' : 'today'));
   const [day, setDay] = useState(T);
   const [sel, setSel] = useState<string | null>(null);
@@ -22,7 +22,7 @@ export default function Duties() {
   const [pw, setPw] = useState('');
   const [q, setQ] = useState('');
 
-  const canReview = (x: any) => x.assignee !== me?.id && (can('assignTasks') || (me?.title === 'Catering Assistant' && x.type === 'kitchen'));
+  const canReview = (x: any) => x.assignee !== me?.id && (can('assignTasks') || (me?.title?.startsWith('Catering') && x.type === 'kitchen'));
   const match = (x: any, f: string) => {
     if (f === 'mine') return x.assignee === me?.id && x.date >= addDays(T, -1);
     if (f === 'today') return x.date === day;
