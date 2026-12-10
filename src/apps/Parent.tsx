@@ -68,7 +68,7 @@ export default function Parent() {
       tabs={[{ v: 'today', label: 'Today' }, { v: 'learning', label: 'Marks and homework' }, { v: 'pass', label: 'Home pass' }, { v: 'visit', label: 'Visiting day' }, { v: 'money', label: 'Pocket money' }, { v: 'notices', label: `Notices${unread ? ` (${unread})` : ''}` }, { v: 'contact', label: 'Contact the school' }]}
       tab={tab}
       onTab={setTab}
-      right={<Avatar name={s.name} src={s.photo} color={HOUSE_COLOR[s.house]} size={56} />}
+      lead={<Avatar name={s.name} src={s.photo} color={HOUSE_COLOR[s.house]} size={64} />}
     >
       {tab === 'today' && (
         <>

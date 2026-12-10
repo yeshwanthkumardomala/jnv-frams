@@ -15,7 +15,7 @@ export default function SignIn() {
   const [q, setQ] = useState('');
   const [remember, setRemember] = useState(true);
   const [forgot, setForgot] = useState(false);
-  const [page, setPage] = useState<'' | 'help' | 'privacy' | 'install'>('');
+  const [page, setPage] = useState<'' | 'help' | 'privacy' | 'install' | 'signup'>('');
   const matches = q.trim().length < 2 ? [] : d.staff.filter((e) => (e.name + ' ' + e.title).toLowerCase().includes(q.toLowerCase())).slice(0, 8);
 
   return (
@@ -77,20 +77,22 @@ export default function SignIn() {
             ))}
           </div>
         )}
+        <p className="muted si-credit">Developed by Sidya.works</p>
         <p className="muted" style={{ fontSize: 12.5, marginTop: 16, display: 'flex', gap: 6 }}>
           <Icon n="shield" s={15} /> Test workspace. Student records are fictional; data stays in this browser.
         </p>
         <p style={{ fontSize: 13, marginTop: 10, display: 'flex', gap: 14 }}>
+          <button type="button" className="link" onClick={() => setPage('signup')}>Request an account</button>
           <button type="button" className="link" onClick={() => setPage('help')}>Help</button>
           <button type="button" className="link" onClick={() => setPage('privacy')}>Privacy</button>
           <button type="button" className="link" onClick={async () => { const ev = (window as any).__nivasInstall; if (!ev) return setPage('install'); ev.prompt(); await ev.userChoice; (window as any).__nivasInstall = null; }}>Install app</button>
         </p>
         {page && (
           <div className="scrim" onClick={() => setPage('')}>
-            <div className="palette" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={page === 'help' ? 'Help' : page === 'install' ? 'Install' : 'Privacy'}>
-              <div className="sheet-h"><b>{page === 'help' ? 'Help' : page === 'install' ? 'Install the app' : 'Privacy'}</b><button type="button" className="icon-btn" onClick={() => setPage('')} aria-label="Close"><Icon n="x" /></button></div>
+            <div className="palette" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={page === 'help' ? 'Help' : page === 'install' ? 'Install' : page === 'signup' ? 'Request an account' : 'Privacy'}>
+              <div className="sheet-h"><b>{page === 'help' ? 'Help' : page === 'install' ? 'Install the app' : page === 'signup' ? 'Request an account' : 'Privacy'}</b><button type="button" className="icon-btn" onClick={() => setPage('')} aria-label="Close"><Icon n="x" /></button></div>
               <div className="pad" style={{ display: 'grid', gap: 10, fontSize: 14.5, lineHeight: 1.55 }}>
-                {page === 'install' ? (
+                {page === 'signup' ? <SignUp onDone={() => setPage('')} /> : page === 'install' ? (
                   <>
                     <p><b>Android (Chrome).</b> Open the browser menu and choose Install app or Add to Home screen.</p>
                     <p><b>iPhone (Safari).</b> Tap Share, then Add to Home Screen.</p>
@@ -117,6 +119,29 @@ export default function SignIn() {
           </div>
         )}
       </form>
+    </div>
+  );
+}
+
+// Accounts are created by the school's Super admin. This form only sends a request to them.
+function SignUp({ onDone }: { onDone: () => void }) {
+  const [f, setF] = useState({ kind: 'Parent', name: '', ref: '', phone: '', note: '' });
+  const [done, setDone] = useState(false);
+  if (done) return <><p><b>Request sent.</b> The school office will create your login and tell you your ID. You can sign in once they confirm.</p><button className="btn btn-pri" onClick={onDone}>OK</button></>;
+  const ok = f.name.trim().length > 2 && f.ref.trim().length > 1;
+  return (
+    <div style={{ display: 'grid', gap: 10 }}>
+      <p className="muted">Logins are created by the school. Tell us who you are and the office will set you up.</p>
+      <label className="field"><span>I am a</span><select className="input" value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}><option>Parent</option><option>Staff member</option></select></label>
+      <label className="field"><span>Full name</span><input className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
+      <label className="field"><span>{f.kind === 'Parent' ? "Child's name and admission number" : 'Post and department'}</span><input className="input" value={f.ref} onChange={(e) => setF({ ...f, ref: e.target.value })} /></label>
+      <label className="field"><span>Phone</span><input className="input" inputMode="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></label>
+      <label className="field"><span>Note</span><input className="input" value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></label>
+      <button type="button" className="btn btn-pri" disabled={!ok} onClick={() => {
+        if (!ok) return;
+        try { const k = 'nivas-account-requests'; const l = JSON.parse(localStorage.getItem(k) || '[]'); l.unshift({ ...f, at: new Date().toISOString(), status: 'New' }); localStorage.setItem(k, JSON.stringify(l.slice(0, 200))); } catch {}
+        setDone(true);
+      }}>Send request</button>
     </div>
   );
 }

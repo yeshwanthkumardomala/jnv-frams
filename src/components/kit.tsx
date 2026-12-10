@@ -4,14 +4,14 @@ import Icon from './Icon';
 import { Seg } from './ui';
 
 // Small building blocks shared by the newer modules.
-export function Page({ title, sub, tabs, tab, onTab, right, children }: { title: string; sub?: string; tabs?: { v: string; label: string }[]; tab?: string; onTab?: (v: string) => void; right?: ReactNode; children: ReactNode }) {
+export function Page({ title, sub, tabs, tab, onTab, right, lead, children }: { title: string; sub?: string; lead?: ReactNode; tabs?: { v: string; label: string }[]; tab?: string; onTab?: (v: string) => void; right?: ReactNode; children: ReactNode }) {
   return (
     <div className="dash">
       <div className="dash-h">
-        <div><h1>{title}</h1>{sub && <p>{sub}</p>}</div>
+        <div className="dash-t">{lead}<div><h1>{title}</h1>{sub && <p>{sub}</p>}</div></div>
         {right}
       </div>
-      {tabs && <div style={{ margin: '0 0 14px', overflowX: 'auto' }}><Seg value={tab || tabs[0].v} options={tabs} onChange={(v) => onTab?.(v)} /></div>}
+      {tabs && <div className="tabscroll"><Seg value={tab || tabs[0].v} options={tabs} onChange={(v) => onTab?.(v)} /></div>}
       <div style={{ display: 'grid', gap: 14 }}>{children}</div>
     </div>
   );
@@ -37,13 +37,13 @@ export function Tbl({ head, rows, empty = 'Nothing here yet.' }: { head: string[
 }
 export function Stat({ label, value, tone }: { label: string; value: ReactNode; tone?: string }) {
   return (
-    <div className="panel" style={{ padding: '12px 14px', minWidth: 140, borderColor: tone === 'bad' ? 'var(--bad)' : tone === 'warn' ? 'var(--accent)' : undefined }}>
+    <div className="panel" style={{ padding: '12px 14px', minWidth: 0, borderColor: tone === 'bad' ? 'var(--bad)' : tone === 'warn' ? 'var(--accent)' : undefined }}>
       <div className="muted" style={{ fontSize: 13 }}>{label}</div>
       <div style={{ font: '600 26px/1.15 var(--display)' }}>{value}</div>
     </div>
   );
 }
-export const Stats = ({ children }: { children: ReactNode }) => <div className="toolrow" style={{ alignItems: 'stretch' }}>{children}</div>;
+export const Stats = ({ children }: { children: ReactNode }) => <div className="stats-grid">{children}</div>;
 
 // A short voice recording (up to 30 seconds), kept as a small data URL. Real storage comes with the backend.
 export function VoiceNote({ value, onChange, disabled }: { value?: string | null; onChange: (v: string | null) => void; disabled?: boolean }) {

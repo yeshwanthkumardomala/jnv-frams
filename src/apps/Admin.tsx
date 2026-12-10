@@ -1,6 +1,6 @@
 'use client';
 import type React from 'react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useStore } from '@/lib/store';
 import { useNav, APPS } from '@/components/Shell';
 import Icon from '@/components/Icon';
@@ -55,6 +55,7 @@ export default function Admin() {
   const folders = [
     { id: 'centre', label: 'Command centre', icon: 'home', group: 'Oversee' },
     { id: 'users', label: 'Users and logins', icon: 'people', group: 'Accounts', count: d.staff.length },
+    { id: 'requests', label: 'Account requests', icon: 'people', group: 'Accounts' },
     { id: 'parents', label: 'Parent accounts', icon: 'people', group: 'Accounts', count: ((d as any).guardians || []).length },
     { id: 'security', label: 'Passwords and locks', icon: 'shield', group: 'Accounts' },
     { id: 'perms', label: 'Permissions', icon: 'check', group: 'Access' },
@@ -63,7 +64,7 @@ export default function Admin() {
     { id: 'school', label: 'School and lists', icon: 'settings', group: 'Data' },
     { id: 'backup', label: 'Backup and restore', icon: 'reports', group: 'Data' },
   ];
-  const V: Record<string, () => React.ReactElement> = { centre: Centre, users: Users, parents: Parents, security: Security, perms: Perms, apps: AppAccess, data: DataEditor, school: School, backup: Backup };
+  const V: Record<string, () => React.ReactElement> = { centre: Centre, users: Users, requests: Requests, parents: Parents, security: Security, perms: Perms, apps: AppAccess, data: DataEditor, school: School, backup: Backup };
   const View = V[folder];
   return (
     <div className="page">
@@ -465,5 +466,25 @@ function JsonField({ k, v, ro, onSave }: { k: string; v: any; ro: boolean; onSav
         </>
       )}
     </Field>
+  );
+}
+
+// Requests sent from the sign-in screen. The Super admin creates the login, then marks the request done.
+function Requests() {
+  const [list, setList] = useState<any[]>([]);
+  const k = 'nivas-account-requests';
+  useEffect(() => { try { setList(JSON.parse(localStorage.getItem(k) || '[]')); } catch {} }, []);
+  const save = (l: any[]) => { setList(l); try { localStorage.setItem(k, JSON.stringify(l)); } catch {} };
+  return (
+    <div className="dash">
+      <div className="dash-h"><div><h1>Account requests</h1><p>People who asked for a login from the sign-in screen. Create their account in Users or Parent accounts, then mark it done.</p></div></div>
+      <div className="tbl"><table><thead><tr><th>When</th><th>Name</th><th>Type</th><th>Details</th><th>Phone</th><th>Status</th><th></th></tr></thead><tbody>
+        {list.length === 0 && <tr><td colSpan={7} className="muted">No requests.</td></tr>}
+        {list.map((r, i) => (
+          <tr key={i}><td>{String(r.at).slice(0, 10)}</td><td>{r.name}</td><td>{r.kind}</td><td>{r.ref}{r.note ? ` · ${r.note}` : ''}</td><td>{r.phone}</td><td>{r.status}</td>
+            <td><button className="btn" style={{ height: 30 }} onClick={() => save(list.map((x, j) => (j === i ? { ...x, status: x.status === 'Done' ? 'New' : 'Done' } : x)))}>{r.status === 'Done' ? 'Reopen' : 'Mark done'}</button></td></tr>
+        ))}
+      </tbody></table></div>
+    </div>
   );
 }

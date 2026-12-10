@@ -94,6 +94,7 @@ export default function Settings() {
           <button className="btn" onClick={() => { try { Object.keys(sessionStorage).forEach((k) => sessionStorage.removeItem(k)); } catch {} showToast('Image cache reloaded'); setTimeout(() => location.reload(), 400); }}>Reload image cache</button>
           <button className="btn" onClick={signOut}>Sign out</button>
         </div>
+        <p className="muted" style={{ fontSize: 13, marginTop: 10 }}>Nivas · Developed by Sidya.works</p>
         <p className="muted" style={{ fontSize: 13, marginTop: 10 }}>Password change and phone sign-in arrive with the backend. Every account will set its own password at first sign-in.</p>
       </section>
 

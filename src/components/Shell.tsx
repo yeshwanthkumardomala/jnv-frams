@@ -5,7 +5,7 @@ import { Avatar, Chip } from './ui';
 import SignIn from './SignIn';
 import { useStore } from '@/lib/store';
 import { ROLES, Role, fmtStamp, HOUSE_COLOR, today } from '@/lib/data';
-import { tr } from '@/lib/i18n';
+import { tr, LANGS } from '@/lib/i18n';
 import { BUILD } from '@/lib/build';
 
 const EVERYONE = ['principal', 'vp', 'teacher', 'warden', 'gate', 'office', 'nurse', 'staff'];
@@ -99,13 +99,14 @@ function useBadges() {
 }
 
 export default function Shell({ children }: { children: ReactNode }) {
-  const { setOwnPassword, d, role, me, realMe, viewing, viewAs, toast, update, signedIn, online, setOnline, queue, syncNow, retryQueued, dropQueued, prefs } = useStore();
+  const { setOwnPassword, d, role, me, realMe, viewing, viewAs, toast, update, signedIn, online, setOnline, queue, syncNow, retryQueued, dropQueued, prefs, setPref, signOut } = useStore();
   const myApps = appsFor(role, (d as any).appOverrides);
   const [sync, setSync] = useState(false);
   const { app, go } = useNav();
   const badges = useBadges();
   const [palette, setPalette] = useState(false);
   const [bell, setBell] = useState(false);
+  const [acct, setAcct] = useState(false);
   const [more, setMore] = useState(false);
   const [fresh, setFresh] = useState(false);
   // Tell the person when a newer version has been published, so they can update without losing their place.
@@ -185,13 +186,28 @@ export default function Shell({ children }: { children: ReactNode }) {
               <Icon n="bell" s={20} />
               {unreadNotifs > 0 && <em>{unreadNotifs}</em>}
             </button>
-            <button className="me" onClick={() => go('profile')} title="My profile">
-              <Avatar name={me?.name} size={32} color={me?.house ? HOUSE_COLOR[me.house] : undefined} />
-              <span className="me-t">
-                <b>{me?.name}</b>
-                <small>{me?.title}</small>
-              </span>
-            </button>
+            <div className="me-wrap">
+              <button className="me" onClick={() => setAcct((v) => !v)} aria-haspopup="menu" aria-expanded={acct} title="Account">
+                <Avatar name={me?.name} size={32} color={me?.house ? HOUSE_COLOR[me.house] : undefined} />
+                <span className="me-t">
+                  <b>{me?.name}</b>
+                  <small>{me?.title}</small>
+                </span>
+              </button>
+              {acct && (
+                <>
+                  <div className="scrim-clear" onClick={() => setAcct(false)} />
+                  <div className="acct-menu" role="menu">
+                    <div className="acct-id"><b>{me?.name}</b><small>{me?.login}</small></div>
+                    <button role="menuitem" onClick={() => { setAcct(false); go('profile'); }}>My profile</button>
+                    <button role="menuitem" onClick={() => { setAcct(false); go('settings'); }}>Settings</button>
+                    <div className="acct-lang" data-notr>{LANGS.map((l) => <button key={l.id} className={prefs.lang === l.id ? 'on' : ''} onClick={() => setPref('lang', l.id)}>{l.label}</button>)}</div>
+                    <button role="menuitem" className="acct-out" onClick={() => { setAcct(false); signOut(); }}>Sign out</button>
+                    <small className="acct-credit">Developed by Sidya.works</small>
+                  </div>
+                </>
+              )}
+            </div>
           </div>
         </header>
         {fresh && <div className="upd-bar" role="status"><b>A new version of Nivas is ready.</b><span>Your work is saved. Update to get the latest features.</span><button className="btn btn-pri" onClick={applyUpdate}>Update now</button><button className="link" onClick={() => setFresh(false)}>Later</button></div>}

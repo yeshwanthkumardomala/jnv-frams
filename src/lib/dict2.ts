@@ -1033,3 +1033,22 @@ export const D6 = `
 submitted by * ¦ సమర్పించినవారు * ¦ जमा करने वाले *
 students in residence · ¦ నివాసంలో ఉన్న విద్యార్థులు · ¦ आवासित विद्यार्थी ·
 `;
+export const D7 = `
+Request an account ¦ ఖాతా కోసం అభ్యర్థన ¦ खाते के लिए अनुरोध
+Developed by Sidya.works ¦ రూపకల్పన: Sidya.works ¦ विकसित: Sidya.works
+My profile ¦ నా ప్రొఫైల్ ¦ मेरी प्रोफ़ाइल
+Request sent. ¦ అభ్యర్థన పంపబడింది. ¦ अनुरोध भेजा गया।
+Send request ¦ అభ్యర్థన పంపండి ¦ अनुरोध भेजें
+Logins are created by the school. Tell us who you are and the office will set you up. ¦ లాగిన్‌లను పాఠశాల సృష్టిస్తుంది. మీరు ఎవరో చెప్పండి, కార్యాలయం మిమ్మల్ని సెటప్ చేస్తుంది. ¦ लॉगिन विद्यालय बनाता है। बताएँ आप कौन हैं, कार्यालय आपको सेट कर देगा।
+I am a ¦ నేను ¦ मैं हूँ
+Parent ¦ తల్లిదండ్రి ¦ अभिभावक
+Staff member ¦ సిబ్బంది సభ్యుడు ¦ स्टाफ सदस्य
+Account requests ¦ ఖాతా అభ్యర్థనలు ¦ खाता अनुरोध
+Mark done ¦ పూర్తైనట్లు గుర్తించు ¦ पूर्ण चिह्नित करें
+Reopen ¦ మళ్లీ తెరువు ¦ फिर खोलें
+No requests. ¦ అభ్యర్థనలు లేవు. ¦ कोई अनुरोध नहीं।
+Full name ¦ పూర్తి పేరు ¦ पूरा नाम
+Child's name and admission number ¦ పిల్లవాడి పేరు, ప్రవేశ సంఖ్య ¦ बच्चे का नाम और प्रवेश संख्या
+Post and department ¦ పోస్ట్, విభాగం ¦ पद और विभाग
+Request sent. The school office will create your login and tell you your ID. You can sign in once they confirm. ¦ అభ్యర్థన పంపబడింది. పాఠశాల కార్యాలయం మీ లాగిన్ సృష్టించి మీ IDని తెలియజేస్తుంది. వారు నిర్ధారించిన తర్వాత మీరు సైన్ ఇన్ చేయవచ్చు. ¦ अनुरोध भेजा गया। विद्यालय कार्यालय आपका लॉगिन बनाकर आपकी ID बताएगा। उनकी पुष्टि के बाद आप साइन इन कर सकते हैं।
+`;

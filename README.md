@@ -62,3 +62,6 @@ Tap cards to mark class or hostel attendance. Works with USB readers, an ESP32 +
 - **Academics:** report card print, exam timetable and seating, homework, lesson plans, question bank, library, early-warning list.
 - **Everyday:** English, Telugu and Hindi menu labels; voice notes in the MOD register.
 - Not built yet: backend (Supabase and Vercel), SMS/WhatsApp (not wanted), AI assistant (not wanted for now), hardware and face recognition (paused).
+
+---
+Nivas is developed by Sidya.works.

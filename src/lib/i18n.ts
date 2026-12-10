@@ -20,10 +20,10 @@ const HI: Record<string, string> = {
 };
 
 import { D1 } from './dict1';
-import { D2, D3, D4, D5, D6 } from './dict2';
+import { D2, D3, D4, D5, D6, D7 } from './dict2';
 // Full-site dictionary: English phrase -> [Telugu, Hindi]
 const FULL: Record<string, [string, string]> = {};
-for (const blk of [D1, D2, D3, D4, D5, D6]) for (const line of blk.split('\n')) {
+for (const blk of [D1, D2, D3, D4, D5, D6, D7]) for (const line of blk.split('\n')) {
   const p = line.split(' ¦ ');
   if (p.length === 3) FULL[p[0].trim()] = [p[1].trim(), p[2].trim()];
 }
