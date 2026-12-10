@@ -27,7 +27,7 @@ export default function Settings() {
   });
   const setN = (k: string, v: boolean) => { const n = { ...notif, [k]: v }; setNotif(n); try { localStorage.setItem('nivas-notif', JSON.stringify(n)); } catch {} };
   const editable = can('settings');
-  const myApps = appsFor(role, (d as any).appOverrides);
+  const myApps = appsFor(role, (d as any).appOverrides, (d as any).userApps?.[me?.id]);
 
   return (
     <div className="dash" style={{ maxWidth: 1000 }}>

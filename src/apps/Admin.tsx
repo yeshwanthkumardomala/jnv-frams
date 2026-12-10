@@ -9,7 +9,7 @@ import { exportXlsx, exportCsv, importXlsx, tablesOf } from '@/lib/dataio';
 import { useNav, APPS } from '@/components/Shell';
 import Icon from '@/components/Icon';
 import { Chip, Confirm, Empty, Field, Workspace } from '@/components/ui';
-import { HOUSES, PERMS, ROLES, SESSIONS, fmtStamp, nowStamp, pad, today, studentAccounts } from '@/lib/data';
+import { deptCode, HOUSES, PERMS, ROLES, SESSIONS, fmtStamp, nowStamp, pad, today, studentAccounts } from '@/lib/data';
 import { downloadXlsx } from '@/lib/io';
 
 // Super admin console: the IT administrator (and the principal) can see and change everything.
@@ -58,6 +58,7 @@ export default function Admin() {
     return <div className="dash"><Empty icon="shield" title="Super admin only" text="This console is for the IT administrator and the principal." /></div>;
   const folders = [
     { id: 'centre', label: 'Command centre', icon: 'home', group: 'Oversee' },
+    { id: 'ids', label: 'ID codes and access', icon: 'shield', group: 'Accounts' },
     { id: 'users', label: 'Users and logins', icon: 'people', group: 'Accounts', count: d.staff.length },
     { id: 'requests', label: 'Account requests', icon: 'people', group: 'Accounts' },
     { id: 'cloud', label: 'Cloud accounts', icon: 'people', group: 'Accounts' },
@@ -71,7 +72,7 @@ export default function Admin() {
     { id: 'school', label: 'School and lists', icon: 'settings', group: 'Data' },
     { id: 'backup', label: 'Backup and restore', icon: 'reports', group: 'Data' },
   ];
-  const V: Record<string, () => React.ReactElement> = { centre: Centre, users: Users, requests: Requests, helpr: HelpReports, routing: Routing, cloud: CloudAccounts, parents: Parents, security: Security, perms: Perms, apps: AppAccess, data: DataEditor, school: School, backup: Backup };
+  const V: Record<string, () => React.ReactElement> = { centre: Centre, ids: IdCodes, users: Users, requests: Requests, helpr: HelpReports, routing: Routing, cloud: CloudAccounts, parents: Parents, security: Security, perms: Perms, apps: AppAccess, data: DataEditor, school: School, backup: Backup };
   const View = V[folder];
   return (
     <div className="page">
@@ -169,8 +170,8 @@ export default function Admin() {
     const add = (e: any) => {
       e.preventDefault();
       if (!nu.name.trim() || !nu.title.trim()) return showToast('Name and post are needed');
-      const p = PREFIX[nu.role];
-      const n = d.staff.filter((s) => s.login.startsWith(`RR-${p}`)).length + 1;
+      const p = deptCode({ title: nu.title, role: nu.role });
+      let n = 1; while (d.staff.some((s) => s.login.toLowerCase() === `rr-${p}${pad(n)}`.toLowerCase())) n++;
       const login = `RR-${p}${pad(n)}`;
       update((x) => {
         x.staff.push({ id: `EM${pad(x.staff.length + 1, 3)}`, login, name: nu.name.trim(), title: nu.title.trim(), area: nu.area, role: nu.role as any, house: nu.house || null, classOf: null, phone: '', email: '', joined: today(), status: 'Active' } as any);
@@ -283,6 +284,63 @@ export default function Admin() {
   }
 
   // ───────────── App access grid ─────────────
+
+  // ───────────── ID codes, new accounts and personal app access ─────────────
+  function IdCodes() {
+    const { update, showToast } = useStore();
+    const DEPTS: [string, string][] = [['PR', 'Principal'], ['VP', 'Vice principal'], ['ADM', 'Administration and office'], ['IT', 'IT and computer science'], ['SC', 'Science'], ['MT', 'Mathematics'], ['HN', 'Hindi'], ['EN', 'English and languages'], ['TL', 'Telugu'], ['SS', 'Social science and commerce'], ['AR', 'Arts, sports and library'], ['CN', 'Counsellors'], ['HL', 'Health'], ['SEC', 'Gate and security'], ['ST', 'Support, mess and estate']];
+    const [nu, setNu] = useState({ name: '', title: '', dept: 'SC', role: 'teacher', house: '', classOf: '' });
+    const [who, setWho] = useState('');
+    const nextFree = (dept: string) => { let n = 1; while (d.staff.some((s) => s.login.toLowerCase() === `rr-${dept}${pad(n)}`.toLowerCase())) n++; return `RR-${dept}${pad(n)}`; };
+    const login = nextFree(nu.dept);
+    const add = (e: any) => {
+      e.preventDefault();
+      if (!nu.name.trim() || !nu.title.trim()) return showToast('Name and post are needed');
+      update((x: any) => { x.staff.push({ id: `EM${pad(x.staff.length + 1, 3)}`, login, name: nu.name.trim(), title: nu.title.trim(), area: 'Staff', role: nu.role, house: nu.house || null, classOf: nu.classOf || null, phone: '', email: '', joined: today(), status: 'Active' }); }, { area: 'Accounts', what: `Added ${login} ${nu.name.trim()}` });
+      showToast(`Account ${login} created. Sample password is shown in Users and logins.`);
+      setNu({ ...nu, name: '', title: '', house: '', classOf: '' });
+    };
+    const person = d.staff.find((s) => s.id === who);
+    const roleApps = (r: string) => APPS.filter((a) => ((d as any).appOverrides?.[a.id] ?? a.roles).includes(r)).map((a) => a.id);
+    const mine: string[] | undefined = (d as any).userApps?.[who];
+    const eff = mine ?? (person ? roleApps(person.role) : []);
+    const flip = (id: string) => update((x: any) => { const cur: string[] = [...((x.userApps ||= {})[who] ?? roleApps(person!.role))]; x.userApps[who] = cur.includes(id) ? cur.filter((v) => v !== id) : [...cur, id]; }, { area: 'Access', what: `Changed app access for ${person?.login}` });
+    return (
+      <div className="read" style={{ maxWidth: 1200 }}>
+        <h2>ID codes and access</h2>
+        <p className="read-sub" style={{ marginBottom: 12 }}>Every person gets an ID code. Create the account here, then choose exactly which apps that person sees.</p>
+        <div className="tbl" style={{ marginBottom: 14 }}><table><thead><tr><th>Who</th><th>Pattern</th><th>Example</th></tr></thead><tbody>
+          <tr><td>Super admin</td><td>Fixed</td><td><code>Yesh-05</code></td></tr>
+          <tr><td>Staff</td><td><code>RR-</code> + department code + number</td><td><code>RR-PR01</code>, <code>RR-SC02</code>, <code>RR-MT01</code></td></tr>
+          <tr><td>Students</td><td><code>RR-</code> + class + section + roll</td><td><code>RR-6A01</code>, <code>RR-10B12</code></td></tr>
+          <tr><td>Parents</td><td><code>RR-P</code> + student number</td><td><code>RR-P0001</code></td></tr>
+        </tbody></table></div>
+        <div className="tbl" style={{ marginBottom: 18 }}><table><thead><tr><th>Code</th><th>Department</th><th>In use</th></tr></thead><tbody>
+          {DEPTS.map(([c, n]) => <tr key={c}><td><code>RR-{c}</code></td><td>{n}</td><td>{d.staff.filter((s) => s.login.startsWith(`RR-${c}`)).length}</td></tr>)}
+        </tbody></table></div>
+        <h3>Create a staff account</h3>
+        <form onSubmit={add} className="toolrow" style={{ flexWrap: 'wrap', marginBottom: 18 }}>
+          <input id="id-name" className="input" placeholder="Full name" value={nu.name} onChange={(e) => setNu({ ...nu, name: e.target.value })} style={{ maxWidth: 220 }} />
+          <input id="id-title" className="input" placeholder="Post, e.g. TGT Science" value={nu.title} onChange={(e) => setNu({ ...nu, title: e.target.value })} style={{ maxWidth: 220 }} />
+          <select id="id-dept" className="input" value={nu.dept} onChange={(e) => setNu({ ...nu, dept: e.target.value })} style={{ maxWidth: 220 }}>{DEPTS.map(([c, n]) => <option key={c} value={c}>{c} · {n}</option>)}</select>
+          <select id="id-role" className="input" value={nu.role} onChange={(e) => setNu({ ...nu, role: e.target.value })} style={{ maxWidth: 180 }}>{ROLES.filter((r) => !['admin', 'parent', 'student'].includes(r.id)).map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}</select>
+          {nu.role === 'warden' && <select className="input" value={nu.house} onChange={(e) => setNu({ ...nu, house: e.target.value })} style={{ maxWidth: 160 }}><option value="">House…</option>{HOUSES.map((h) => <option key={h}>{h}</option>)}</select>}
+          {nu.role === 'teacher' && <input className="input" placeholder="Class, e.g. 7B" value={nu.classOf} onChange={(e) => setNu({ ...nu, classOf: e.target.value })} style={{ maxWidth: 120 }} />}
+          <span className="chip">New ID: <b id="id-next">{login}</b></span>
+          <button id="id-add" className="btn btn-pri" type="submit">Create</button>
+        </form>
+        <h3>App access for one person</h3>
+        <div className="toolrow" style={{ marginBottom: 10 }}>
+          <select id="id-who" className="input" value={who} onChange={(e) => setWho(e.target.value)} style={{ maxWidth: 320 }}><option value="">Choose a person</option>{d.staff.filter((s) => s.role !== 'admin').map((s) => <option key={s.id} value={s.id}>{s.login} · {s.name}</option>)}</select>
+          {mine && <Confirm label="Back to the role's apps" onConfirm={() => update((x: any) => { delete x.userApps?.[who]; }, { area: 'Access', what: `Reset app access for ${person?.login}` })} />}
+        </div>
+        {person && <><p className="muted" style={{ marginBottom: 8 }}>{mine ? 'Personal list in use.' : `Following the ${ROLES.find((r) => r.id === person.role)?.label} list. Tick or untick to give this person their own list.`}</p>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(210px,1fr))', gap: 6 }}>
+            {APPS.filter((a) => a.id !== 'admin' && a.id !== 'home').map((a) => <label key={a.id} style={{ display: 'flex', gap: 8, alignItems: 'center' }}><input type="checkbox" checked={eff.includes(a.id)} onChange={() => flip(a.id)} />{a.label}</label>)}
+          </div></>}
+      </div>
+    );
+  }
   function AppAccess() {
     const { update } = useStore();
     const ov = (d as any).appOverrides || {};

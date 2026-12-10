@@ -13,7 +13,7 @@ export default function Attendance() {
   const { d, me, role, update, can, emp, activeStudents, showToast } = useStore();
   const T = today();
   const { go } = useNav();
-  const mine = appsFor(role, (d as any).appOverrides).map((a: any) => a.id);
+  const mine = appsFor(role, (d as any).appOverrides, (d as any).userApps?.[me?.id]).map((a: any) => a.id);
   const [cls, setCls] = useState<string>(role === 'teacher' && me?.classOf ? me.classOf : '6A');
   const [date, setDate] = useState(T);
   const [period, setPeriod] = useState('Day');

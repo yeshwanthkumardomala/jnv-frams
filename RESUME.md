@@ -100,3 +100,5 @@ Owner decisions (10 Dec 2026): no SMS/WhatsApp (parents log in on this platform)
 ## Update: IDs, students, face
 - New ID codes by department; students sign in as RR-<class><section><roll> (derived accounts, role student, view like the parent page without passes, visiting day or pocket money).
 - Supabase: student role in RLS, private `faces` bucket and `face_enrol` table (staff only). Face check-in marks staff or students present with time and period, camera picker, ID number entry.
+
+- Super admin → ID codes and access: ID scheme, department codes, create staff accounts with the next free ID, and a personal app list per person (`userApps`).
