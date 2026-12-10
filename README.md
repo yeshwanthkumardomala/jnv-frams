@@ -1,32 +1,48 @@
-# Nivas — residential campus operations (front-end prototype)
+# Nivas — campus operations for JNV Rangareddy
 
-Nivas is the campus operations workspace for Jawahar Navodaya Vidyalaya, Rangareddy (JNV RR): daily attendance,
-hostel check-ins, campus passes, the health room, duty logs, notices and reports,
-in one place.
+The all-in-one campus workspace for **Jawahar Navodaya Vidyalaya, Rangareddy (JNV RR)**: duties and the MOD register, hostel roll calls, mess, attendance, campus passes, health room, ID cards, academics, notices and the staff room.
 
-**Status:** UI prototype. Student and staff records are generated samples (fictional
-people). There is no backend yet; changes are kept in the browser only.
+## Links
+- **Live site:** https://yeshwanthkumardomala.github.io/jnv-frams/
+  (served from the `gh-pages` branch; if it shows 404, switch on Settings → Pages → `gh-pages` / root)
+- **Where to resume work:** [RESUME.md](RESUME.md) — done, in progress, next steps
+- **Rules and setup:** [HANDOFF.md](HANDOFF.md)
 
-## Design
+## Try it
+Sign in with any staff ID and the test password `123456` (it is never pre-filled).
 
-- Mail-client style workspace: app bar → folders → list → reading pane, with a
-  contextual command ribbon on top.
-- Calendar, People and Desk (an approvals and notices inbox) apps.
-- Role switcher (principal, class teacher, house master, gate desk, office, nurse)
-  to preview what each role can do.
-- ID card verification tokens are SHA-256 digests, computed in the browser with
-  the Web Crypto API.
+| Staff ID | Who | Sees |
+|---|---|---|
+| RR-ADM01 | IT Administrator | Everything |
+| RR-PRN01 | Principal | Everything except system admin |
+| RR-VP01 | Vice Principal | Same as principal, except settings |
+| RR-TGT01–04 | House masters | Hostel, passes, students, duties |
+| RR-PGT01 / RR-TGT05… | Class teachers | Attendance, academics, duties |
+| RR-SN01 | Staff nurse | Health room |
+| RR-CW01 / CW02 | Chowkidars | Gate, passes |
+| RR-CK01, RR-MH01 | Cook, mess helper | Duties, mess, staff room |
+
+Forgot your ID? Use "Don't know your staff ID?" on the sign-in page.
+
+## What's in it
+- **Home "My day"**: your next duty, your class, your house's next roll call, notices to confirm.
+- **Duties**: 20 duty types with SOP checklists, sign with password, review/return, swaps, handover, day timeline, photo evidence with time and location, Excel export.
+- **MOD register**, **Staff room** (chat, photos, session reports), **Desk** (approvals, notices with password confirmation and read receipts).
+- **Students**: 431 records (323 from the school's Level-2 sheet for grades 6–9 with section and gender); filters by grade, section, gender, house and status; photos; Excel import/export.
+- **Attendance** by period with QR card scanning and a monthly register; **Hostel** roll calls (7 sessions) with card scanning; **Passes** with gate scan and guardian photo check; **Health room**; **Mess** with card scanning per meal.
+- **ID cards**: QR codes carrying a SHA-256 token (no personal details), 3 designs, print sheets, missing-photo list.
+- **Academics** (marks, Level-2 assessment analysis), **Careers**, **Programmes**, **Community** albums, **Calendar**, **Timetable**, **Tasks**.
+- **Reports** with an Excel inspection pack, **Audit** trail with filters, academic-year rollover.
+- Works offline (changes wait in an outbox), installs on a phone as an app, light/dark theme and 6 colour palettes.
+
+## Coming next
+Super admin console (users, permissions, command centre, view as), RFID attendance page with ESP32 + RC522 sample, emergency muster, maintenance tickets, visitor log, medicine stock, library — then the Supabase + Vercel backend, parent alerts and face recognition. Details in [RESUME.md](RESUME.md).
 
 ## Run locally
-
 ```bash
 npm install
 npm run dev      # http://localhost:3000
-npm run build    # static export to ./out
+npx next build   # static export to ./out
 ```
 
-## Roadmap
-
-- Backend: Supabase (Postgres, auth, row-level security), deployment on Vercel.
-- Upcoming modules: face verification, RFID/NFC cards, mess, parent portal,
-  visitor desk, timetable engine.
+Test version: all data is kept in the browser. Student and staff names are sample data.

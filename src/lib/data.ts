@@ -65,7 +65,7 @@ export const fmtDay = (s: string) => {
 export const fmtStamp = (s: string) => (s ? `${fmtDate(s)}, ${s.slice(11, 16)}` : '');
 export const initials = (n: string) => n.split(' ').map((p) => p[0]).slice(0, 2).join('').toUpperCase();
 
-export type Role = 'principal' | 'vp' | 'teacher' | 'warden' | 'gate' | 'office' | 'nurse' | 'staff';
+export type Role = 'admin' | 'principal' | 'vp' | 'teacher' | 'warden' | 'gate' | 'office' | 'nurse' | 'staff';
 export const ROLES: { id: Role; label: string }[] = [
   { id: 'principal', label: 'Principal' },
   { id: 'teacher', label: 'Class teacher' },
@@ -75,6 +75,7 @@ export const ROLES: { id: Role; label: string }[] = [
   { id: 'nurse', label: 'Nurse' },
   { id: 'vp', label: 'Vice Principal' },
   { id: 'staff', label: 'Support staff' },
+  { id: 'admin', label: 'System administrator' },
 ];
 
 export const PERMS: Record<string, { label: string; roles: Role[] }> = {
@@ -175,8 +176,10 @@ export function makeSeed() {
       joined: `${2012 + (i % 13)}-07-01`,
       status: 'Active',
     };
-  });  const roleUser: Record<Role, string> = {
+  });
+  const roleUser: Record<Role, string> = {
     principal: 'EM001',
+    admin: staff.find((e) => e.role === 'admin')?.id || 'EM001',
     teacher: 'EM013',
     warden: 'EM003',
     gate: 'EM025',

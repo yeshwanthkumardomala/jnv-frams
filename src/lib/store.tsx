@@ -1,6 +1,7 @@
 'use client';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, ReactNode } from 'react';
 import { makeSeed, Data, Role, PERMS, nowStamp, today } from './data';
+import { sha256 } from './sha256';
 
 const KEY = 'nivas-jnvrr-v6';
 
@@ -33,6 +34,12 @@ type Ctx = {
   activeStudents: any[];
   status: (sid: string) => { label: string; tone: string };
   unaccounted: () => any[];
+  // accounts and administration
+  realMe: any;
+  viewing: boolean;
+  viewAs: (id: string | null) => void;
+  setOwnPassword: (pw: string) => void;
+  hasOwnPassword: (id: string) => boolean;
 };
 
 export type Prefs = { theme: 'system' | 'light' | 'dark'; accent: string; size: 'sm' | 'md' | 'lg'; density: 'comfortable' | 'compact'; motion: boolean; toasts: boolean; start: string; sound: boolean };
@@ -78,7 +85,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const me = useMemo(() => d.staff.find((e) => e.id === userId) || d.staff[0], [d, userId]);
+  const [viewId, setViewId] = useState<string | null>(null);
+  const realMe = useMemo(() => d.staff.find((e) => e.id === userId) || d.staff[0], [d, userId]);
+  const me = useMemo(() => (viewId && d.staff.find((e) => e.id === viewId)) || realMe, [d, viewId, realMe]);
+  const viewRef = useRef<string | null>(null);
+  viewRef.current = viewId;
+  // Each person's own password is kept only as a salted SHA-256 hash. Without one, the common test password works.
+  const pwOk = (dd: any, id: string, pw: string) => {
+    const own = dd.passwords?.[id];
+    return own ? sha256(own.salt + pw) === own.hash : pw === DEMO_PASSWORD;
+  };
   const role = (me?.role || 'staff') as Role;
   const setRole = (r: Role) => setUserId(d.roleUser[r] || 'EM001');
   const setPref = (k: keyof Prefs, v: any) =>
@@ -98,6 +114,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const update = useCallback(
     (fn: (d: Data) => void, log?: { area: string; what: string }) => {
+      if (viewRef.current) { showToastRef.fn?.('Read-only while viewing as another person. Press "Back to my account" to make changes.'); return; }
       setD((prev) => {
         const next = structuredClone(prev);
         fn(next);
@@ -121,18 +138,20 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const signIn = (login: string, password: string, remember = true) => {
     if (Date.now() < fails.current.until) return `Too many wrong attempts. Try again in ${Math.ceil((fails.current.until - Date.now()) / 1000)} seconds.`;
     const u = d.staff.find((e) => e.login.toLowerCase() === login.trim().toLowerCase());
-    if (!u || password !== DEMO_PASSWORD) {
+    if (u && ['Locked', 'Left'].includes(u.status)) return u.status === 'Left' ? 'This account is closed.' : 'This account is locked. Ask the administrator to unlock it.';
+    if (!u || !pwOk(d, u.id, password)) {
       fails.current.n++;
       if (fails.current.n >= 5) { fails.current = { n: 0, until: Date.now() + 60000 }; return 'Too many wrong attempts. Sign-in is locked for one minute.'; }
       return !u ? 'No account with that staff ID.' : 'Wrong password.';
     }
     fails.current.n = 0;
     setUserId(u.id);
+    setViewId(null);
     setSignedIn(true);
     try { (remember ? localStorage : sessionStorage).setItem(KEY + ':user', u.id); (remember ? sessionStorage : localStorage).removeItem(KEY + ':user'); } catch {}
     return '';
   };
-  const signOut = () => { setSignedIn(false); try { localStorage.removeItem(KEY + ':user'); sessionStorage.removeItem(KEY + ':user'); } catch {} };
+  const signOut = () => { setViewId(null); setSignedIn(false); try { localStorage.removeItem(KEY + ':user'); sessionStorage.removeItem(KEY + ':user'); } catch {} };
 
   const notify = (text: string) =>
     update((x) => {
@@ -186,10 +205,23 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const value: Ctx = {
     d, role, setRole, me,
-    can: (p) => !!PERMS[p] && (PERMS[p].roles.includes(role) || (role === 'vp' && p !== 'settings' && PERMS[p].roles.includes('principal'))),
+    can: (p) => {
+      if (!PERMS[p]) return false;
+      if (role === 'admin') return true;
+      const roles: string[] = (d as any).permOverrides?.[p] ?? PERMS[p].roles;
+      return roles.includes(role) || (role === 'vp' && p !== 'settings' && !(d as any).permOverrides?.[p] && roles.includes('principal'));
+    },
     update, notify, reset, toast, showToast,
     signedIn, signIn, signOut, online, setOnline, queue, syncNow, retryQueued, dropQueued, prefs, setPref,
-    attest: (pw) => pw === DEMO_PASSWORD,
+    attest: (pw) => pwOk(d, realMe.id, pw),
+    realMe,
+    viewing: !!viewId,
+    viewAs: (id) => setViewId(id && id !== realMe.id ? id : null),
+    setOwnPassword: (pw) => {
+      const salt = Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, '0')).join('');
+      update((x: any) => { (x.passwords ||= {})[realMe.id] = { salt, hash: sha256(salt + pw), at: nowStamp() }; if (x.mustChange) delete x.mustChange[realMe.id]; }, { area: 'Accounts', what: 'Changed own password' });
+    },
+    hasOwnPassword: (id) => !!(d as any).passwords?.[id],
     stu: (id) => stuMap.get(id),
     emp: (id) => empMap.get(id),
     activeStudents, status, unaccounted,

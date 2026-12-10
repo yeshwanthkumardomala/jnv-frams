@@ -29,13 +29,16 @@ export const APPS = [
   { id: 'programmes', label: 'Programmes', icon: 'labs', group: 'Learning', roles: ACADEMIC },
   { id: 'staffdesk', label: 'Staff desk', icon: 'card', group: 'Staff', roles: EVERYONE },
   { id: 'community', label: 'Community', icon: 'bell', group: 'Staff', roles: EVERYONE },
+  // Next session: add { id: 'admin', … } (Super admin console) and { id: 'rfid', … } (RFID attendance) here — see RESUME.md.
   { id: 'reports', label: 'Reports', icon: 'reports', group: 'Oversight', roles: ['principal', 'vp', 'office'] },
   { id: 'audit', label: 'Audit', icon: 'audit', group: 'Oversight', roles: ['principal', 'vp'] },
   { id: 'labs', label: 'Upcoming', icon: 'labs', group: 'Oversight', roles: EVERYONE },
   { id: 'settings', label: 'Settings', icon: 'settings', group: 'Oversight', roles: EVERYONE },
   { id: 'profile', label: 'My profile', icon: 'people', group: 'Oversight', roles: EVERYONE },
 ];
-export const appsFor = (role: string) => APPS.filter((a) => a.roles.includes(role));
+// The administrator sees every app. The principal or administrator can change which roles see which apps (Super admin → Permissions).
+export const appsFor = (role: string, overrides?: Record<string, string[]>) =>
+  role === 'admin' ? APPS : APPS.filter((a) => (overrides?.[a.id] ?? a.roles).includes(role));
 
 type Intent = { sel?: string; folder?: string; compose?: boolean; scan?: boolean; meal?: string; assign?: boolean; import?: 'students' | 'staff' } | null;
 type Nav = { app: string; intent: Intent; go: (app: string, intent?: Intent) => void; clearIntent: () => void };
@@ -77,8 +80,8 @@ function useBadges() {
 }
 
 export default function Shell({ children }: { children: ReactNode }) {
-  const { d, role, me, toast, update, signedIn, online, setOnline, queue, syncNow, retryQueued, dropQueued, prefs } = useStore();
-  const myApps = appsFor(role);
+  const { d, role, me, realMe, viewing, viewAs, toast, update, signedIn, online, setOnline, queue, syncNow, retryQueued, dropQueued, prefs } = useStore();
+  const myApps = appsFor(role, (d as any).appOverrides);
   const [sync, setSync] = useState(false);
   const { app, go } = useNav();
   const badges = useBadges();
@@ -162,6 +165,12 @@ export default function Shell({ children }: { children: ReactNode }) {
             </button>
           </div>
         </header>
+        {viewing && (
+          <div className="viewas" role="status">
+            <span>Viewing as <b>{me?.name}</b> · {me?.title} · read-only</span>
+            <button className="btn" onClick={() => { viewAs(null); go('admin'); }}>Back to my account</button>
+          </div>
+        )}
         <main className="content">{children}</main>
       </div>
 
@@ -279,7 +288,7 @@ function Palette({ onClose }: { onClose: () => void }) {
   const [hi, setHi] = useState(0);
   const ref = useRef<HTMLInputElement>(null);
   useEffect(() => ref.current?.focus(), []);
-  const allowed = appsFor(role);
+  const allowed = appsFor(role, (d as any).appOverrides);
   const res = useMemo(() => {
     const s = q.trim().toLowerCase();
     const has = (id: string) => allowed.some((a: any) => a.id === id);
