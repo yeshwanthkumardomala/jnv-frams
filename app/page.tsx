@@ -99,8 +99,8 @@ const VIEWS: Record<string, React.ComponentType> = {
 
 function Router() {
   const { app } = useNav();
-  const { d, role, signedIn } = useStore();
-  if (signedIn && !appsFor(role, (d as any).appOverrides).some((a) => a.id === app)) return null;
+  const { d, role, signedIn, demo } = useStore();
+  if (signedIn && !appsFor(role, (d as any).appOverrides).some((a) => a.id === app)) return demo ? <Home /> : null;
   const V = VIEWS[app] || Home;
   return <V key={app} />;
 }

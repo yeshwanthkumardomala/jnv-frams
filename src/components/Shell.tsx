@@ -4,7 +4,7 @@ import { AppIntro, DemoBanner, HelpDialog, Tour } from './Extras';
 import Icon from './Icon';
 import { Avatar, Chip } from './ui';
 import SignIn from './SignIn';
-import { useStore } from '@/lib/store';
+import { useStore, demoRef } from '@/lib/store';
 import { ROLES, Role, fmtStamp, HOUSE_COLOR, today } from '@/lib/data';
 import { tr, LANGS } from '@/lib/i18n';
 import { BUILD } from '@/lib/build';
@@ -59,7 +59,7 @@ export const APPS = [
 ];
 // The administrator sees every app. The principal or administrator can change which roles see which apps (Super admin → Permissions).
 export const appsFor = (role: string, overrides?: Record<string, string[]>) =>
-  role === 'admin' ? APPS : APPS.filter((a) => (overrides?.[a.id] ?? a.roles).includes(role));
+  (role === 'admin' ? APPS : APPS.filter((a) => (overrides?.[a.id] ?? a.roles).includes(role))).filter((a) => !demoRef.apps || demoRef.apps.includes(a.id));
 
 type Intent = { sel?: string; folder?: string; compose?: boolean; scan?: boolean; meal?: string; assign?: boolean; import?: 'students' | 'staff' } | null;
 type Nav = { app: string; intent: Intent; go: (app: string, intent?: Intent) => void; clearIntent: () => void };
@@ -360,7 +360,7 @@ function Palette({ onClose }: { onClose: () => void }) {
       has('dutylog') && { k: 'a-mod', icon: 'dutylog', label: "Open today's MOD register", sub: 'Action', run: () => go('dutylog') },
     ].filter(Boolean).filter((a: any) => !s || a.label.toLowerCase().includes(s)) as any[];
     const apps = APPS.filter((a) => has(a.id) && (!s || a.label.toLowerCase().includes(s))).map((a) => ({ k: 'app-' + a.id, icon: a.icon, label: a.label, sub: 'Open app', run: () => go(a.id) }));
-    if (!s || role === 'parent') return [...actions.slice(0, 6), ...apps];
+    if (!s || role === 'parent' || demoRef.apps) return [...actions.slice(0, 6), ...apps];
     const seeStudents = has('people');
     const stu = seeStudents ? d.students.filter((x) => (x.name + ' ' + x.id + ' ' + x.cls).toLowerCase().includes(s)).slice(0, 6).map((x) => ({ k: x.id, icon: 'people', label: x.name, sub: `Student · ${x.id} · Grade ${x.cls} · ${x.house}`, run: () => go('people', { sel: x.id, folder: 'students' }) })) : [];
     const emp = d.staff.filter((x) => (x.name + ' ' + x.login + ' ' + x.title).toLowerCase().includes(s)).slice(0, 5).map((x) => ({ k: x.id, icon: 'card', label: x.name, sub: `Staff · ${x.login} · ${x.title}`, run: () => go(has('people') ? 'people' : 'staffroom', has('people') ? { sel: x.id, folder: 'staff' } : undefined) }));

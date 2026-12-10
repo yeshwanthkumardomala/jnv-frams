@@ -58,7 +58,25 @@ const onlineRef = { online: true };
 const prefsRef = { toasts: true };
 export const useStore = () => useContext(C);
 
-const demoRef = { on: false };
+export const demoRef = { on: false, apps: null as string[] | null };
+// Demo shows only a few pages per role, and only a small slice of the sample data.
+const DEMO_APPS: Record<string, string[]> = {
+  parent: ['parent', 'profile'], teacher: ['home', 'board', 'attendance', 'achievements', 'profile'], warden: ['home', 'hostel', 'passes', 'profile'],
+  office: ['home', 'passes', 'people', 'profile'], nurse: ['home', 'health', 'profile'], gate: ['home', 'passes', 'profile'],
+  staff: ['home', 'duties', 'staffroom', 'profile'], principal: ['home', 'passes', 'reports', 'people', 'profile'],
+};
+function trimForDemo(d: any, role: string): any {
+  const x = structuredClone(d);
+  const u = [...x.staff, ...(x.guardians || [])].find((e: any) => e.id === x.roleUser[role]);
+  const keep = new Set<string>([u?.classOf, x.students.find((s: any) => s.id === u?.sid)?.cls, '9A', '6A'].filter(Boolean));
+  x.students = x.students.filter((s: any) => keep.has(s.cls));
+  const ids = new Set(x.students.map((s: any) => s.id));
+  if (x.guardians) x.guardians = x.guardians.filter((g: any) => ids.has(g.sid));
+  ['passes', 'health', 'pocketTx', 'complaints', 'safeguard', 'achievements'].forEach((k) => { if (Array.isArray(x[k])) x[k] = x[k].filter((r: any) => !r.sid || ids.has(r.sid)); });
+  if (x.att) Object.keys(x.att).forEach((k) => { if (!keep.has(k.split('|')[0])) delete x.att[k]; });
+  x.passwords = {}; x.audit = []; x.helpReports = []; x.changeReqs = [];
+  return x;
+}
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [d, setD] = useState<Data>(() => makeSeed());
   const [userId, setUserId] = useState<string>('EM001');
@@ -217,7 +235,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     try { (remember ? localStorage : sessionStorage).setItem(KEY + ':user', u.id); (remember ? sessionStorage : localStorage).removeItem(KEY + ':user'); } catch {}
     return '';
   };
-  const demoSignIn = (r: string) => { demoRef.on = true; setDemo(true); setUserId(d.roleUser[r as Role] || 'EM001'); setViewId(null); setSignedIn(true); };
+  const demoSignIn = (r: string) => { demoRef.on = true; demoRef.apps = DEMO_APPS[r] || ['home', 'profile']; const t = trimForDemo(d, r); setD(t); dRef.current = t; setDemo(true); setUserId(d.roleUser[r as Role] || 'EM001'); setViewId(null); setSignedIn(true); };
   const signOut = () => { if (cloud.on) { const snap = dRef.current; const fin = () => { cl.client().auth.signOut(); cl.clearSyncState(); const fresh = makeSeed(); setD(fresh); idbSet(KEY, JSON.stringify(fresh)); }; (cloud.guest ? Promise.resolve() : cl.push(snap)).catch(() => {}).finally(fin); setCloud((c) => ({ ...c, on: false, guest: false, profile: null, status: 'off' })); } if (demo) { location.reload(); return; } setViewId(null); setSignedIn(false); try { localStorage.removeItem(KEY + ':user'); sessionStorage.removeItem(KEY + ':user'); } catch {} };
 
   const notify = (text: string) =>
