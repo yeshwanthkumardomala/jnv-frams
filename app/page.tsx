@@ -1,7 +1,8 @@
 'use client';
 import type React from 'react';
 import { StoreProvider } from '@/lib/store';
-import Shell, { NavProvider, useNav } from '@/components/Shell';
+import Shell, { NavProvider, useNav, appsFor } from '@/components/Shell';
+import { useStore } from '@/lib/store';
 import Home from '@/apps/Home';
 import Desk from '@/apps/Desk';
 import CalendarApp from '@/apps/Calendar';
@@ -17,6 +18,21 @@ import Labs from '@/apps/Labs';
 import Settings from '@/apps/Settings';
 import Admin from '@/apps/Admin';
 import Rfid from '@/apps/Rfid';
+import Parent from '@/apps/Parent';
+import Beds from '@/apps/Beds';
+import Welfare from '@/apps/Welfare';
+import Emergency from '@/apps/Emergency';
+import Medical from '@/apps/Medical';
+import MessPlan from '@/apps/MessPlan';
+import Library from '@/apps/Library';
+import Classroom from '@/apps/Classroom';
+import Exams from '@/apps/Exams';
+import EarlyWarning from '@/apps/EarlyWarning';
+import Maintenance from '@/apps/Maintenance';
+import Visitors from '@/apps/Visitors';
+import Assets from '@/apps/Assets';
+import StaffHr from '@/apps/StaffHr';
+import Returns from '@/apps/Returns';
 import Tasks from '@/apps/Tasks';
 import Timetable from '@/apps/Timetable';
 import StaffDesk from '@/apps/StaffDesk';
@@ -58,10 +74,27 @@ const VIEWS: Record<string, React.ComponentType> = {
   staffroom: StaffRoom,
   admin: Admin,
   rfid: Rfid,
+  parent: Parent,
+  beds: Beds,
+  welfare: Welfare,
+  emergency: Emergency,
+  medical: Medical,
+  messplan: MessPlan,
+  library: Library,
+  classroom: Classroom,
+  exams: Exams,
+  earlywarning: EarlyWarning,
+  maintenance: Maintenance,
+  visitors: Visitors,
+  assets: Assets,
+  staffhr: StaffHr,
+  returns: Returns,
 };
 
 function Router() {
   const { app } = useNav();
+  const { d, role, signedIn } = useStore();
+  if (signedIn && !appsFor(role, (d as any).appOverrides).some((a) => a.id === app)) return null;
   const V = VIEWS[app] || Home;
   return <V key={app} />;
 }

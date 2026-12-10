@@ -51,3 +51,14 @@ Test version: all data is kept in the browser. Student and staff names are sampl
 
 ### RFID attendance
 Tap cards to mark class or hostel attendance. Works with USB readers, an ESP32 + RC522 sample (see `hardware/`), or the built-in simulator.
+
+
+### Second wave (all front-end, sample data)
+- **Parents:** sign in with RR-P plus the student number (for example RR-P0001). They see only their own child: attendance, marks, homework, health room, gate movement, pocket money, notices; they can ask for a home pass, book a visiting slot and message the school.
+- **Hostel and welfare:** rooms and beds, laundry and belongings, pocket money, complaint box, confidential safeguarding log, emergency muster and lockdown with drill records.
+- **Health:** medicine stock with expiry alerts, growth charts, immunisation, doctor visits, one-tap guardian call.
+- **Mess:** weekly menu, ration from today's strength, stock, vendor bills, wastage.
+- **Staff and admin:** maintenance tickets closed with a photo, visitor and vehicle log, asset and lab register, leave balances, cover suggestions, training, NVS/UDISE worksheet.
+- **Academics:** report card print, exam timetable and seating, homework, lesson plans, question bank, library, early-warning list.
+- **Everyday:** English, Telugu and Hindi menu labels; voice notes in the MOD register.
+- Not built yet: backend (Supabase and Vercel), SMS/WhatsApp (not wanted), AI assistant (not wanted for now), hardware and face recognition (paused).

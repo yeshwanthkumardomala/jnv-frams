@@ -28,6 +28,16 @@ const COLLECTIONS: { key: string; label: string; idKey?: string }[] = [
   { key: 'deliveries', label: 'Deliveries', idKey: 'id' },
   { key: 'posts', label: 'Community posts', idKey: 'id' },
   { key: 'albums', label: 'Albums', idKey: 'id' },
+  { key: 'guardians', label: 'Parent accounts', idKey: 'id' },
+  { key: 'pocketTx', label: 'Pocket money', idKey: 'id' },
+  { key: 'complaints', label: 'Complaint box', idKey: 'id' },
+  { key: 'meds', label: 'Medicine stock', idKey: 'id' },
+  { key: 'tickets', label: 'Maintenance tickets', idKey: 'id' },
+  { key: 'visitors', label: 'Visitors', idKey: 'id' },
+  { key: 'assets', label: 'Assets', idKey: 'id' },
+  { key: 'books', label: 'Library books', idKey: 'id' },
+  { key: 'loans', label: 'Library loans', idKey: 'id' },
+  { key: 'homework', label: 'Homework', idKey: 'id' },
   { key: 'exams', label: 'Exams', idKey: 'id' },
   { key: 'counselling', label: 'Counselling notes', idKey: 'id' },
   { key: 'chat', label: 'Staff room messages', idKey: 'id' },
@@ -36,7 +46,7 @@ const COLLECTIONS: { key: string; label: string; idKey?: string }[] = [
 ];
 
 export default function Admin() {
-  const { d, can, realMe, viewAs, viewing } = useStore();
+  const { d, can, realMe, viewAs, viewing, update } = useStore();
   const { go } = useNav();
   const [folder, setFolder] = useState('centre');
   const isAdmin = realMe?.role === 'admin' || realMe?.role === 'principal';
@@ -45,6 +55,7 @@ export default function Admin() {
   const folders = [
     { id: 'centre', label: 'Command centre', icon: 'home', group: 'Oversee' },
     { id: 'users', label: 'Users and logins', icon: 'people', group: 'Accounts', count: d.staff.length },
+    { id: 'parents', label: 'Parent accounts', icon: 'people', group: 'Accounts', count: ((d as any).guardians || []).length },
     { id: 'security', label: 'Passwords and locks', icon: 'shield', group: 'Accounts' },
     { id: 'perms', label: 'Permissions', icon: 'check', group: 'Access' },
     { id: 'apps', label: 'App access', icon: 'menu', group: 'Access' },
@@ -52,7 +63,7 @@ export default function Admin() {
     { id: 'school', label: 'School and lists', icon: 'settings', group: 'Data' },
     { id: 'backup', label: 'Backup and restore', icon: 'reports', group: 'Data' },
   ];
-  const V: Record<string, () => React.ReactElement> = { centre: Centre, users: Users, security: Security, perms: Perms, apps: AppAccess, data: DataEditor, school: School, backup: Backup };
+  const V: Record<string, () => React.ReactElement> = { centre: Centre, users: Users, parents: Parents, security: Security, perms: Perms, apps: AppAccess, data: DataEditor, school: School, backup: Backup };
   const View = V[folder];
   return (
     <div className="page">
@@ -122,6 +133,23 @@ export default function Admin() {
   }
 
   // ───────────── Users and logins ─────────────
+  function Parents() {
+    const [q, setQ] = useState('');
+    const g: any[] = (d as any).guardians || [];
+    const list = g.filter((x) => !q || (x.login + x.name + x.title).toLowerCase().includes(q.toLowerCase())).slice(0, 80);
+    return (
+      <div className="dash">
+        <div className="dash-h"><div><h1>Parent accounts</h1><p>One account per student, ID RR-P plus the student number. Parents see only their own child.</p></div></div>
+        <input className="input" style={{ maxWidth: 320, marginBottom: 10 }} placeholder="Search parent or student" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search" />
+        <div className="tbl" style={{ maxHeight: 520, overflow: 'auto' }}><table><thead><tr><th>Login</th><th>Parent</th><th>Child</th><th>Status</th><th></th></tr></thead><tbody>
+          {list.map((x) => (
+            <tr key={x.id}><td><code>{x.login}</code></td><td>{x.name}</td><td>{x.title.split(' of ').slice(1).join(' of ')}</td>
+              <td><select value={x.status} aria-label="Status" style={{ height: 30 }} onChange={(e) => update((z: any) => { z.guardians.find((q: any) => q.id === x.id).status = e.target.value; }, { area: 'Accounts', what: `${x.login} → ${e.target.value}` })}>{['Active', 'Locked', 'Left'].map((o) => <option key={o}>{o}</option>)}</select></td>
+              <td><button className="btn" style={{ height: 30 }} onClick={() => { viewAs(x.id); go('parent'); }}>View as</button></td></tr>
+          ))}</tbody></table></div>
+      </div>
+    );
+  }
   function Users() {
     const { update, showToast } = useStore();
     const [q, setQ] = useState('');

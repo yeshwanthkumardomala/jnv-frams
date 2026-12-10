@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useStore } from '@/lib/store';
 import { appsFor } from '@/components/Shell';
 import { Confirm, Field, Seg, Switch } from '@/components/ui';
+import { LANGS } from '@/lib/i18n';
 import { CLASSES, HOUSES, HOUSE_COLOR, PERMS, ROLES, SESSIONS, SESSION_TIME, today } from '@/lib/data';
 
 const ACCENTS = [
@@ -57,6 +58,10 @@ export default function Settings() {
         <div className="pref-row">
           <span><b>Layout density</b><small>Compact fits more rows on screen</small></span>
           <Seg value={prefs.density} onChange={(v) => setPref('density', v)} options={[{ v: 'comfortable', label: 'Comfortable' }, { v: 'compact', label: 'Compact' }]} />
+        </div>
+        <div className="pref-row">
+          <span><b>Language</b><small>Menu and app names. Other text stays in English for now; Telugu and Hindi wording needs a teacher's review.</small></span>
+          <Seg value={prefs.lang || 'en'} onChange={(v) => setPref('lang', v)} options={LANGS.map((l) => ({ v: l.id, label: l.label }))} />
         </div>
         <div className="pref-row">
           <span><b>Open on</b><small>The page you see after signing in</small></span>

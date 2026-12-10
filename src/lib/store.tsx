@@ -42,8 +42,8 @@ type Ctx = {
   hasOwnPassword: (id: string) => boolean;
 };
 
-export type Prefs = { theme: 'system' | 'light' | 'dark'; accent: string; size: 'sm' | 'md' | 'lg'; density: 'comfortable' | 'compact'; motion: boolean; toasts: boolean; start: string; sound: boolean };
-const DEFAULT_PREFS: Prefs = { theme: 'system', accent: 'pine', size: 'md', density: 'comfortable', motion: true, toasts: true, start: 'home', sound: false };
+export type Prefs = { theme: 'system' | 'light' | 'dark'; accent: string; size: 'sm' | 'md' | 'lg'; density: 'comfortable' | 'compact'; motion: boolean; toasts: boolean; start: string; sound: boolean; lang: 'en' | 'te' | 'hi' };
+const DEFAULT_PREFS: Prefs = { theme: 'system', accent: 'pine', size: 'md', density: 'comfortable', motion: true, toasts: true, start: 'home', sound: false, lang: 'en' };
 // Demo only: one shared password for every account. The real backend must force each person to set their own at first sign-in.
 const DEMO_PASSWORD = '123456';
 const C = createContext<Ctx>(null as any);
@@ -66,7 +66,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const raw = localStorage.getItem(KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (parsed?.v === 6) setD(parsed);
+        if (parsed?.v === 6) setD({ ...makeSeed(), ...parsed });
       }
       const u = localStorage.getItem(KEY + ':user') || sessionStorage.getItem(KEY + ':user');
       if (u) { setUserId(u); setSignedIn(true); }
@@ -86,8 +86,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   };
 
   const [viewId, setViewId] = useState<string | null>(null);
-  const realMe = useMemo(() => d.staff.find((e) => e.id === userId) || d.staff[0], [d, userId]);
-  const me = useMemo(() => (viewId && d.staff.find((e) => e.id === viewId)) || realMe, [d, viewId, realMe]);
+  // Sign-in accounts: staff, plus one parent account per student.
+  const pool: any[] = useMemo(() => [...d.staff, ...((d as any).guardians || [])], [d.staff, (d as any).guardians]);
+  const realMe = useMemo(() => pool.find((e) => e.id === userId) || d.staff[0], [pool, userId]);
+  const me = useMemo(() => (viewId && pool.find((e) => e.id === viewId)) || realMe, [pool, viewId, realMe]);
   const viewRef = useRef<string | null>(null);
   viewRef.current = viewId;
   // Each person's own password is kept only as a salted SHA-256 hash. Without one, the common test password works.
@@ -137,7 +139,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const fails = useRef({ n: 0, until: 0 });
   const signIn = (login: string, password: string, remember = true) => {
     if (Date.now() < fails.current.until) return `Too many wrong attempts. Try again in ${Math.ceil((fails.current.until - Date.now()) / 1000)} seconds.`;
-    const u = d.staff.find((e) => e.login.toLowerCase() === login.trim().toLowerCase());
+    const u = pool.find((e) => e.login.toLowerCase() === login.trim().toLowerCase());
     if (u && ['Locked', 'Left'].includes(u.status)) return u.status === 'Left' ? 'This account is closed.' : 'This account is locked. Ask the administrator to unlock it.';
     if (!u || !pwOk(d, u.id, password)) {
       fails.current.n++;
@@ -173,7 +175,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   };
 
   const stuMap = useMemo(() => new Map(d.students.map((s) => [s.id, s])), [d.students]);
-  const empMap = useMemo(() => new Map(d.staff.map((s) => [s.id, s])), [d.staff]);
+  const empMap = useMemo(() => new Map(pool.map((s) => [s.id, s])), [pool]);
   const activeStudents = useMemo(() => d.students.filter((s) => s.status === 'Active'), [d.students]);
 
   const status = (sid: string) => {

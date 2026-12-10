@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useStore } from '@/lib/store';
 import Icon from '@/components/Icon';
 import { Chip, Field, Ribbon, Workspace } from '@/components/ui';
+import { VoiceNote } from '@/components/kit';
 import { DUTY_CHECKS, MOD_PARTS, fmtDay, hm, schoolDays, today } from '@/lib/data';
 
 export default function DutyLog() {
@@ -93,6 +94,7 @@ export default function DutyLog() {
                 <Field label="Sick room (names and condition)"><textarea id="dl-sick" className="input" value={log.sick || ''} disabled={!editable} onChange={(e) => setField('sick', e.target.value)} /></Field>
                 <Field label="CCTV and security log"><textarea id="dl-cctv" className="input" value={log.cctv || ''} disabled={!editable} onChange={(e) => setField('cctv', e.target.value)} placeholder="Cameras working, recordings checked, gate log seen" /></Field>
                 <Field label="Visitors"><textarea id="dl-vis" className="input" value={log.visitors} disabled={!editable} onChange={(e) => setField('visitors', e.target.value)} /></Field>
+                <Field label="Voice note (up to 30 seconds)" wide><VoiceNote value={log.voice} disabled={!editable} onChange={(v) => update((x: any) => { x.duty[date].voice = v; })} /></Field>
                 <Field label="Handover to next officer"><textarea id="dl-hand" className="input" value={log.handover} disabled={!editable} onChange={(e) => setField('handover', e.target.value)} /></Field>
               </div>
             </div>

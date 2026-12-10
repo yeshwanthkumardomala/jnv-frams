@@ -3,6 +3,7 @@ import { makeExtras } from './extras';
 import { makeDuties } from './duties';
 import { STUDENT_ROWS, ASSESSMENT } from './students';
 import { ROSTER } from './roster';
+import { makeMore, MORE_PERMS } from './more';
 
 export const HOUSES = ['Aravali', 'Nilgiri', 'Shivalik', 'Udaygiri'] as const;
 export const HOUSE_COLOR: Record<string, string> = {
@@ -65,7 +66,7 @@ export const fmtDay = (s: string) => {
 export const fmtStamp = (s: string) => (s ? `${fmtDate(s)}, ${s.slice(11, 16)}` : '');
 export const initials = (n: string) => n.split(' ').map((p) => p[0]).slice(0, 2).join('').toUpperCase();
 
-export type Role = 'admin' | 'principal' | 'vp' | 'teacher' | 'warden' | 'gate' | 'office' | 'nurse' | 'staff';
+export type Role = 'admin' | 'principal' | 'vp' | 'teacher' | 'warden' | 'gate' | 'office' | 'nurse' | 'staff' | 'parent';
 export const ROLES: { id: Role; label: string }[] = [
   { id: 'principal', label: 'Principal' },
   { id: 'teacher', label: 'Class teacher' },
@@ -76,6 +77,7 @@ export const ROLES: { id: Role; label: string }[] = [
   { id: 'vp', label: 'Vice Principal' },
   { id: 'staff', label: 'Support staff' },
   { id: 'admin', label: 'System administrator' },
+  { id: 'parent', label: 'Parent' },
 ];
 
 export const PERMS: Record<string, { label: string; roles: Role[] }> = {
@@ -100,6 +102,7 @@ export const PERMS: Record<string, { label: string; roles: Role[] }> = {
   approveLeave: { label: 'Approve staff leave', roles: ['principal'] },
   audit: { label: 'View the audit trail', roles: ['principal'] },
   settings: { label: 'Change school settings', roles: ['principal'] },
+  ...(MORE_PERMS as any),
 };
 
 export function schoolDays(n: number, before = today()) {
@@ -187,6 +190,7 @@ export function makeSeed() {
     nurse: 'EM023',
     vp: 'EM002',
     staff: 'EM024',
+    parent: 'PG0001',
   };
 
   const active = students.filter((x) => x.status === 'Active');
@@ -332,6 +336,7 @@ export function makeSeed() {
     { id: 'N3', at: `${addDays(T, -1)}T18:10`, text: 'Three campus passes waiting for approval', read: true },
   ];
 
+  const more = makeMore(students, staff, active);
   const duties = makeDuties(staff);
   const modOn = (date: string) => duties.find((x) => x.type === 'mod' && x.date === date)?.assignee;
   if (duty[T]) duty[T].officer = modOn(T) || duty[T].officer;
@@ -345,7 +350,8 @@ export function makeSeed() {
     rfidLog: [] as any[],
     duties,
     school: { id: 'jnvrr', name: 'Jawahar Navodaya Vidyalaya, Rangareddy', short: 'JNV Rangareddy', year: '2026–27', city: 'Rangareddy, Telangana' },
-    students, staff, roleUser, att, passes, health, checkins, cards, staffAtt, leaves, duty, notices, events, audit, notifs,
+    students, staff, roleUser, att, passes, health, checkins, cards, staffAtt, leaves, duty, events, audit, notifs,
+    ...more, notices: [...notices, ...more.parentNotices],
     ...makeExtras(staff, active),
   };
 }

@@ -49,3 +49,15 @@ npx next build
 - Sample firmware and wiring in `hardware/`.
 - Admin account renamed to Yeshwanth Robotics (RR-ADM01).
 - Still to do: see the balance list in README (maintenance tickets, visitor log, medicine stock, library, early warning, etc.), then backend (Supabase and Vercel).
+
+
+## Update: second wave of front-end modules DONE
+Owner decisions (10 Dec 2026): no SMS/WhatsApp (parents log in on this platform), no AI assistant for now, Phase 4 (hardware, face recognition, biometrics) paused, visible features first and backend afterwards.
+- New data lives in `src/lib/more.ts` (seed) with permissions in `MORE_PERMS`. Parent accounts are `d.guardians` (login RR-P####); the store searches staff plus guardians.
+- New apps in `src/apps/`: Parent, Beds, Welfare, Emergency, Medical, MessPlan, Maintenance, Visitors, Assets, Library, Classroom, Exams, EarlyWarning, StaffHr, Returns. Shared pieces in `src/components/kit.tsx`.
+- `src/lib/i18n.ts`: Telugu and Hindi menu labels (draft, needs a teacher's review).
+- Old saved browser data is merged with new seed keys on load, so no reset is needed.
+### Next
+1. Owner reviews the pages and lists changes.
+2. Backend: Supabase schema + RLS, auth with own passwords, storage, realtime, hash-chained audit, then Vercel deploy.
+3. Phase 4 only when the owner unpauses it.
