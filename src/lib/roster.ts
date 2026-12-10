@@ -56,5 +56,5 @@ export const ROSTER: RosterRow[] = [
   { name: 'Aarthi Vyas', title: 'Counsellor', area: 'Teaching', role: 'teacher', house: null, prefix: 'CN' },
   { name: 'Ch. Anjaneyulu', title: 'Counsellor', area: 'Teaching', role: 'teacher', house: null, prefix: 'CN' },
   // Super admin: manages accounts, permissions and the whole-school command centre.
-  { name: 'K. Srikanth', title: 'IT Administrator', area: 'Leadership', role: 'admin', house: null, prefix: 'ADM' },
+  { name: 'Yeshwanth Robotics', title: 'IT Administrator', area: 'Leadership', role: 'admin', house: null, prefix: 'ADM' },
 ];

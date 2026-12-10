@@ -16,6 +16,7 @@ import Audit from '@/apps/Audit';
 import Labs from '@/apps/Labs';
 import Settings from '@/apps/Settings';
 import Admin from '@/apps/Admin';
+import Rfid from '@/apps/Rfid';
 import Tasks from '@/apps/Tasks';
 import Timetable from '@/apps/Timetable';
 import StaffDesk from '@/apps/StaffDesk';
@@ -56,6 +57,7 @@ const VIEWS: Record<string, React.ComponentType> = {
   duties: Duties,
   staffroom: StaffRoom,
   admin: Admin,
+  rfid: Rfid,
 };
 
 function Router() {

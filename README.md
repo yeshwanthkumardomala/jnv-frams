@@ -47,3 +47,7 @@ npx next build   # static export to ./out
 ```
 
 Test version: all data is kept in the browser. Student and staff names are sample data.
+
+
+### RFID attendance
+Tap cards to mark class or hostel attendance. Works with USB readers, an ESP32 + RC522 sample (see `hardware/`), or the built-in simulator.

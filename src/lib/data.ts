@@ -340,6 +340,9 @@ export function makeSeed() {
   return {
     v: 6,
     assessment: { ...ASSESSMENT, scores: assessment },
+    // Sample RFID card UIDs (4 bytes, hex), one per student. Real UIDs are set when cards are issued (RFID attendance → Cards).
+    rfid: Object.fromEntries(students.map((x: any, i: number) => [(0x04a1b200 + i * 7919).toString(16).toUpperCase().padStart(8, '0'), x.id])),
+    rfidLog: [] as any[],
     duties,
     school: { id: 'jnvrr', name: 'Jawahar Navodaya Vidyalaya, Rangareddy', short: 'JNV Rangareddy', year: '2026–27', city: 'Rangareddy, Telangana' },
     students, staff, roleUser, att, passes, health, checkins, cards, staffAtt, leaves, duty, notices, events, audit, notifs,

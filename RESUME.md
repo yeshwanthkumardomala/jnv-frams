@@ -42,3 +42,10 @@ Last updated: 10 Dec 2026. Read `HANDOFF.md` for rules, stack and how to run.
 npx next build
 # copy out/ into the gh-pages worktree (git worktree add ../ghp gh-pages), add .nojekyll, commit, push
 ```
+
+
+## Update: RFID attendance page DONE
+- `src/apps/Rfid.tsx` (app id `rfid`): tap and mark (class by period or hostel roll call), cards tab, log. Inputs: USB keyboard reader, ESP32 over Web Serial, simulator.
+- Sample firmware and wiring in `hardware/`.
+- Admin account renamed to Yeshwanth Robotics (RR-ADM01).
+- Still to do: see the balance list in README (maintenance tickets, visitor log, medicine stock, library, early warning, etc.), then backend (Supabase and Vercel).
