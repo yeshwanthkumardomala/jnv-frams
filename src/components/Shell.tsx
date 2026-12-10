@@ -6,6 +6,7 @@ import SignIn from './SignIn';
 import { useStore } from '@/lib/store';
 import { ROLES, Role, fmtStamp, HOUSE_COLOR, today } from '@/lib/data';
 import { tr } from '@/lib/i18n';
+import { BUILD } from '@/lib/build';
 
 const EVERYONE = ['principal', 'vp', 'teacher', 'warden', 'gate', 'office', 'nurse', 'staff'];
 const ACADEMIC = ['principal', 'vp', 'teacher', 'warden', 'office', 'nurse'];
@@ -105,6 +106,17 @@ export default function Shell({ children }: { children: ReactNode }) {
   const [palette, setPalette] = useState(false);
   const [bell, setBell] = useState(false);
   const [more, setMore] = useState(false);
+  const [fresh, setFresh] = useState(false);
+  // Tell the person when a newer version has been published, so they can update without losing their place.
+  useEffect(() => {
+    const check = () => fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then((r) => r.json()).then((v) => { if (v?.build && v.build !== BUILD) setFresh(true); }).catch(() => {});
+    const t = setInterval(check, 5 * 60 * 1000);
+    const vis = () => { if (document.visibilityState === 'visible') check(); };
+    document.addEventListener('visibilitychange', vis);
+    check();
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', vis); };
+  }, []);
+  const applyUpdate = async () => { try { const r = await navigator.serviceWorker?.getRegistration(); await r?.update(); const ks = await caches.keys(); await Promise.all(ks.map((k) => caches.delete(k))); } catch {} location.reload(); };
   const unreadNotifs = d.notifs.filter((n) => !n.read).length;
   const L = (x: string) => tr(prefs.lang, x);
   const emg = (d as any).emergency?.active;
@@ -136,10 +148,7 @@ export default function Shell({ children }: { children: ReactNode }) {
     <div className="shell">
       <aside className="appbar" aria-label="Apps">
         <div className="brand-mark" title={d.school.name}>
-          <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true">
-            <rect width="32" height="32" rx="9" fill="var(--brand)" />
-            <path d="M8 23V10l8 8V10M24 9v14" stroke="#fff" strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+          <img src="mark.png" alt="Nivas" />
         </div>
         {myApps.filter((a) => a.pin || a.id === app).map((a) => (
           <button key={a.id} className={`appbtn ${app === a.id ? 'on' : ''}`} onClick={() => go(a.id)} title={L(a.label)} aria-label={a.label}>
@@ -184,6 +193,7 @@ export default function Shell({ children }: { children: ReactNode }) {
             </button>
           </div>
         </header>
+        {fresh && <div className="upd-bar" role="status"><b>A new version of Nivas is ready.</b><span>Your work is saved. Update to get the latest features.</span><button className="btn btn-pri" onClick={applyUpdate}>Update now</button><button className="link" onClick={() => setFresh(false)}>Later</button></div>}
         {emg && <div className="emg-bar" role="alert"><b>{emg.kind} in progress</b><span>Started {fmtStamp(emg.at)}. Follow the plan and count your students.</span>{role !== 'parent' && <button className="btn" onClick={() => go('emergency')}>Open emergency page</button>}</div>}
         {!viewing && (d as any).mustChange?.[realMe?.id] && <SetPassword onSave={setOwnPassword} />}
         {viewing && (

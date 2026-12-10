@@ -14,17 +14,14 @@ export default function SignIn() {
   const [q, setQ] = useState('');
   const [remember, setRemember] = useState(true);
   const [forgot, setForgot] = useState(false);
-  const [page, setPage] = useState<'' | 'help' | 'privacy'>('');
+  const [page, setPage] = useState<'' | 'help' | 'privacy' | 'install'>('');
   const matches = q.trim().length < 2 ? [] : d.staff.filter((e) => (e.name + ' ' + e.title).toLowerCase().includes(q.toLowerCase())).slice(0, 8);
 
   return (
     <div className="signin">
       <div className="si-side">
-        <svg viewBox="0 0 32 32" width="44" height="44" aria-hidden="true">
-          <rect width="32" height="32" rx="9" fill="#1d9a6c" />
-          <path d="M8 23V10l8 8V10M24 9v14" stroke="#fff" strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-        <h1>Nivas</h1>
+        <img src="logo.png" alt="Nivas" className="si-logo" />
+        <h1 className="sr-only">Nivas</h1>
         <p>The all-in-one campus workspace for {SCHOOL.name}. Duties, MOD register, hostel, mess, attendance, passes, health and the staff room in one place.</p>
         <ul>
           <li>Every staff member signs in with their own staff ID</li>
@@ -84,13 +81,21 @@ export default function SignIn() {
         <p style={{ fontSize: 13, marginTop: 10, display: 'flex', gap: 14 }}>
           <button type="button" className="link" onClick={() => setPage('help')}>Help</button>
           <button type="button" className="link" onClick={() => setPage('privacy')}>Privacy</button>
+          <button type="button" className="link" onClick={async () => { const ev = (window as any).__nivasInstall; if (!ev) return setPage('install'); ev.prompt(); await ev.userChoice; (window as any).__nivasInstall = null; }}>Install app</button>
         </p>
         {page && (
           <div className="scrim" onClick={() => setPage('')}>
-            <div className="palette" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={page === 'help' ? 'Help' : 'Privacy'}>
-              <div className="sheet-h"><b>{page === 'help' ? 'Help' : 'Privacy'}</b><button type="button" className="icon-btn" onClick={() => setPage('')} aria-label="Close"><Icon n="x" /></button></div>
+            <div className="palette" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={page === 'help' ? 'Help' : page === 'install' ? 'Install' : 'Privacy'}>
+              <div className="sheet-h"><b>{page === 'help' ? 'Help' : page === 'install' ? 'Install the app' : 'Privacy'}</b><button type="button" className="icon-btn" onClick={() => setPage('')} aria-label="Close"><Icon n="x" /></button></div>
               <div className="pad" style={{ display: 'grid', gap: 10, fontSize: 14.5, lineHeight: 1.55 }}>
-                {page === 'help' ? (
+                {page === 'install' ? (
+                  <>
+                    <p><b>Android (Chrome).</b> Open the browser menu and choose Install app or Add to Home screen.</p>
+                    <p><b>iPhone (Safari).</b> Tap Share, then Add to Home Screen.</p>
+                    <p><b>Computer (Chrome or Edge).</b> Use the install icon at the right end of the address bar.</p>
+                    <p>The app opens full screen and keeps working without a connection. When a new version is published, a bar at the top asks you to update.</p>
+                  </>
+                ) : page === 'help' ? (
                   <>
                     <p><b>Signing in.</b> Use the staff ID given to you by the office (for example RR-TGT03) and your password. If you don't know your ID, use “Don't know your staff ID?” and search your name.</p>
                     <p><b>Moving around.</b> Your apps are on the left (on a phone, at the bottom). Press Ctrl K or the search box to jump anywhere or start an action.</p>

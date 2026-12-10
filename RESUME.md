@@ -61,3 +61,9 @@ Owner decisions (10 Dec 2026): no SMS/WhatsApp (parents log in on this platform)
 1. Owner reviews the pages and lists changes.
 2. Backend: Supabase schema + RLS, auth with own passwords, storage, realtime, hash-chained audit, then Vercel deploy.
 3. Phase 4 only when the owner unpauses it.
+
+## Update: logo, installable app, update prompt
+- Logo from the owner's image: `public/logo.png` (full), `public/mark.png` (sidebar), icons and maskable icon in `public/`. Source image is not stored in the repo.
+- `npm run build` stamps `public/version.json` and `src/lib/build.ts`; an open app compares them every 5 minutes and on focus and shows "Update now".
+- Install: Settings → Install app, or "Install app" on the sign-in page (help text for iPhone, Android, computer).
+- The site UI never shows the repository name or link (checked in source; only library notices inside bundled code mention it).

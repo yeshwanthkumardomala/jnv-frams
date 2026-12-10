@@ -18,8 +18,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           content="Nivas Campus is a campus operations app prototype for Jawahar Navodaya Vidyalaya, Rangareddy. It works like a mail client: an app bar, folders, a list and a reading pane, for attendance, hostel check-ins, campus passes, the health room, duty logs, notices and reports. Deep green app bar, light working panes, student records are fictional samples. Installs on a phone as an app."
         />
         <link rel="manifest" href="manifest.webmanifest" />
-        <link rel="icon" href="icon.svg" type="image/svg+xml" />
-        <link rel="apple-touch-icon" href="icon.svg" />
+        <link rel="icon" href="favicon.png" type="image/png" />
+        <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+        <meta name="mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-title" content="Nivas" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
