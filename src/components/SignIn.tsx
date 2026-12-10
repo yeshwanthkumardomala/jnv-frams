@@ -4,6 +4,7 @@ import { useStore } from '@/lib/store';
 import { SCHOOL } from '@/lib/extras';
 import Icon from './Icon';
 import { LANGS } from '@/lib/i18n';
+import { BUILD } from '@/lib/build';
 import { DemoPopup } from './Extras';
 import { REQUIRE_CLOUD, guestSignUp } from '@/lib/cloud';
 
@@ -40,6 +41,15 @@ export default function SignIn() {
   const [remember, setRemember] = useState(true);
   const [forgot, setForgot] = useState(false);
   const [demoOpen, setDemoOpen] = useState(false);
+  // Nobody is signed in here, so a newer version can be loaded straight away (nothing to lose).
+  useEffect(() => {
+    fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then((r) => r.json()).then(async (v) => {
+      if (!v?.build || v.build === BUILD || sessionStorage.getItem('nivas-reloaded') === v.build) return;
+      sessionStorage.setItem('nivas-reloaded', v.build);
+      try { const r = await navigator.serviceWorker?.getRegistration(); await r?.update(); const ks = await caches.keys(); await Promise.all(ks.map((k) => caches.delete(k))); } catch {}
+      location.reload();
+    }).catch(() => {});
+  }, []);
   useEffect(() => { try { if (/[?&]demo=1/.test(location.search) || (!navigator.webdriver && !localStorage.getItem('nivas-demo-seen'))) setDemoOpen(true); } catch {} }, []);
   const [page, setPage] = useState<'' | 'help' | 'privacy' | 'install' | 'signup'>('');
   const matches = q.trim().length < 2 ? [] : d.staff.filter((e) => (e.name + ' ' + e.title).toLowerCase().includes(q.toLowerCase())).slice(0, 8);
