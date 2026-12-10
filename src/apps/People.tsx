@@ -78,7 +78,7 @@ export default function People() {
                   <span className="it-s">{isStaff ? p.title : `Grade ${p.cls} · Roll ${p.roll} · ${p.house}`}</span>
                 </span>
                 <span className="it-m">
-                  {isStaff ? p.id : <Chip tone={status(p.id).tone}>{status(p.id).label}</Chip>}
+                  {isStaff ? p.login : <Chip tone={status(p.id).tone}>{status(p.id).label}</Chip>}
                 </span>
               </button>
             ))}
@@ -215,7 +215,7 @@ function StaffCard({ e }: { e: any }) {
         <Avatar name={e.name} color={e.house ? HOUSE_COLOR[e.house] : undefined} size={56} />
         <div style={{ flex: 1 }}>
           <h2>{e.name}</h2>
-          <p className="read-sub">{e.title} · {e.id}</p>
+          <p className="read-sub">{e.title} · Staff ID {e.login}</p>
         </div>
         <Chip tone={att === 'P' ? 'ok' : att === 'Leave' ? 'warn' : att === 'Duty' ? 'info' : 'muted'}>{att === 'P' ? 'Present today' : att || 'Not marked'}</Chip>
       </div>

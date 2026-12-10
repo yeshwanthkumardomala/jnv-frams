@@ -15,7 +15,7 @@ export default function Duties() {
   const { go } = useNav();
   const T = today();
   const reviewer = can('assignTasks') || me?.title === 'Catering Assistant';
-  const [folder, setFolder] = useState('mine');
+  const [folder, setFolder] = useState(() => (d.duties.some((x) => x.assignee === me?.id) ? 'mine' : reviewer ? 'review' : 'today'));
   const [day, setDay] = useState(T);
   const [sel, setSel] = useState<string | null>(null);
   const [assign, setAssign] = useState(false);

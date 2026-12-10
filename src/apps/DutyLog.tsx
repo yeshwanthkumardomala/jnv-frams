@@ -13,8 +13,8 @@ export default function DutyLog() {
   const dates = [T, ...schoolDays(9).reverse()];
   const [picked, setPicked] = useState(false);
   const folders = [
-    { id: 'recent', label: 'Last 10 school days', icon: 'dutylog', group: 'Duty logs' },
-    { id: 'wait', label: 'Waiting sign-off', icon: 'shield', count: Object.values(d.duty).filter((x: any) => x.status === 'Submitted').length, group: 'Duty logs' },
+    { id: 'recent', label: 'Last 10 school days', icon: 'dutylog', group: 'MOD register' },
+    { id: 'wait', label: 'Waiting sign-off', icon: 'shield', count: Object.values(d.duty).filter((x: any) => x.status === 'Submitted').length, group: 'MOD register' },
   ];
   const [folder, setFolder] = useState('recent');
   const listDates = folder === 'wait' ? Object.keys(d.duty).filter((k) => d.duty[k].status === 'Submitted').sort().reverse() : dates;

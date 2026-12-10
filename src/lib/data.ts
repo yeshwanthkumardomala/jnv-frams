@@ -144,9 +144,9 @@ export function makeSeed() {
     ['Principal', 'Leadership', 'principal', null, 'PRN'],
     ['Vice Principal', 'Leadership', 'vp', null, 'VP'],
     ['House Master · TGT English', 'Teaching', 'warden', 'Aravali', 'TGT'],
-    ['House Mistress · TGT Science', 'Teaching', 'warden', 'Nilgiri', 'TGT'],
+    ['House Master · TGT Science', 'Teaching', 'warden', 'Nilgiri', 'TGT'],
     ['House Master · TGT Social Science', 'Teaching', 'warden', 'Shivalik', 'TGT'],
-    ['House Mistress · TGT Hindi', 'Teaching', 'warden', 'Udaygiri', 'TGT'],
+    ['House Master · TGT Hindi', 'Teaching', 'warden', 'Udaygiri', 'TGT'],
     ['PGT Mathematics', 'Teaching', 'teacher', null, 'PGT'],
     ['PGT Physics', 'Teaching', 'teacher', null, 'PGT'],
     ['PGT Chemistry', 'Teaching', 'teacher', null, 'PGT'],
@@ -183,12 +183,19 @@ export function makeSeed() {
     ['TGT Hindi', 'Teaching', 'teacher', null, 'TGT'],
   ];
   const seq: Record<string, number> = {};
+  const usedFirst = new Set<string>();
+  const staffName = () => {
+    let f = pick(FIRST);
+    while (usedFirst.has(f)) f = pick(FIRST);
+    usedFirst.add(f);
+    return `${f} ${pick(LAST)}`;
+  };
   const staff = STAFF_DEF.map(([title, area, role, house, prefix], i) => {
     seq[prefix] = (seq[prefix] || 0) + 1;
     return {
       id: `EM${pad(i + 1, 3)}`,
       login: `RR-${prefix}${pad(seq[prefix])}`,
-      name: `${pick(FIRST)} ${pick(LAST)}`,
+      name: staffName(),
       title,
       area,
       role,

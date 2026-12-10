@@ -22,7 +22,7 @@ export default function Profile() {
           <Avatar name={me?.name} size={64} color={me?.house ? HOUSE_COLOR[me.house] : undefined} />
           <div>
             <h1>{me?.name}</h1>
-            <p>{me?.title} · {me?.id} · signed in as {ROLES.find((r) => r.id === role)?.label}</p>
+            <p>{me?.title} · Staff ID {me?.login} · signed in as {ROLES.find((r) => r.id === role)?.label}</p>
           </div>
         </div>
         <button className="btn" onClick={signOut}>Sign out</button>
