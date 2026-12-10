@@ -273,6 +273,17 @@ export default function Duties() {
     const toMin = (hhmm: string) => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m; };
     const S = 5 * 60, E = 24 * 60;
     const pos = (a: string, b: string) => { let x = toMin(a), y = toMin(b); if (y <= x) y = E; return { left: `${((Math.max(x, S) - S) / (E - S)) * 100}%`, width: `${Math.max(((Math.min(y, E) - Math.max(x, S)) / (E - S)) * 100, 1.2)}%` }; };
+    const memo = new Map<any, { n: number; of: Record<string, number> }>();
+    const lanes = (items: any[]) => {
+      if (memo.has(items)) return memo.get(items)!;
+      const ends: number[] = []; const of: Record<string, number> = {};
+      [...items].sort((a, b) => a.start.localeCompare(b.start)).forEach((x) => {
+        const a = toMin(x.start); let b = toMin(x.end); if (b <= a) b = E;
+        let l = ends.findIndex((e) => e <= a); if (l < 0) { l = ends.length; ends.push(0); }
+        ends[l] = b; of[x.id] = l;
+      });
+      const r = { n: Math.max(1, ends.length), of }; memo.set(items, r); return r;
+    };
     const now = new Date();
     const nowM = now.getHours() * 60 + now.getMinutes();
     return (
@@ -285,10 +296,10 @@ export default function Duties() {
             {rows.map(({ t, items }) => (
               <div key={t.id} className="tl-row">
                 <span className="tl-l"><b style={{ background: t.color }} />{t.label}</span>
-                <div className="tl-track">
+                <div className="tl-track" style={{ height: 26 * lanes(items).n }}>
                   {day === T && nowM > S && <em style={{ left: `${((nowM - S) / (E - S)) * 100}%` }} />}
                   {items.map((x) => (
-                    <button key={x.id} className={`tl-bar st-${x.status.replace(/\s/g, '-').toLowerCase()}`} style={{ ...pos(x.start, x.end), background: t.color }} title={`${x.title} · ${x.start}–${x.end} · ${emp(x.assignee)?.name} · ${x.status}`} onClick={() => { setFolder('today'); setSel(x.id); }}>
+                    <button key={x.id} className={`tl-bar st-${x.status.replace(/\s/g, '-').toLowerCase()}`} style={{ ...pos(x.start, x.end), top: 3 + 26 * lanes(items).of[x.id], background: t.color }} title={`${x.title} · ${x.start}–${x.end} · ${emp(x.assignee)?.name} · ${x.status}`} onClick={() => { setFolder('today'); setSel(x.id); }}>
                       {emp(x.assignee)?.name.split(' ').slice(-1)[0]}
                     </button>
                   ))}
@@ -369,7 +380,7 @@ export default function Duties() {
                       <td key={x} style={{ fontSize: 12.5, verticalAlign: 'top', minWidth: 130 }}>
                         {items.map((v) => (
                           <button key={v.id} className="rost" onClick={() => { setFolder('today'); setDay(x); setSel(v.id); }} style={{ fontWeight: v.assignee === me?.id ? 700 : 400, background: v.assignee === me?.id ? 'var(--brand-soft)' : undefined }}>
-                            {emp(v.assignee)?.name.split(' ')[0]}{v.title.includes('·') ? ` · ${v.title.split('·').pop().trim()}` : ''}
+                            {(emp(v.assignee)?.name || '').split(' ').filter((w: string) => !w.endsWith('.')).join(' ')}{v.title.includes('·') ? ` · ${v.title.split('·').pop().trim()}` : ''}
                           </button>
                         ))}
                       </td>
