@@ -102,4 +102,5 @@ Parent requests ¦ తల్లిదండ్రుల అభ్యర్థన
 Face check-in ¦ ముఖ హాజరు ¦ चेहरा उपस्थिति
 Quiet hours ¦ నిశ్శబ్ద గంటలు ¦ शांत घंटे
 Locked ¦ లాక్ చేయబడింది ¦ लॉक है
+One campus. One workspace. Every day, running smoothly. ¦ ఒక క్యాంపస్. ఒక వర్క్‌స్పేస్. ప్రతి రోజూ సాఫీగా. ¦ एक परिसर। एक कार्यक्षेत्र। हर दिन सुचारु रूप से।
 `;

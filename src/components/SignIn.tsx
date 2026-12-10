@@ -49,7 +49,7 @@ export default function SignIn() {
       <div className="si-side">
         <img src="logo.png" alt="Nivas" className="si-logo" />
         <h1 className="sr-only">Nivas</h1>
-        <p>{'The all-in-one campus workspace. Duties, MOD register, hostel, mess, attendance, passes, health and the staff room in one place.'}</p>
+        <p>{'One campus. One workspace. Every day, running smoothly.'}</p>
         <div className="si-lang" data-notr>{LANGS.map((l) => <button key={l.id} type="button" className={`btn${prefs.lang === l.id ? ' primary' : ''}`} onClick={() => setPref('lang', l.id)}>{l.label}</button>)}</div>
         <ul>
           <li>Every staff member signs in with their own staff ID</li>
