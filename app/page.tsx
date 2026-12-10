@@ -15,6 +15,7 @@ import Reports from '@/apps/Reports';
 import Audit from '@/apps/Audit';
 import Labs from '@/apps/Labs';
 import Settings from '@/apps/Settings';
+import Admin from '@/apps/Admin';
 import Tasks from '@/apps/Tasks';
 import Timetable from '@/apps/Timetable';
 import StaffDesk from '@/apps/StaffDesk';
@@ -54,6 +55,7 @@ const VIEWS: Record<string, React.ComponentType> = {
   profile: Profile,
   duties: Duties,
   staffroom: StaffRoom,
+  admin: Admin,
 };
 
 function Router() {

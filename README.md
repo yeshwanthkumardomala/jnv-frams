@@ -32,11 +32,12 @@ Forgot your ID? Use "Don't know your staff ID?" on the sign-in page.
 - **Attendance** by period with QR card scanning and a monthly register; **Hostel** roll calls (7 sessions) with card scanning; **Passes** with gate scan and guardian photo check; **Health room**; **Mess** with card scanning per meal.
 - **ID cards**: QR codes carrying a SHA-256 token (no personal details), 3 designs, print sheets, missing-photo list.
 - **Academics** (marks, Level-2 assessment analysis), **Careers**, **Programmes**, **Community** albums, **Calendar**, **Timetable**, **Tasks**.
+- **Super admin** (IT Administrator and principal): command centre, users and logins, permissions and app access grids, edit any record, backup and restore, view as any person.
 - **Reports** with an Excel inspection pack, **Audit** trail with filters, academic-year rollover.
 - Works offline (changes wait in an outbox), installs on a phone as an app, light/dark theme and 6 colour palettes.
 
 ## Coming next
-Super admin console (users, permissions, command centre, view as), RFID attendance page with ESP32 + RC522 sample, emergency muster, maintenance tickets, visitor log, medicine stock, library — then the Supabase + Vercel backend, parent alerts and face recognition. Details in [RESUME.md](RESUME.md).
+RFID attendance page with ESP32 + RC522 sample, emergency muster, maintenance tickets, visitor log, medicine stock, library — then the Supabase + Vercel backend, parent alerts and face recognition. Details in [RESUME.md](RESUME.md).
 
 ## Run locally
 ```bash

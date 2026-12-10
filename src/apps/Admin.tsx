@@ -1,0 +1,441 @@
+'use client';
+import type React from 'react';
+import { useMemo, useState } from 'react';
+import { useStore } from '@/lib/store';
+import { useNav, APPS } from '@/components/Shell';
+import Icon from '@/components/Icon';
+import { Chip, Confirm, Empty, Field, Workspace } from '@/components/ui';
+import { HOUSES, PERMS, ROLES, SESSIONS, fmtStamp, nowStamp, pad, today } from '@/lib/data';
+import { downloadXlsx } from '@/lib/io';
+
+// Super admin console: the IT administrator (and the principal) can see and change everything.
+const PREFIX: Record<string, string> = { admin: 'ADM', principal: 'PRN', vp: 'VP', teacher: 'TCH', warden: 'HM', gate: 'CW', office: 'OFF', nurse: 'SN', staff: 'ST' };
+const EDITABLE_ROLES = ROLES.map((r) => r.id);
+
+// Collections the data editor can open, in plain words.
+const COLLECTIONS: { key: string; label: string; idKey?: string }[] = [
+  { key: 'students', label: 'Students', idKey: 'id' },
+  { key: 'staff', label: 'Staff', idKey: 'login' },
+  { key: 'duties', label: 'Duties', idKey: 'id' },
+  { key: 'passes', label: 'Campus passes', idKey: 'id' },
+  { key: 'health', label: 'Health room visits' },
+  { key: 'leaves', label: 'Staff leave', idKey: 'id' },
+  { key: 'notices', label: 'Notices', idKey: 'id' },
+  { key: 'events', label: 'Calendar events', idKey: 'id' },
+  { key: 'tasks', label: 'Tasks', idKey: 'id' },
+  { key: 'checkins', label: 'Hostel roll calls' },
+  { key: 'proposals', label: 'Programme proposals', idKey: 'id' },
+  { key: 'deliveries', label: 'Deliveries', idKey: 'id' },
+  { key: 'posts', label: 'Community posts', idKey: 'id' },
+  { key: 'albums', label: 'Albums', idKey: 'id' },
+  { key: 'exams', label: 'Exams', idKey: 'id' },
+  { key: 'counselling', label: 'Counselling notes', idKey: 'id' },
+  { key: 'chat', label: 'Staff room messages', idKey: 'id' },
+  { key: 'notifs', label: 'Notifications', idKey: 'id' },
+  { key: 'audit', label: 'Audit trail (read-only)' },
+];
+
+export default function Admin() {
+  const { d, can, realMe, viewAs, viewing } = useStore();
+  const { go } = useNav();
+  const [folder, setFolder] = useState('centre');
+  const isAdmin = realMe?.role === 'admin' || realMe?.role === 'principal';
+  if (!isAdmin || viewing)
+    return <div className="dash"><Empty icon="shield" title="Super admin only" text="This console is for the IT administrator and the principal." /></div>;
+  const folders = [
+    { id: 'centre', label: 'Command centre', icon: 'home', group: 'Oversee' },
+    { id: 'users', label: 'Users and logins', icon: 'people', group: 'Accounts', count: d.staff.length },
+    { id: 'security', label: 'Passwords and locks', icon: 'shield', group: 'Accounts' },
+    { id: 'perms', label: 'Permissions', icon: 'check', group: 'Access' },
+    { id: 'apps', label: 'App access', icon: 'menu', group: 'Access' },
+    { id: 'data', label: 'Edit any record', icon: 'desk', group: 'Data' },
+    { id: 'school', label: 'School and lists', icon: 'settings', group: 'Data' },
+    { id: 'backup', label: 'Backup and restore', icon: 'reports', group: 'Data' },
+  ];
+  const V: Record<string, () => React.ReactElement> = { centre: Centre, users: Users, security: Security, perms: Perms, apps: AppAccess, data: DataEditor, school: School, backup: Backup };
+  const View = V[folder];
+  return (
+    <div className="page">
+      <Workspace folders={folders as any} folder={folder} onFolder={setFolder} list={null} hasSelection={false} onBack={() => {}} reading={<View />} />
+    </div>
+  );
+
+  // ───────────── Command centre ─────────────
+  function Centre() {
+    const { activeStudents, unaccounted, emp } = useStore();
+    const T = today();
+    const out = d.passes.filter((p) => p.status === 'Out').length;
+    const sick = d.health.filter((h: any) => !h.out).length;
+    const dut = d.duties.filter((x) => x.date === T);
+    const by = (s: string) => dut.filter((x) => x.status === s).length;
+    const meals = d.meals?.[T] || {};
+    const roll = HOUSES.map((h) => ({ h, done: SESSIONS.filter((s) => d.checkins.some((c) => c.date === T && c.house === h && c.session === s)) }));
+    const miss = unaccounted();
+    const staffIn = Object.values(d.staffAtt?.[T] || {}).filter((v: any) => v === 'P' || v?.status === 'P').length;
+    const alerts = [
+      miss.length && { t: `${miss.length} ${miss.length === 1 ? 'student' : 'students'} missing at the last roll call`, go: 'hostel' },
+      by('Missed') && { t: `${by('Missed')} ${by('Missed') === 1 ? 'duty' : 'duties'} missed today`, go: 'duties' },
+      d.passes.filter((p) => p.status === 'Out' && p.ret < nowStamp()).length && { t: `${d.passes.filter((p) => p.status === 'Out' && p.ret < nowStamp()).length} ${d.passes.filter((p) => p.status === 'Out' && p.ret < nowStamp()).length === 1 ? 'pass' : 'passes'} overdue`, go: 'passes' },
+      d.staff.filter((e) => e.status === 'Locked').length && { t: `${d.staff.filter((e) => e.status === 'Locked').length} accounts locked`, go: null },
+    ].filter(Boolean) as any[];
+    const tile = (label: string, v: any, sub: string, app?: string) => (
+      <button className="panel kpi-tile" onClick={() => app && go(app)} style={{ textAlign: 'left', cursor: app ? 'pointer' : 'default' }}>
+        <small className="muted">{label}</small>
+        <b style={{ font: '600 30px/1.1 var(--display)', display: 'block', margin: '4px 0' }}>{v}</b>
+        <span className="muted" style={{ fontSize: 13 }}>{sub}</span>
+      </button>
+    );
+    return (
+      <div className="read" style={{ maxWidth: 1180 }}>
+        <h2>Command centre</h2>
+        <p className="read-sub" style={{ marginBottom: 16 }}>The whole school today, {fmtStamp(nowStamp())}. Tap a tile to open it.</p>
+        {alerts.length > 0 && (
+          <div className="panel" style={{ marginBottom: 14, borderLeft: '4px solid var(--bad)' }}>
+            <b>Needs attention</b>
+            <ul style={{ margin: '6px 0 0', paddingLeft: 18, display: 'grid', gap: 4 }}>{alerts.map((a, i) => <li key={i}>{a.go ? <button className="link" onClick={() => go(a.go)}>{a.t}</button> : a.t}</li>)}</ul>
+          </div>
+        )}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))', gap: 10 }}>
+          {tile('Students on roll', activeStudents.length, `${activeStudents.filter((s) => s.gender === 'M').length} boys · ${activeStudents.filter((s) => s.gender === 'F').length} girls`, 'people')}
+          {tile('Out on pass', out, 'Campus passes now', 'passes')}
+          {tile('In the health room', sick, 'Not yet discharged', 'health')}
+          {tile('Missing at roll call', miss.length, 'Last session per house', 'hostel')}
+          {tile('Duties today', `${by('Approved') + by('Submitted')}/${dut.length}`, `${by('In progress')} in progress · ${by('Missed')} missed`, 'duties')}
+          {tile('Staff present', `${staffIn}/${d.staff.length}`, 'Marked today', 'staffdesk')}
+          {tile('Meals served', Object.values(meals).reduce((a: number, b: any) => a + (Number(b) || 0), 0), Object.entries(meals).map(([k, v]) => `${k} ${v}`).join(' · ') || 'Nothing recorded yet', 'dining')}
+          {tile('Changes today', d.audit.filter((a) => a.at.slice(0, 10) === T).length, 'Audit trail entries', 'audit')}
+        </div>
+        <h3 style={{ margin: '20px 0 8px' }}>Roll calls today</h3>
+        <div className="tbl"><table>
+          <thead><tr><th>House</th>{SESSIONS.map((s) => <th key={s}>{s}</th>)}</tr></thead>
+          <tbody>{roll.map((r) => <tr key={r.h}><td><b>{r.h}</b></td>{SESSIONS.map((s) => <td key={s}>{r.done.includes(s) ? <Chip tone="ok">Done</Chip> : <span className="muted">—</span>}</td>)}</tr>)}</tbody>
+        </table></div>
+        <h3 style={{ margin: '20px 0 8px' }}>Duties now</h3>
+        <ul className="todo">
+          {dut.filter((x) => x.status === 'In progress').slice(0, 12).map((x) => (
+            <li key={x.id}><span className="tt"><b>{x.title}</b><small>{x.start}–{x.end} · {x.place} · {emp(x.assignee)?.name}</small></span><Chip tone="warn">In progress</Chip></li>
+          ))}
+          {!dut.some((x) => x.status === 'In progress') && <li className="muted">No duty is running right now.</li>}
+        </ul>
+      </div>
+    );
+  }
+
+  // ───────────── Users and logins ─────────────
+  function Users() {
+    const { update, showToast } = useStore();
+    const [q, setQ] = useState('');
+    const [role, setRole] = useState('');
+    const [nu, setNu] = useState({ name: '', title: '', role: 'teacher', area: 'Teaching', house: '' });
+    const list = d.staff.filter((e) => (!role || e.role === role) && (!q || `${e.name} ${e.login} ${e.title}`.toLowerCase().includes(q.toLowerCase())));
+    const set = (id: string, patch: any, what: string) => update((x) => { Object.assign(x.staff.find((e) => e.id === id), patch); }, { area: 'Accounts', what });
+    const pwState = (id: string) => ((d as any).mustChange?.[id] ? 'Must change' : (d as any).passwords?.[id] ? 'Own password' : 'Common test password');
+    const add = (e: any) => {
+      e.preventDefault();
+      if (!nu.name.trim() || !nu.title.trim()) return showToast('Name and post are needed');
+      const p = PREFIX[nu.role];
+      const n = d.staff.filter((s) => s.login.startsWith(`RR-${p}`)).length + 1;
+      const login = `RR-${p}${pad(n)}`;
+      update((x) => {
+        x.staff.push({ id: `EM${pad(x.staff.length + 1, 3)}`, login, name: nu.name.trim(), title: nu.title.trim(), area: nu.area, role: nu.role as any, house: nu.house || null, classOf: null, phone: '', email: '', joined: today(), status: 'Active' } as any);
+      }, { area: 'Accounts', what: `Added ${login} ${nu.name.trim()}` });
+      showToast(`Account ${login} created`);
+      setNu({ name: '', title: '', role: 'teacher', area: 'Teaching', house: '' });
+    };
+    return (
+      <div className="read" style={{ maxWidth: 1240 }}>
+        <h2>Users and logins</h2>
+        <p className="read-sub" style={{ marginBottom: 12 }}>{d.staff.length} accounts. Change a role, lock an account, reset a password, or see the app exactly as that person does.</p>
+        <div className="toolrow" style={{ marginBottom: 10 }}>
+          <input className="input" style={{ width: 240 }} placeholder="Search name, ID or post" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search accounts" />
+          <select value={role} onChange={(e) => setRole(e.target.value)} style={{ height: 40 }} aria-label="Role"><option value="">All roles</option>{ROLES.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}</select>
+          <button className="btn" onClick={() => downloadXlsx('accounts.xlsx', [{ name: 'Accounts', rows: [['Staff ID', 'Name', 'Post', 'Role', 'Status', 'Password'], ...d.staff.map((e) => [e.login, e.name, e.title, ROLES.find((r) => r.id === e.role)?.label || e.role, e.status, pwState(e.id)])] }])}>Export</button>
+        </div>
+        <div className="tbl" style={{ maxHeight: 520, overflow: 'auto' }}>
+          <table>
+            <thead><tr><th>Staff ID</th><th>Name and post</th><th>Role</th><th>House</th><th>Status</th><th>Password</th><th></th></tr></thead>
+            <tbody>
+              {list.map((e) => {
+                const self = e.id === realMe.id;
+                return (
+                  <tr key={e.id}>
+                    <td><b>{e.login}</b></td>
+                    <td><input className="input cell" value={e.name} onChange={(v) => set(e.id, { name: v.target.value }, `Renamed ${e.login}`)} aria-label="Name" /><input className="input cell muted" value={e.title} onChange={(v) => set(e.id, { title: v.target.value }, `Changed post of ${e.login}`)} aria-label="Post" /></td>
+                    <td><select value={e.role} disabled={self} onChange={(v) => set(e.id, { role: v.target.value }, `Role of ${e.login} → ${v.target.value}`)} aria-label="Role">{EDITABLE_ROLES.map((r) => <option key={r} value={r}>{ROLES.find((x) => x.id === r)?.label}</option>)}</select></td>
+                    <td><select value={e.house || ''} onChange={(v) => set(e.id, { house: v.target.value || null }, `House of ${e.login} → ${v.target.value || 'none'}`)} aria-label="House"><option value="">—</option>{HOUSES.map((h) => <option key={h}>{h}</option>)}</select></td>
+                    <td><select value={e.status || 'Active'} disabled={self} onChange={(v) => set(e.id, { status: v.target.value }, `${e.login} → ${v.target.value}`)} aria-label="Status">{['Active', 'Locked', 'Left'].map((s) => <option key={s}>{s}</option>)}</select></td>
+                    <td style={{ fontSize: 13 }}>{pwState(e.id)}</td>
+                    <td style={{ whiteSpace: 'nowrap' }}>
+                      {!self && <button className="btn" style={{ height: 30, fontSize: 13 }} onClick={() => { viewAs(e.id); go('home'); }}>View as</button>}{' '}
+                      <button className="btn" style={{ height: 30, fontSize: 13 }} onClick={() => { update((x: any) => { if (x.passwords) delete x.passwords[e.id]; (x.mustChange ||= {})[e.id] = true; }, { area: 'Accounts', what: `Password reset for ${e.login}` }); showToast(`${e.login} signs in with 123456 and must set a new password`); }}>Reset password</button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        <form className="panel" style={{ marginTop: 16 }} onSubmit={add}>
+          <h3 style={{ margin: '0 0 10px' }}>Add an account</h3>
+          <div className="toolrow">
+            <input className="input" style={{ width: 200 }} placeholder="Full name" value={nu.name} onChange={(e) => setNu({ ...nu, name: e.target.value })} aria-label="Full name" />
+            <input className="input" style={{ width: 200 }} placeholder="Post, e.g. TGT Science" value={nu.title} onChange={(e) => setNu({ ...nu, title: e.target.value })} aria-label="Post" />
+            <select value={nu.role} onChange={(e) => setNu({ ...nu, role: e.target.value })} style={{ height: 40 }} aria-label="Role">{EDITABLE_ROLES.map((r) => <option key={r} value={r}>{ROLES.find((x) => x.id === r)?.label}</option>)}</select>
+            <select value={nu.area} onChange={(e) => setNu({ ...nu, area: e.target.value })} style={{ height: 40 }} aria-label="Area">{['Leadership', 'Teaching', 'Hostel', 'Office', 'Health', 'Security', 'Mess and kitchen', 'Maintenance'].map((a) => <option key={a}>{a}</option>)}</select>
+            <select value={nu.house} onChange={(e) => setNu({ ...nu, house: e.target.value })} style={{ height: 40 }} aria-label="House"><option value="">No house</option>{HOUSES.map((h) => <option key={h}>{h}</option>)}</select>
+            <button className="btn btn-pri">Create account</button>
+          </div>
+          <p className="muted" style={{ fontSize: 13, marginTop: 8 }}>A staff ID is made from the role (e.g. RR-TCH01). The person signs in with the common test password until they set their own.</p>
+        </form>
+      </div>
+    );
+  }
+
+  // ───────────── Passwords and locks ─────────────
+  function Security() {
+    const { update, showToast } = useStore();
+    const own = d.staff.filter((e) => (d as any).passwords?.[e.id]);
+    const locked = d.staff.filter((e) => e.status === 'Locked');
+    const acc = d.audit.filter((a) => a.area === 'Accounts').slice(0, 30);
+    return (
+      <div className="read" style={{ maxWidth: 1000 }}>
+        <h2>Passwords and locks</h2>
+        <p className="read-sub" style={{ marginBottom: 14 }}>{own.length} of {d.staff.length} people have set their own password (kept only as a salted SHA-256 hash). The rest use the common test password.</p>
+        <div className="toolrow" style={{ marginBottom: 16 }}>
+          <Confirm label="Make everyone set their own password" onConfirm={() => { update((x: any) => { x.mustChange = Object.fromEntries(x.staff.filter((e: any) => !x.passwords?.[e.id]).map((e: any) => [e.id, true])); }, { area: 'Accounts', what: 'Required everyone without an own password to set one' }); showToast('Done: they will be asked at next sign-in'); }} />
+          <Confirm label="Clear that requirement" onConfirm={() => { update((x: any) => { x.mustChange = {}; }, { area: 'Accounts', what: 'Cleared password-change requirement' }); }} />
+        </div>
+        <h3>Locked accounts</h3>
+        {locked.length ? (
+          <ul className="todo">{locked.map((e) => <li key={e.id}><span className="tt"><b>{e.name}</b><small>{e.login} · {e.title}</small></span><button className="btn" onClick={() => update((x) => { x.staff.find((v) => v.id === e.id).status = 'Active'; }, { area: 'Accounts', what: `Unlocked ${e.login}` })}>Unlock</button></li>)}</ul>
+        ) : <p className="muted">No locked accounts.</p>}
+        <h3 style={{ marginTop: 18 }}>Account changes</h3>
+        {acc.length ? <ul className="todo">{acc.map((a, i) => <li key={i}><span className="tt"><b>{a.what}</b><small>{fmtStamp(a.at)}</small></span></li>)}</ul> : <p className="muted">No account changes yet.</p>}
+      </div>
+    );
+  }
+
+  // ───────────── Permissions grid ─────────────
+  function Perms() {
+    const { update } = useStore();
+    const ov = (d as any).permOverrides || {};
+    const roles = ROLES.filter((r) => r.id !== 'admin');
+    const has = (p: string, r: string) => (ov[p] ?? PERMS[p].roles).includes(r);
+    const flip = (p: string, r: string) => update((x: any) => {
+      const cur: string[] = [...((x.permOverrides ||= {})[p] ?? PERMS[p].roles)];
+      x.permOverrides[p] = cur.includes(r) ? cur.filter((v) => v !== r) : [...cur, r];
+    }, { area: 'Access', what: `${has(p, r) ? 'Removed' : 'Gave'} "${PERMS[p].label}" ${has(p, r) ? 'from' : 'to'} ${ROLES.find((x) => x.id === r)?.label}` });
+    return (
+      <div className="read" style={{ maxWidth: 1200 }}>
+        <h2>Permissions</h2>
+        <p className="read-sub" style={{ marginBottom: 12 }}>Tick what each role may do. The system administrator always has every permission. Changes apply at once.</p>
+        <div className="toolrow" style={{ marginBottom: 10 }}><Confirm label="Restore the defaults" onConfirm={() => update((x: any) => { x.permOverrides = {}; }, { area: 'Access', what: 'Restored default permissions' })} /></div>
+        <div className="tbl" style={{ overflow: 'auto' }}>
+          <table className="grid-perm">
+            <thead><tr><th>Permission</th>{roles.map((r) => <th key={r.id}>{r.label}</th>)}</tr></thead>
+            <tbody>
+              {Object.entries(PERMS).map(([p, v]) => (
+                <tr key={p}><td>{v.label}{ov[p] && <small className="muted"> · changed</small>}</td>
+                  {roles.map((r) => <td key={r.id} style={{ textAlign: 'center' }}><input type="checkbox" checked={has(p, r.id)} onChange={() => flip(p, r.id)} aria-label={`${v.label} for ${r.label}`} /></td>)}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    );
+  }
+
+  // ───────────── App access grid ─────────────
+  function AppAccess() {
+    const { update } = useStore();
+    const ov = (d as any).appOverrides || {};
+    const roles = ROLES.filter((r) => r.id !== 'admin');
+    const has = (a: any, r: string) => (ov[a.id] ?? a.roles).includes(r);
+    const flip = (a: any, r: string) => update((x: any) => {
+      const cur: string[] = [...((x.appOverrides ||= {})[a.id] ?? a.roles)];
+      x.appOverrides[a.id] = cur.includes(r) ? cur.filter((v) => v !== r) : [...cur, r];
+    }, { area: 'Access', what: `${has(a, r) ? 'Hid' : 'Showed'} ${a.label} ${has(a, r) ? 'from' : 'to'} ${ROLES.find((x) => x.id === r)?.label}` });
+    return (
+      <div className="read" style={{ maxWidth: 1200 }}>
+        <h2>App access</h2>
+        <p className="read-sub" style={{ marginBottom: 12 }}>Choose which apps each role sees in their menu. Permissions still decide what they can change inside an app.</p>
+        <div className="toolrow" style={{ marginBottom: 10 }}><Confirm label="Restore the defaults" onConfirm={() => update((x: any) => { x.appOverrides = {}; }, { area: 'Access', what: 'Restored default app access' })} /></div>
+        <div className="tbl" style={{ overflow: 'auto' }}>
+          <table className="grid-perm">
+            <thead><tr><th>App</th>{roles.map((r) => <th key={r.id}>{r.label}</th>)}</tr></thead>
+            <tbody>
+              {APPS.filter((a) => a.id !== 'admin').map((a) => (
+                <tr key={a.id}><td>{a.label}{ov[a.id] && <small className="muted"> · changed</small>}</td>
+                  {roles.map((r) => <td key={r.id} style={{ textAlign: 'center' }}><input type="checkbox" checked={has(a, r.id)} disabled={a.id === 'home'} onChange={() => flip(a, r.id)} aria-label={`${a.label} for ${r.label}`} /></td>)}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    );
+  }
+
+  // ───────────── Edit any record ─────────────
+  function DataEditor() {
+    const { update, showToast } = useStore();
+    const [key, setKey] = useState('students');
+    const [q, setQ] = useState('');
+    const [page, setPage] = useState(0);
+    const [open, setOpen] = useState<number | null>(null);
+    const meta = COLLECTIONS.find((c) => c.key === key)!;
+    const ro = key === 'audit';
+    const rows: any[] = ((d as any)[key] || []) as any[];
+    const idx = useMemo(() => rows.map((r, i) => i).filter((i) => !q || JSON.stringify(rows[i]).toLowerCase().includes(q.toLowerCase())), [rows, q]);
+    const cols = useMemo(() => {
+      const c = new Set<string>();
+      rows.slice(0, 50).forEach((r) => Object.keys(r || {}).forEach((k) => { const v = r[k]; if (v === null || ['string', 'number', 'boolean'].includes(typeof v)) c.add(k); }));
+      return Array.from(c).filter((k) => !['photo', 'pic', 'pics'].includes(k)).slice(0, 7);
+    }, [rows]);
+    const per = 40;
+    const view = idx.slice(page * per, page * per + per);
+    const label = (r: any) => (meta.idKey && r?.[meta.idKey]) || r?.id || r?.title || r?.name || '';
+    const setField = (i: number, k: string, raw: string, kind: string) => {
+      let v: any = raw;
+      if (kind === 'number') v = raw === '' ? 0 : Number(raw);
+      if (kind === 'boolean') v = raw === 'true';
+      if (kind === 'null') v = raw === '' ? null : raw;
+      update((x: any) => { x[key][i][k] = v; }, { area: 'Data editor', what: `${meta.label} · ${label(rows[i])} · ${k}` });
+    };
+    const addRow = () => {
+      const t = rows[0] || {};
+      const blank: any = {};
+      Object.entries(t).forEach(([k, v]) => { blank[k] = typeof v === 'number' ? 0 : typeof v === 'boolean' ? false : Array.isArray(v) ? [] : v && typeof v === 'object' ? {} : ''; });
+      if ('id' in blank) blank.id = `${key.slice(0, 2).toUpperCase()}-${Date.now().toString().slice(-6)}`;
+      update((x: any) => { x[key].unshift(blank); }, { area: 'Data editor', what: `Added a record to ${meta.label}` });
+      setQ(''); setPage(0); setOpen(0);
+    };
+    const del = (i: number) => { update((x: any) => { x[key].splice(i, 1); }, { area: 'Data editor', what: `Deleted ${meta.label} · ${label(rows[i])}` }); setOpen(null); showToast('Record deleted'); };
+    return (
+      <div className="read" style={{ maxWidth: 1240 }}>
+        <h2>Edit any record</h2>
+        <p className="read-sub" style={{ marginBottom: 12 }}>Every list in the system, editable field by field. Every change goes into the audit trail.</p>
+        <div className="toolrow" style={{ marginBottom: 10 }}>
+          <select value={key} onChange={(e) => { setKey(e.target.value); setPage(0); setOpen(null); setQ(''); }} style={{ height: 40 }} aria-label="List">
+            {COLLECTIONS.filter((c) => Array.isArray((d as any)[c.key])).map((c) => <option key={c.key} value={c.key}>{c.label} ({(d as any)[c.key].length})</option>)}
+          </select>
+          <input className="input" style={{ width: 240 }} placeholder="Search in this list" value={q} onChange={(e) => { setQ(e.target.value); setPage(0); }} aria-label="Search records" />
+          {!ro && <button className="btn btn-pri" onClick={addRow}><Icon n="plus" s={16} /> Add record</button>}
+          <button className="btn" onClick={() => downloadXlsx(`${key}.xlsx`, [{ name: meta.label.slice(0, 30), rows: [cols, ...idx.map((i) => cols.map((c) => rows[i]?.[c] ?? ''))] }])}>Export</button>
+          <span className="muted" style={{ fontSize: 13 }}>{idx.length} records</span>
+        </div>
+        <div className="tbl" style={{ overflow: 'auto' }}>
+          <table>
+            <thead><tr>{cols.map((c) => <th key={c}>{c}</th>)}<th></th></tr></thead>
+            <tbody>
+              {view.map((i) => (
+                <tr key={i} className={open === i ? 'row-on' : ''}>
+                  {cols.map((c) => <td key={c} style={{ maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{String(rows[i]?.[c] ?? '')}</td>)}
+                  <td><button className="btn" style={{ height: 30, fontSize: 13 }} onClick={() => setOpen(open === i ? null : i)}>{open === i ? 'Close' : ro ? 'View' : 'Edit'}</button></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {idx.length > per && (
+          <div className="toolrow" style={{ marginTop: 8 }}>
+            <button className="btn" disabled={page === 0} onClick={() => setPage(page - 1)}>Previous</button>
+            <span className="muted" style={{ fontSize: 13 }}>Page {page + 1} of {Math.ceil(idx.length / per)}</span>
+            <button className="btn" disabled={(page + 1) * per >= idx.length} onClick={() => setPage(page + 1)}>Next</button>
+          </div>
+        )}
+        {open !== null && rows[open] && (
+          <div className="panel" style={{ marginTop: 14 }}>
+            <div className="panel-h"><h2>{meta.label} · {label(rows[open]) || `record ${open + 1}`}</h2>{!ro && <Confirm label="Delete record" className="btn btn-danger" onConfirm={() => del(open)} />}</div>
+            <div className="form">
+              {Object.entries(rows[open]).map(([k, v]) => {
+                const kind = v === null ? 'null' : typeof v;
+                if (['photo', 'pic'].includes(k) && typeof v === 'string' && v.startsWith('data:')) return <Field key={k} label={k}><img src={v} alt="" style={{ width: 72, borderRadius: 8 }} /></Field>;
+                if (kind === 'object') return <JsonField key={k} k={k} v={v} ro={ro} onSave={(nv) => update((x: any) => { x[key][open][k] = nv; }, { area: 'Data editor', what: `${meta.label} · ${label(rows[open])} · ${k}` })} />;
+                if (kind === 'boolean') return <Field key={k} label={k}><select className="input" disabled={ro} value={String(v)} onChange={(e) => setField(open, k, e.target.value, kind)}><option value="true">Yes</option><option value="false">No</option></select></Field>;
+                return <Field key={k} label={k}><input className="input" disabled={ro || k === 'id'} type={kind === 'number' ? 'number' : 'text'} value={v === null ? '' : String(v)} onChange={(e) => setField(open, k, e.target.value, kind)} /></Field>;
+              })}
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // ───────────── School and lists ─────────────
+  function School() {
+    const { update } = useStore();
+    const s: any = d.school;
+    const set = (k: string, v: string) => update((x: any) => { x.school[k] = v; }, { area: 'School', what: `School ${k} → ${v}` });
+    return (
+      <div className="read" style={{ maxWidth: 820 }}>
+        <h2>School and lists</h2>
+        <p className="read-sub" style={{ marginBottom: 14 }}>The school's details shown across the app, on ID cards and in exports.</p>
+        <div className="form">
+          <Field label="School name" wide><input className="input" value={s.name} onChange={(e) => set('name', e.target.value)} /></Field>
+          <Field label="Short name"><input className="input" value={s.short} onChange={(e) => set('short', e.target.value)} /></Field>
+          <Field label="Academic year"><input className="input" value={s.year} onChange={(e) => set('year', e.target.value)} /></Field>
+          <Field label="Place"><input className="input" value={s.city} onChange={(e) => set('city', e.target.value)} /></Field>
+          <Field label="School code"><input className="input" value={s.code || ''} onChange={(e) => set('code', e.target.value)} placeholder="e.g. NVS/HYD/…" /></Field>
+          <Field label="Office phone"><input className="input" value={s.phone || ''} onChange={(e) => set('phone', e.target.value)} /></Field>
+          <Field label="Emergency contact"><input className="input" value={s.emergency || ''} onChange={(e) => set('emergency', e.target.value)} /></Field>
+        </div>
+        <p className="muted" style={{ fontSize: 13, marginTop: 12 }}>Houses ({HOUSES.join(', ')}), roll-call sessions and duty types are fixed in this version; to change them, edit the records under "Edit any record".</p>
+      </div>
+    );
+  }
+
+  // ───────────── Backup and restore ─────────────
+  function Backup() {
+    const { update, reset, showToast } = useStore();
+    const [err, setErr] = useState('');
+    const size = Math.round(JSON.stringify(d).length / 1024);
+    const download = () => {
+      const blob = new Blob([JSON.stringify(d)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `nivas-backup-${today()}.json`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    };
+    const restore = async (f: File) => {
+      setErr('');
+      try {
+        const data = JSON.parse(await f.text());
+        if (!data || !Array.isArray(data.students) || !Array.isArray(data.staff)) return setErr('This file is not a Nivas backup.');
+        update((x: any) => { Object.keys(x).forEach((k) => delete x[k]); Object.assign(x, data); }, { area: 'Backup', what: `Restored backup ${f.name}` });
+        showToast('Backup restored');
+      } catch { setErr('Could not read this file.'); }
+    };
+    return (
+      <div className="read" style={{ maxWidth: 820 }}>
+        <h2>Backup and restore</h2>
+        <p className="read-sub" style={{ marginBottom: 14 }}>Everything in the system is about {size} KB. Download a copy regularly until the cloud backend is connected.</p>
+        <div className="toolrow">
+          <button className="btn btn-pri" onClick={download}>Download full backup</button>
+          <label className="btn">Restore from a backup<input type="file" accept=".json,application/json" hidden onChange={(e) => e.target.files?.[0] && restore(e.target.files[0])} /></label>
+          <Confirm label="Reset to sample data" className="btn btn-danger" onConfirm={reset} />
+        </div>
+        {err && <p style={{ color: 'var(--bad)', marginTop: 10 }}>{err}</p>}
+        <p className="muted" style={{ fontSize: 13, marginTop: 12 }}>Restoring replaces everything on this device with the backup. Download a fresh backup first if unsure.</p>
+      </div>
+    );
+  }
+}
+
+function JsonField({ k, v, ro, onSave }: { k: string; v: any; ro: boolean; onSave: (v: any) => void }) {
+  const [t, setT] = useState(() => JSON.stringify(v, null, 1));
+  const [err, setErr] = useState('');
+  const big = t.length > 4000;
+  return (
+    <Field label={`${k} (list or group)`} wide>
+      {big ? <p className="muted" style={{ fontSize: 13 }}>Too large to edit here ({Math.round(t.length / 1024)} KB).</p> : (
+        <>
+          <textarea className="input" rows={Math.min(8, t.split('\n').length)} value={t} disabled={ro} onChange={(e) => { setT(e.target.value); setErr(''); }} style={{ fontFamily: 'ui-monospace, monospace', fontSize: 12.5 }} />
+          {!ro && <div className="toolrow" style={{ marginTop: 6 }}><button type="button" className="btn" onClick={() => { try { onSave(JSON.parse(t)); setErr(''); } catch { setErr('Not valid — check brackets and quotes.'); } }}>Save {k}</button>{err && <span style={{ color: 'var(--bad)', fontSize: 13 }}>{err}</span>}</div>}
+        </>
+      )}
+    </Field>
+  );
+}

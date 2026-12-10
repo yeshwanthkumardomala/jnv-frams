@@ -590,3 +590,11 @@ figure.ev figcaption { font-size: 12px; color: var(--ink-3); max-width: 160px; }
 /* View-as banner (Super admin) */
 .viewas { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 8px 16px; background: var(--accent-soft); color: var(--ink); border-bottom: 1px solid var(--line); font-size: 14px; }
 .viewas .btn { height: 32px; }
+
+/* Super admin tables */
+.input.cell { height: 32px; padding: 0 8px; min-width: 150px; display: block; border-color: transparent; background: transparent; }
+.input.cell:hover, .input.cell:focus { border-color: var(--line); background: var(--pane); }
+.grid-perm th { white-space: normal; text-align: center; font-size: 12.5px; min-width: 84px; }
+.grid-perm th:first-child, .grid-perm td:first-child { text-align: left; min-width: 220px; position: sticky; left: 0; background: var(--pane); z-index: 1; }
+.grid-perm input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--brand); }
+tr.row-on td { background: var(--hover); }

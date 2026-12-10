@@ -29,7 +29,7 @@ export const APPS = [
   { id: 'programmes', label: 'Programmes', icon: 'labs', group: 'Learning', roles: ACADEMIC },
   { id: 'staffdesk', label: 'Staff desk', icon: 'card', group: 'Staff', roles: EVERYONE },
   { id: 'community', label: 'Community', icon: 'bell', group: 'Staff', roles: EVERYONE },
-  // Next session: add { id: 'admin', … } (Super admin console) and { id: 'rfid', … } (RFID attendance) here — see RESUME.md.
+  { id: 'admin', label: 'Super admin', icon: 'shield', group: 'Oversight', roles: ['admin', 'principal'] },
   { id: 'reports', label: 'Reports', icon: 'reports', group: 'Oversight', roles: ['principal', 'vp', 'office'] },
   { id: 'audit', label: 'Audit', icon: 'audit', group: 'Oversight', roles: ['principal', 'vp'] },
   { id: 'labs', label: 'Upcoming', icon: 'labs', group: 'Oversight', roles: EVERYONE },
@@ -80,7 +80,7 @@ function useBadges() {
 }
 
 export default function Shell({ children }: { children: ReactNode }) {
-  const { d, role, me, realMe, viewing, viewAs, toast, update, signedIn, online, setOnline, queue, syncNow, retryQueued, dropQueued, prefs } = useStore();
+  const { setOwnPassword, d, role, me, realMe, viewing, viewAs, toast, update, signedIn, online, setOnline, queue, syncNow, retryQueued, dropQueued, prefs } = useStore();
   const myApps = appsFor(role, (d as any).appOverrides);
   const [sync, setSync] = useState(false);
   const { app, go } = useNav();
@@ -165,6 +165,7 @@ export default function Shell({ children }: { children: ReactNode }) {
             </button>
           </div>
         </header>
+        {!viewing && (d as any).mustChange?.[realMe?.id] && <SetPassword onSave={setOwnPassword} />}
         {viewing && (
           <div className="viewas" role="status">
             <span>Viewing as <b>{me?.name}</b> · {me?.title} · read-only</span>
@@ -351,6 +352,28 @@ function Palette({ onClose }: { onClose: () => void }) {
           ))}
         </div>
       </div>
+    </div>
+  );
+}
+
+function SetPassword({ onSave }: { onSave: (pw: string) => void }) {
+  const [a, setA] = useState('');
+  const [b, setB] = useState('');
+  const [show, setShow] = useState(false);
+  const err = a && a.length < 8 ? 'Use at least 8 characters.' : a === '123456' ? 'Choose something other than the common password.' : b && a !== b ? 'The two passwords do not match.' : '';
+  return (
+    <div className="scrim" style={{ zIndex: 90 }}>
+      <form className="palette" style={{ width: 'min(420px, 100%)' }} role="dialog" aria-label="Set your password" onSubmit={(e) => { e.preventDefault(); if (!err && a && a === b) onSave(a); }}>
+        <div className="sheet-h"><b>Set your own password</b></div>
+        <div className="pad" style={{ display: 'grid', gap: 10 }}>
+          <p className="muted" style={{ fontSize: 14 }}>The administrator asked everyone to choose a personal password. You will use it from now on.</p>
+          <input className="input" type={show ? 'text' : 'password'} autoComplete="new-password" placeholder="New password (8+ characters)" value={a} onChange={(e) => setA(e.target.value)} aria-label="New password" autoFocus />
+          <input className="input" type={show ? 'text' : 'password'} autoComplete="new-password" placeholder="Type it again" value={b} onChange={(e) => setB(e.target.value)} aria-label="Confirm password" />
+          <label style={{ fontSize: 13.5, display: 'flex', gap: 8 }}><input type="checkbox" checked={show} onChange={(e) => setShow(e.target.checked)} /> Show passwords</label>
+          {err && <p style={{ color: 'var(--bad)', fontSize: 14 }}>{err}</p>}
+          <button className="btn btn-pri" disabled={!a || !!err || a !== b}>Save password</button>
+        </div>
+      </form>
     </div>
   );
 }

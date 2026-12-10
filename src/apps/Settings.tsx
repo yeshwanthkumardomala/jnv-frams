@@ -144,6 +144,8 @@ export default function Settings() {
         </section>
       )}
 
+      <ChangePassword />
+
       <section className="panel">
         <div className="panel-h"><h2>Install on this device</h2></div>
         <p className="muted" style={{ marginBottom: 10, fontSize: 14 }}>Add Nivas to the home screen so it opens like an app, full screen, and keeps working without a connection.</p>
@@ -208,6 +210,35 @@ function Rollover() {
         {err && <span style={{ color: 'var(--bad)', fontSize: 14 }}>{err}</span>}
       </form>
       <p className="muted" style={{ fontSize: 13, marginTop: 8 }}>This can't be undone from here. New grade 6 admissions are added with Import students in People.</p>
+    </section>
+  );
+}
+
+function ChangePassword() {
+  const { attest, setOwnPassword, hasOwnPassword, realMe, showToast, viewing } = useStore();
+  const [cur, setCur] = useState('');
+  const [a, setA] = useState('');
+  const [b, setB] = useState('');
+  const [msg, setMsg] = useState('');
+  if (viewing) return null;
+  const go = (e: any) => {
+    e.preventDefault();
+    if (!attest(cur)) return setMsg('Your current password is wrong.');
+    if (a.length < 8) return setMsg('Use at least 8 characters.');
+    if (a === '123456') return setMsg('Choose something other than the common password.');
+    if (a !== b) return setMsg('The two new passwords do not match.');
+    setOwnPassword(a); setCur(''); setA(''); setB(''); setMsg(''); showToast('Password changed');
+  };
+  return (
+    <section className="panel">
+      <div className="panel-h"><h2>My password</h2><span className="muted" style={{ fontSize: 13 }}>{hasOwnPassword(realMe.id) ? 'You use your own password' : 'Still the common test password'}</span></div>
+      <form className="toolrow" onSubmit={go}>
+        <input className="input" type="password" autoComplete="current-password" placeholder="Current password" value={cur} onChange={(e) => setCur(e.target.value)} style={{ width: 190 }} aria-label="Current password" />
+        <input className="input" type="password" autoComplete="new-password" placeholder="New password" value={a} onChange={(e) => setA(e.target.value)} style={{ width: 190 }} aria-label="New password" />
+        <input className="input" type="password" autoComplete="new-password" placeholder="Repeat new password" value={b} onChange={(e) => setB(e.target.value)} style={{ width: 190 }} aria-label="Repeat new password" />
+        <button className="btn btn-pri">Change password</button>
+        {msg && <span style={{ color: 'var(--bad)', fontSize: 14 }}>{msg}</span>}
+      </form>
     </section>
   );
 }
