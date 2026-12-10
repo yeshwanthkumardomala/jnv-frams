@@ -1,0 +1,207 @@
+'use client';
+import { Fragment } from 'react';
+import { useStore } from '@/lib/store';
+import { useNav } from '@/components/Shell';
+import Icon from '@/components/Icon';
+import { Chip } from '@/components/ui';
+import { HOUSES, SESSIONS, CLASSES, today, fmtDay, fmtStamp } from '@/lib/data';
+
+export default function Home() {
+  const { d, me, activeStudents, unaccounted, can, emp } = useStore();
+  const { go } = useNav();
+  const T = today();
+  const out = d.passes.filter((p) => p.status === 'Out');
+  const sick = d.health.filter((h) => !h.out);
+  const missing = unaccounted();
+  const total = activeStudents.length;
+  const onCampus = total - out.length - sick.length - missing.length;
+  const segs = [
+    { label: 'On campus', v: onCampus, c: 'var(--brand)' },
+    { label: 'Off campus on a pass', v: out.length, c: 'var(--accent)' },
+    { label: 'In the health room', v: sick.length, c: 'var(--info)' },
+    { label: 'Not accounted for', v: missing.length, c: 'var(--bad)' },
+  ];
+
+  const nowS = `${T}T${new Date().toTimeString().slice(0, 5)}`;
+  const overdue = out.filter((p) => p.ret < nowS);
+  const reqPasses = d.passes.filter((p) => p.status === 'Requested');
+  const reqLeave = d.leaves.filter((l) => l.status === 'Pending');
+  const pendingClasses = CLASSES.filter((c) => !d.att[`${c}|${T}`]?.submitted);
+  const dutyToday = d.duty[T];
+
+  const todo = [
+    missing.length > 0 && { icon: 'hostel', tone: 'bad', title: `${missing.length} student${missing.length > 1 ? 's' : ''} not accounted for`, sub: missing.map((m) => `${m.name} (${m.house}, ${m.session})`).join(', '), act: () => go('hostel') },
+    overdue.length > 0 && { icon: 'passes', tone: 'bad', title: `${overdue.length} campus pass overdue`, sub: 'Expected back earlier today', act: () => go('passes', { folder: 'overdue' }) },
+    can('approvePass') && reqPasses.length > 0 && { icon: 'passes', tone: 'warn', title: `${reqPasses.length} campus passes to approve`, sub: 'Requested by house masters', act: () => go('desk', { folder: 'action' }) },
+    can('approveLeave') && reqLeave.length > 0 && { icon: 'calendar', tone: 'warn', title: `${reqLeave.length} leave requests`, sub: 'Staff leave waiting for a decision', act: () => go('desk', { folder: 'action' }) },
+    pendingClasses.length > 0 && { icon: 'attendance', tone: 'info', title: `${pendingClasses.length} classes yet to mark attendance`, sub: pendingClasses.slice(0, 6).join(', ') + (pendingClasses.length > 6 ? '…' : ''), act: () => go('attendance') },
+    dutyToday && dutyToday.status === 'Draft' && { icon: 'dutylog', tone: 'info', title: 'Duty log in progress', sub: `${emp(dutyToday.officer)?.name} · ${Object.values(dutyToday.checks).filter((c: any) => c.done).length} of 12 checkpoints`, act: () => go('dutylog') },
+  ].filter(Boolean) as any[];
+
+  const agenda = [
+    ...d.events.filter((e) => e.date === T).map((e) => ({ t: e.start, title: e.title, sub: `${e.start}–${e.end}` })),
+    { t: '06:15', title: 'Morning check-in', sub: 'All houses' },
+    { t: '16:30', title: 'Games check-in', sub: 'Playground' },
+    { t: '18:30', title: 'Evening study', sub: 'Grades 6–12' },
+    { t: '21:30', title: 'Night check-in', sub: 'All houses' },
+  ].sort((a, b) => a.t.localeCompare(b.t));
+
+  const tone: Record<string, string> = { bad: 'var(--bad-soft)', warn: 'var(--accent-soft)', info: 'var(--info-soft)' };
+  const toneInk: Record<string, string> = { bad: 'var(--bad)', warn: 'var(--accent)', info: 'var(--info)' };
+
+  return (
+    <div className="dash">
+      <div className="dash-h">
+        <div>
+          <h1>Good {new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 17 ? 'afternoon' : 'evening'}, {me?.name?.split(' ')[0]}</h1>
+          <p>{fmtDay(T)} · {total} students in residence · {d.staff.length} staff</p>
+        </div>
+        <div className="toolrow">
+          <button className="btn" onClick={() => go('passes', { compose: true })}>
+            <Icon n="plus" s={17} /> New pass
+          </button>
+          <button className="btn btn-pri" onClick={() => go('hostel')}>
+            <Icon n="hostel" s={17} /> Start check-in
+          </button>
+        </div>
+      </div>
+
+      <section className="panel headcount" aria-label="Where students are right now">
+        <div className="panel-h">
+          <h2>Where students are right now</h2>
+          <span className="muted" style={{ fontSize: 13 }}>Updates with every pass, check-in and admission</span>
+        </div>
+        <div className="hc-figs">
+          {segs.map((s) => (
+            <div key={s.label} className="hc-fig" style={{ ['--c' as any]: s.c }}>
+              <b>{s.v}</b>
+              <span>{s.label}</span>
+            </div>
+          ))}
+        </div>
+        <div className="hc-bar" role="img" aria-label={segs.map((s) => `${s.label} ${s.v}`).join(', ')}>
+          {segs.filter((s) => s.v > 0).map((s) => (
+            <i key={s.label} style={{ flex: s.v, ['--c' as any]: s.c }} title={`${s.label}: ${s.v}`} />
+          ))}
+        </div>
+        <div className="hc-foot">
+          <span>0</span>
+          <span>{total} students</span>
+        </div>
+      </section>
+
+      <div className="dash-grid">
+        <div className="dash-col">
+          <section className="panel">
+            <div className="panel-h">
+              <h2>Needs attention</h2>
+              <span className="muted" style={{ fontSize: 13 }}>{todo.length} items</span>
+            </div>
+            {todo.length === 0 ? (
+              <p className="muted">All clear for now.</p>
+            ) : (
+              <ul className="todo">
+                {todo.map((t, i) => (
+                  <li key={i}>
+                    <span className="ti" style={{ background: tone[t.tone], color: toneInk[t.tone] }}>
+                      <Icon n={t.icon} s={18} />
+                    </span>
+                    <span className="tt">
+                      <b>{t.title}</b>
+                      <small>{t.sub}</small>
+                    </span>
+                    <button className="btn" onClick={t.act}>Open</button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <section className="panel">
+            <div className="panel-h">
+              <h2>Hostel check-ins today</h2>
+              <button className="link" onClick={() => go('hostel')}>Open hostel</button>
+            </div>
+            <div className="grid-checkin">
+              <span />
+              {HOUSES.map((h) => (
+                <span key={h} className="gh">{h}</span>
+              ))}
+              {SESSIONS.map((s) => (
+                <Fragment key={s}>
+                  <span className="gr">{s}</span>
+                  {HOUSES.map((h) => {
+                    const c = d.checkins.find((x) => x.date === T && x.house === h && x.session === s);
+                    const miss = c ? Object.values(c.marks).filter((m) => m === 'M').length : 0;
+                    const cls = !c ? '' : c.status === 'open' ? 'open' : miss ? 'miss' : 'done';
+                    return (
+                      <span key={s + h} className={`cell ${cls}`}>
+                        {!c ? '—' : c.status === 'open' ? 'Open' : miss ? `${miss} missing` : 'All in'}
+                      </span>
+                    );
+                  })}
+                </Fragment>
+              ))}
+            </div>
+          </section>
+        </div>
+
+        <div className="dash-col">
+          <section className="panel">
+            <div className="panel-h">
+              <h2>Today</h2>
+              <button className="link" onClick={() => go('calendar')}>Calendar</button>
+            </div>
+            <ul className="agenda">
+              {agenda.map((a, i) => (
+                <li key={i}>
+                  <span className="at">{a.t}</span>
+                  <span className="ab">
+                    <b>{a.title}</b>
+                    <small>{a.sub}</small>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section className="panel">
+            <div className="panel-h">
+              <h2>Latest notices</h2>
+              <button className="link" onClick={() => go('desk', { folder: 'notices' })}>All notices</button>
+            </div>
+            <ul className="agenda">
+              {d.notices.slice(0, 3).map((n) => (
+                <li key={n.id} style={{ gridTemplateColumns: 'minmax(0,1fr) auto' }}>
+                  <span className="ab">
+                    <b>{n.title}</b>
+                    <small>{emp(n.by)?.name} · {fmtDay(n.date)}</small>
+                  </span>
+                  <Chip tone={n.reads.includes(me?.id) ? 'muted' : 'ok'}>{n.reads.includes(me?.id) ? 'Read' : 'New'}</Chip>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section className="panel">
+            <div className="panel-h">
+              <h2>Recent activity</h2>
+              {can('audit') && <button className="link" onClick={() => go('audit')}>Audit trail</button>}
+            </div>
+            <ul className="agenda">
+              {d.audit.slice(0, 5).map((a, i) => (
+                <li key={i}>
+                  <span className="at" style={{ fontSize: 13 }}>{a.at.slice(11, 16)}</span>
+                  <span className="ab">
+                    <b style={{ fontWeight: 500 }}>{a.what}</b>
+                    <small>{emp(a.by)?.name} · {a.area} · {fmtStamp(a.at).split(',')[0]}</small>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
+      </div>
+    </div>
+  );
+}
