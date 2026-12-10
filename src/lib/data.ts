@@ -1,0 +1,326 @@
+// Sample data generator. Everything here is fictional.
+
+export const HOUSES = ['Amber', 'Teal', 'Indigo', 'Coral'] as const;
+export const HOUSE_COLOR: Record<string, string> = {
+  Amber: '#d48a1e',
+  Teal: '#14857f',
+  Indigo: '#4a52b0',
+  Coral: '#d0533d',
+};
+export const SESSIONS = ['Morning', 'Games', 'Evening study', 'Night'] as const;
+export const GRADES = ['6', '7', '8', '9', '10', '11', '12'];
+export const CLASSES: string[] = GRADES.flatMap((g) => ['A', 'B'].map((s) => `${g}${s}`));
+export const PASS_REASONS = ['Home visit', 'Medical appointment', 'Family event', 'Sports meet', 'Exam centre'];
+export const DUTY_CHECKS = [
+  'Wake-up bell',
+  'Morning exercise',
+  'Assembly',
+  'Breakfast',
+  'Classes begin',
+  'Lunch',
+  'Games period',
+  'Evening snacks',
+  'Evening study',
+  'Dinner',
+  'Night check-in',
+  'Lights out',
+];
+
+const FIRST = ['Aarav','Diya','Kabir','Meera','Rohan','Ananya','Vikram','Isha','Arjun','Sana','Dev','Kavya','Nikhil','Riya','Aditya','Pooja','Rahul','Tara','Siddharth','Neha','Karthik','Lakshmi','Imran','Zoya','Joel','Maria','Harpreet','Simran','Varun','Asha','Manoj','Divya','Ravi','Sneha','Yash','Anjali','Farhan','Priya','Gautam','Nisha'];
+const LAST = ['Sharma','Reddy','Iyer','Khan','Das','Patel','Nair','Singh','Rao','Menon','Gupta','Joshi','Kumar','Thomas','Bose','Pillai','Verma','Shetty','Naidu','Mehta'];
+
+export const pad = (n: number, l = 2) => String(n).padStart(l, '0');
+export const ymd = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+export const today = () => ymd(new Date());
+export const hm = (d = new Date()) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+export const nowStamp = () => `${today()}T${hm()}`;
+export const addDays = (s: string, n: number) => {
+  const [y, m, d] = s.split('-').map(Number);
+  return ymd(new Date(y, m - 1, d + n));
+};
+export const fmtDate = (s: string) => {
+  const [y, m, d] = s.slice(0, 10).split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+};
+export const fmtDay = (s: string) => {
+  const [y, m, d] = s.slice(0, 10).split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
+};
+export const fmtStamp = (s: string) => (s ? `${fmtDate(s)}, ${s.slice(11, 16)}` : '');
+export const initials = (n: string) => n.split(' ').map((p) => p[0]).slice(0, 2).join('').toUpperCase();
+
+export type Role = 'principal' | 'teacher' | 'warden' | 'gate' | 'office' | 'nurse';
+export const ROLES: { id: Role; label: string }[] = [
+  { id: 'principal', label: 'Principal' },
+  { id: 'teacher', label: 'Class teacher' },
+  { id: 'warden', label: 'House master' },
+  { id: 'gate', label: 'Gate desk' },
+  { id: 'office', label: 'Office' },
+  { id: 'nurse', label: 'Nurse' },
+];
+
+export const PERMS: Record<string, { label: string; roles: Role[] }> = {
+  approvePass: { label: 'Approve campus passes', roles: ['principal'] },
+  requestPass: { label: 'Request campus passes', roles: ['principal', 'teacher', 'warden'] },
+  gate: { label: 'Record exits and returns', roles: ['gate', 'principal'] },
+  checkin: { label: 'Run hostel check-ins', roles: ['warden', 'principal'] },
+  classAtt: { label: 'Mark class attendance', roles: ['teacher', 'principal'] },
+  editPeople: { label: 'Add and edit records', roles: ['office', 'principal'] },
+  health: { label: 'Admit and discharge (health room)', roles: ['nurse', 'warden', 'principal'] },
+  duty: { label: 'Write the duty log', roles: ['principal', 'teacher', 'warden'] },
+  ackDuty: { label: 'Sign off duty logs', roles: ['principal'] },
+  notices: { label: 'Publish notices', roles: ['principal', 'office'] },
+  approveLeave: { label: 'Approve staff leave', roles: ['principal'] },
+  audit: { label: 'View the audit trail', roles: ['principal'] },
+  settings: { label: 'Change school settings', roles: ['principal'] },
+};
+
+export function schoolDays(n: number, before = today()) {
+  const out: string[] = [];
+  let d = addDays(before, -1);
+  while (out.length < n) {
+    const [y, m, dd] = d.split('-').map(Number);
+    if (new Date(y, m - 1, dd).getDay() !== 0) out.unshift(d);
+    d = addDays(d, -1);
+  }
+  return out;
+}
+
+export function makeSeed() {
+  let s = 20261;
+  const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const pick = <T,>(a: readonly T[]) => a[Math.floor(r() * a.length)];
+  const T = today();
+
+  const students: any[] = [];
+  let n = 1;
+  CLASSES.forEach((c, ci) => {
+    const gi = Math.floor(ci / 2);
+    for (let i = 1; i <= 18; i++) {
+      const ln = pick(LAST);
+      students.push({
+        id: `ST${pad(n, 4)}`,
+        name: `${pick(FIRST)} ${ln}`,
+        cls: c,
+        roll: i,
+        house: HOUSES[Math.floor(r() * 4)],
+        room: `${pick(['N', 'S', 'E', 'W'])}-${100 + Math.floor(r() * 24) + 1}`,
+        blood: pick(['A+', 'B+', 'O+', 'AB+', 'O-', 'A-']),
+        dob: `${2015 - gi}-${pad(1 + Math.floor(r() * 12))}-${pad(1 + Math.floor(r() * 28))}`,
+        guardian: `${pick(FIRST)} ${ln}`,
+        relation: pick(['Father', 'Mother', 'Guardian']),
+        phone: `+91 90000 ${pad(10000 + n, 5)}`,
+        status: n % 97 === 0 ? 'Transferred' : 'Active',
+        joined: `${2026 - (gi % 3)}-06-${pad(1 + Math.floor(r() * 20))}`,
+      });
+      n++;
+    }
+  });
+
+  const STAFF_DEF: [string, string, Role | 'staff', string?][] = [
+    ['Principal', 'Leadership', 'principal'],
+    ['Vice principal', 'Leadership', 'principal'],
+    ['House master', 'Teaching', 'warden', 'Amber'],
+    ['House master', 'Teaching', 'warden', 'Teal'],
+    ['House master', 'Teaching', 'warden', 'Indigo'],
+    ['House master', 'Teaching', 'warden', 'Coral'],
+    ['Senior teacher, Mathematics', 'Teaching', 'teacher'],
+    ['Senior teacher, Physics', 'Teaching', 'teacher'],
+    ['Senior teacher, Chemistry', 'Teaching', 'teacher'],
+    ['Senior teacher, Biology', 'Teaching', 'teacher'],
+    ['Senior teacher, English', 'Teaching', 'teacher'],
+    ['Teacher, Hindi', 'Teaching', 'teacher'],
+    ['Teacher, Social science', 'Teaching', 'teacher'],
+    ['Teacher, Mathematics', 'Teaching', 'teacher'],
+    ['Teacher, Computer science', 'Teaching', 'teacher'],
+    ['Teacher, Physical education', 'Teaching', 'teacher'],
+    ['Teacher, Art', 'Teaching', 'teacher'],
+    ['Teacher, Music', 'Teaching', 'teacher'],
+    ['Librarian', 'Teaching', 'teacher'],
+    ['Counsellor', 'Teaching', 'teacher'],
+    ['Office manager', 'Office', 'office'],
+    ['Office assistant', 'Office', 'office'],
+    ['Nurse', 'Support', 'nurse'],
+    ['Catering lead', 'Support', 'staff'],
+    ['Gate desk', 'Support', 'gate'],
+    ['Gate desk', 'Support', 'gate'],
+  ];
+  const staff = STAFF_DEF.map(([title, area, role, house], i) => ({
+    id: `EM${pad(i + 1, 3)}`,
+    name: `${pick(FIRST)} ${pick(LAST)}`,
+    title: house ? `${title} · ${house}` : title,
+    area,
+    role,
+    house: house || null,
+    classOf: i >= 6 && i <= 19 ? CLASSES[i - 6] : null,
+    phone: `+91 90001 ${pad(20000 + i, 5)}`,
+    email: `staff${pad(i + 1, 2)}@sample.school`,
+    joined: `${2015 + (i % 10)}-07-01`,
+    status: 'Active',
+  }));
+  const roleUser: Record<Role, string> = {
+    principal: 'EM001',
+    teacher: 'EM013',
+    warden: 'EM003',
+    gate: 'EM025',
+    office: 'EM021',
+    nurse: 'EM023',
+  };
+
+  const active = students.filter((x) => x.status === 'Active');
+  const days = schoolDays(10);
+
+  const att: Record<string, any> = {};
+  days.forEach((d) =>
+    CLASSES.forEach((c) => {
+      const marks: Record<string, string> = {};
+      active.filter((x) => x.cls === c).forEach((x) => {
+        const v = r();
+        marks[x.id] = v < 0.93 ? 'P' : v < 0.97 ? 'A' : 'L';
+      });
+      att[`${c}|${d}`] = { marks, by: staff[6 + CLASSES.indexOf(c)].id, submitted: true };
+    }),
+  );
+  CLASSES.slice(0, 6).forEach((c) => {
+    const marks: Record<string, string> = {};
+    active.filter((x) => x.cls === c).forEach((x) => (marks[x.id] = r() < 0.95 ? 'P' : 'A'));
+    att[`${c}|${T}`] = { marks, by: staff[6 + CLASSES.indexOf(c)].id, submitted: true };
+  });
+
+  const passes: any[] = [];
+  let pid = 1;
+  const mkPass = (st: string, outD: string, outT: string, retD: string, retT: string, status: string, extra: any = {}) => {
+    const stu = pick(active);
+    passes.push({
+      id: `CP-${pad(pid++, 4)}`,
+      sid: stu.id,
+      reason: pick(PASS_REASONS),
+      out: `${outD}T${outT}`,
+      ret: `${retD}T${retT}`,
+      escort: stu.guardian,
+      relation: stu.relation,
+      status,
+      requestedBy: 'EM003',
+      created: `${addDays(outD, -1)}T16:20`,
+      history: [{ at: `${addDays(outD, -1)}T16:20`, what: 'Requested' }],
+      ...extra,
+    });
+  };
+  for (let i = 0; i < 6; i++) mkPass('', addDays(T, -6 + i), '09:30', addDays(T, -5 + i), '17:00', 'Returned');
+  mkPass('', T, '07:30', T, '12:00', 'Out');
+  mkPass('', T, '09:00', addDays(T, 1), '18:00', 'Out');
+  mkPass('', addDays(T, 1), '10:00', addDays(T, 2), '17:00', 'Approved');
+  mkPass('', addDays(T, 1), '08:00', addDays(T, 1), '15:00', 'Requested');
+  mkPass('', addDays(T, 2), '09:00', addDays(T, 3), '17:00', 'Requested');
+  mkPass('', addDays(T, 2), '14:00', addDays(T, 2), '19:00', 'Requested');
+  mkPass('', addDays(T, -2), '10:00', addDays(T, -2), '16:00', 'Declined');
+  passes.forEach((p) => {
+    if (['Approved', 'Out', 'Returned'].includes(p.status)) p.history.push({ at: p.created.slice(0, 11) + '18:05', what: 'Approved' });
+    if (['Out', 'Returned'].includes(p.status)) p.history.push({ at: p.out, what: 'Left campus' });
+    if (p.status === 'Returned') p.history.push({ at: p.ret, what: 'Returned' });
+    if (p.status === 'Declined') p.history.push({ at: p.created.slice(0, 11) + '18:05', what: 'Declined' });
+  });
+
+  const outIds = new Set(passes.filter((p) => p.status === 'Out').map((p) => p.sid));
+  const health: any[] = [];
+  const free = active.filter((x) => !outIds.has(x.id));
+  [
+    [T, '08:40', null, 'Fever, 38.4°C. Rest and fluids.'],
+    [T, '11:15', null, 'Sprained ankle in games. Ice pack.'],
+    [addDays(T, -1), '20:10', addDays(T, -1) + 'T22:00', 'Headache. Discharged after rest.'],
+    [addDays(T, -3), '09:00', addDays(T, -2) + 'T09:00', 'Stomach upset. Observed overnight.'],
+  ].forEach(([d, t, out, note], i) => {
+    const stu = free[30 + i * 17];
+    health.push({ id: `HR-${pad(i + 1, 3)}`, sid: stu.id, in: `${d}T${t}`, out, note, by: 'EM023' });
+  });
+  const sickIds = new Set(health.filter((h) => !h.out).map((h) => h.sid));
+
+  const checkins: any[] = [];
+  let cid = 1;
+  days.slice(-7).forEach((d) =>
+    HOUSES.forEach((h) => {
+      const marks: Record<string, string> = {};
+      active.filter((x) => x.house === h).forEach((x) => (marks[x.id] = r() < 0.985 ? 'P' : 'M'));
+      checkins.push({ id: `CI-${cid++}`, date: d, house: h, session: 'Night', marks, status: 'closed', by: staff[2 + HOUSES.indexOf(h)].id, closedAt: `${d}T21:40` });
+    }),
+  );
+  HOUSES.forEach((h, hi) => {
+    const marks: Record<string, string> = {};
+    let missed = 0;
+    active.filter((x) => x.house === h).forEach((x) => {
+      if (outIds.has(x.id)) marks[x.id] = 'Pass';
+      else if (sickIds.has(x.id)) marks[x.id] = 'Sick';
+      else if (h === 'Coral' && missed < 1 && r() < 0.2) {
+        marks[x.id] = 'M';
+        missed++;
+      } else marks[x.id] = 'P';
+    });
+    checkins.push({ id: `CI-${cid++}`, date: T, house: h, session: 'Morning', marks, status: 'closed', by: staff[2 + hi].id, closedAt: `${T}T06:20` });
+  });
+
+  const cards: Record<string, string> = {};
+  active.forEach((x) => (cards[x.id] = Number(x.cls.slice(0, -1)) <= 10 ? 'Issued' : 'Draft'));
+
+  const staffAtt: Record<string, Record<string, string>> = { [T]: {} };
+  staff.forEach((e, i) => {
+    if (i < 19) staffAtt[T][e.id] = i === 9 ? 'Leave' : i === 15 ? 'Duty' : 'P';
+  });
+
+  const leaves = [
+    { id: 'LV-01', eid: 'EM010', from: T, to: addDays(T, 1), type: 'Casual', reason: 'Family function', status: 'Approved' },
+    { id: 'LV-02', eid: 'EM014', from: addDays(T, 3), to: addDays(T, 3), type: 'Casual', reason: 'Bank work', status: 'Pending' },
+    { id: 'LV-03', eid: 'EM018', from: addDays(T, 5), to: addDays(T, 7), type: 'Earned', reason: 'Travel home', status: 'Pending' },
+    { id: 'LV-04', eid: 'EM008', from: addDays(T, -9), to: addDays(T, -8), type: 'Medical', reason: 'Fever', status: 'Approved' },
+  ];
+
+  const duty: Record<string, any> = {};
+  const y = days[days.length - 1];
+  const fullChecks: Record<string, any> = {};
+  DUTY_CHECKS.forEach((c, i) => (fullChecks[c] = { done: true, time: `${pad(5 + i * 1.4 | 0)}:${pad((i * 17) % 60)}`, remark: '' }));
+  duty[y] = { officer: 'EM012', checks: fullChecks, incidents: 'None.', visitors: 'Two parents met house masters, 16:00–17:00.', handover: 'Health room has one student under observation.', status: 'Signed off', signedBy: 'EM001' };
+  const todayChecks: Record<string, any> = {};
+  DUTY_CHECKS.slice(0, 4).forEach((c, i) => (todayChecks[c] = { done: true, time: ['05:30', '06:00', '07:40', '08:05'][i], remark: i === 2 ? 'Assembly on science week' : '' }));
+  duty[T] = { officer: 'EM013', checks: todayChecks, incidents: '', visitors: '', handover: '', status: 'Draft', signedBy: null };
+
+  const notices = [
+    { id: 'NT-03', title: 'Science week starts Monday', body: 'Each class presents one working model in the main hall, 10:00–13:00. Class teachers to share team lists by Friday.', date: T, by: 'EM001', audience: 'All staff', reads: ['EM001', 'EM002', 'EM007', 'EM008', 'EM011'] },
+    { id: 'NT-02', title: 'Revised evening study timings', body: 'From this week evening study runs 18:30–20:00 for grades 9–12 and 18:30–19:30 for grades 6–8.', date: addDays(T, -2), by: 'EM001', audience: 'All staff', reads: staff.slice(0, 18).map((e) => e.id) },
+    { id: 'NT-01', title: 'Water tank cleaning on Saturday', body: 'Supply will be off 09:00–13:00 in the north and east blocks. House masters to inform students.', date: addDays(T, -5), by: 'EM021', audience: 'House masters', reads: staff.slice(0, 24).map((e) => e.id) },
+  ];
+
+  const events = [
+    { id: 'EV1', title: 'Science week', date: addDays(T, 3), start: '10:00', end: '13:00', kind: 'event' },
+    { id: 'EV2', title: 'Parent visiting day', date: addDays(T, 5), start: '14:00', end: '17:00', kind: 'event' },
+    { id: 'EV3', title: 'Staff meeting', date: addDays(T, 1), start: '16:00', end: '17:00', kind: 'meeting' },
+    { id: 'EV4', title: 'House football final', date: addDays(T, 2), start: '16:30', end: '18:00', kind: 'event' },
+    { id: 'EV5', title: 'Unit test, grade 10', date: T, start: '09:00', end: '10:30', kind: 'exam' },
+  ];
+
+  const audit = [
+    { at: `${T}T06:20`, by: 'EM006', role: 'warden', area: 'Hostel', what: 'Closed Morning check-in · Coral' },
+    { at: `${T}T07:31`, by: 'EM025', role: 'gate', area: 'Passes', what: 'Recorded exit · CP-0007' },
+    { at: `${T}T08:42`, by: 'EM023', role: 'nurse', area: 'Health', what: 'Admitted HR-001' },
+    { at: `${T}T09:05`, by: 'EM007', role: 'teacher', area: 'Attendance', what: 'Submitted attendance · 6A' },
+    { at: `${addDays(T, -1)}T21:40`, by: 'EM003', role: 'warden', area: 'Hostel', what: 'Closed Night check-in · Amber' },
+  ];
+
+  const notifs = [
+    { id: 'N1', at: `${T}T06:21`, text: 'Morning check-in, Coral: 1 student not accounted for', read: false },
+    { id: 'N2', at: `${T}T08:42`, text: 'Health room admission recorded', read: false },
+    { id: 'N3', at: `${addDays(T, -1)}T18:10`, text: 'Three campus passes waiting for approval', read: true },
+  ];
+
+  return {
+    v: 1,
+    school: { name: 'Greenfield Residential School', year: '2026–27', city: 'Sample city' },
+    students, staff, roleUser, att, passes, health, checkins, cards, staffAtt, leaves, duty, notices, events, audit, notifs,
+  };
+}
+
+export type Data = ReturnType<typeof makeSeed>;
+
+// SHA-256 token for an ID card, computed with Web Crypto.
+export async function cardToken(id: string, salt = 'nivas-sample-salt') {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${salt}:${id}`));
+  return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+}

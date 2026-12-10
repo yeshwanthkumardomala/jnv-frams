@@ -1,0 +1,50 @@
+'use client';
+import { StoreProvider } from '@/lib/store';
+import Shell, { NavProvider, useNav } from '@/components/Shell';
+import Home from '@/apps/Home';
+import Desk from '@/apps/Desk';
+import CalendarApp from '@/apps/Calendar';
+import People from '@/apps/People';
+import Attendance from '@/apps/Attendance';
+import Hostel from '@/apps/Hostel';
+import Passes from '@/apps/Passes';
+import Health from '@/apps/Health';
+import DutyLog from '@/apps/DutyLog';
+import Reports from '@/apps/Reports';
+import Audit from '@/apps/Audit';
+import Labs from '@/apps/Labs';
+import Settings from '@/apps/Settings';
+
+const VIEWS: Record<string, () => JSX.Element> = {
+  home: Home,
+  desk: Desk,
+  calendar: CalendarApp,
+  people: People,
+  attendance: Attendance,
+  hostel: Hostel,
+  passes: Passes,
+  health: Health,
+  dutylog: DutyLog,
+  reports: Reports,
+  audit: Audit,
+  labs: Labs,
+  settings: Settings,
+};
+
+function Router() {
+  const { app } = useNav();
+  const V = VIEWS[app] || Home;
+  return <V key={app} />;
+}
+
+export default function Page() {
+  return (
+    <StoreProvider>
+      <NavProvider>
+        <Shell>
+          <Router />
+        </Shell>
+      </NavProvider>
+    </StoreProvider>
+  );
+}
