@@ -177,9 +177,9 @@ export default function Settings() {
 
       {editable && (
         <section className="panel">
-          <div className="panel-h"><h2>Sample data</h2></div>
-          <p className="muted" style={{ marginBottom: 12 }}>Student records are fictional. Staff names and posts are the school's; contact details are not stored here. Everything is kept only in this browser. Reset brings back the original sample records.</p>
-          <Confirm label="Reset sample data" onConfirm={() => { reset(); showToast('Sample data reset'); }} />
+          <div className="panel-h"><h2>Reset data</h2></div>
+          <p className="muted" style={{ marginBottom: 12 }}>Reset brings this device back to the starting records. Use only if you are sure.</p>
+          <Confirm label="Reset data" onConfirm={() => { reset(); showToast('Data reset'); }} />
         </section>
       )}
     </div>

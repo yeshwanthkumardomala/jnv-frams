@@ -7,7 +7,7 @@ import type { ReactNode } from 'react';
 
 export const metadata = {
   title: 'Nivas Campus',
-  description: 'Campus operations workspace for Jawahar Navodaya Vidyalaya, Rangareddy (prototype with sample records).',
+  description: 'Campus operations workspace for Jawahar Navodaya Vidyalaya, Rangareddy.',
 };
 
 export const viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover', themeColor: '#33170a' };
@@ -19,7 +19,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <meta name="claude:viewport-fit-sides" content="cover" />
         <meta
           name="claude:search"
-          content="Nivas Campus is a campus operations app prototype for Jawahar Navodaya Vidyalaya, Rangareddy. It works like a mail client: an app bar, folders, a list and a reading pane, for attendance, hostel check-ins, campus passes, the health room, duty logs, notices and reports. Deep green app bar, light working panes, student records are fictional samples. Installs on a phone as an app."
+          content="Nivas Campus is a campus operations app for Jawahar Navodaya Vidyalaya, Rangareddy. It works like a mail client: an app bar, folders, a list and a reading pane, for attendance, hostel check-ins, campus passes, the health room, duty logs, notices and reports. Deep green app bar, light working panes. Installs on a phone as an app."
         />
         <link rel="manifest" href="manifest.webmanifest" />
         <link rel="icon" href="favicon.png" type="image/png" />

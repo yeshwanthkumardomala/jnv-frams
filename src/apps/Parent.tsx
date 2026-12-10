@@ -119,7 +119,7 @@ export default function Parent() {
       {tab === 'ach' && (
         <Panel title="Achievements">
           <Tbl head={['Date', 'Area', 'Achievement', 'Level']} rows={ach.map((x) => [fmtDay(x[0]), x[1], x[2], <Chip key={x[2]} tone="ok">{x[3]}</Chip>])} empty="No achievements recorded yet." />
-          <p className="muted" style={{ fontSize: 13, marginTop: 8 }}>{real.length ? 'Added by your child\'s teachers.' : 'Sample entries. Teachers add real ones from the Achievements app.'}</p>
+          <p className="muted" style={{ fontSize: 13, marginTop: 8 }}>{real.length ? 'Added by your child\'s teachers.' : 'Prizes and good work your child\'s teachers record will appear here.'}</p>
         </Panel>
       )}
       {tab === 'report' && (

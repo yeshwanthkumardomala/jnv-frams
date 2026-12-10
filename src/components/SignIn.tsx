@@ -123,9 +123,6 @@ export default function SignIn() {
         <InstallBox onHelp={() => setPage('install')} />
         {demoOpen && <DemoPopup onClose={() => { setDemoOpen(false); try { localStorage.setItem('nivas-demo-seen', '1'); } catch {} }} />}
         <p className="muted si-credit">Developed by Sidya.works</p>
-        <p className="muted" style={{ fontSize: 12.5, marginTop: 16, display: 'flex', gap: 6 }}>
-          <Icon n="shield" s={15} /> Test workspace. Student records are fictional; data stays in this browser.
-        </p>
         <p style={{ fontSize: 13, marginTop: 10, display: 'flex', gap: 14 }}>
           <button type="button" className="link" onClick={() => setPage('signup')}>Request an account</button>
           <button type="button" className="link" onClick={() => setPage('help')}>Help</button>
@@ -155,7 +152,7 @@ export default function SignIn() {
                     <p>Only school staff can sign in. Each person sees what their role needs: a cook sees duties and the staff room, not student health records.</p>
                     <p>Every change is recorded with who made it and when. The principal can review this trail.</p>
                     <p>ID cards carry a scrambled code (SHA-256), never a name, phone number or address.</p>
-                    <p>This test version keeps everything in this browser only. Staff phone numbers and emails are not stored here; they will live in the secure backend.</p>
+                    <p>Your data is kept on this device so the app works without a connection, and is sent securely to the school's cloud when you are online.</p>
                   </>
                 )}
               </div>
