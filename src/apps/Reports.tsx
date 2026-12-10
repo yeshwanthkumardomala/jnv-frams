@@ -1,13 +1,17 @@
 'use client';
+import { useState } from 'react';
 import { useStore } from '@/lib/store';
+import { downloadXlsx } from '@/lib/io';
 import { CLASSES, HOUSES, HOUSE_COLOR, PASS_REASONS, fmtDate, schoolDays, today } from '@/lib/data';
 
 export default function Reports() {
-  const { d, activeStudents } = useStore();
+  const { d, activeStudents, emp, can, showToast } = useStore();
   const T = today();
-  const days = schoolDays(10);
+  const [span, setSpan] = useState(10);
+  const [grade, setGrade] = useState('');
+  const days = schoolDays(span);
 
-  const byClass = CLASSES.map((c) => {
+  const byClass = CLASSES.filter((c) => !grade || c.startsWith(grade)).map((c) => {
     let p = 0, t = 0;
     days.forEach((dd) => Object.values(d.att[`${c}|${dd}`]?.marks || {}).forEach((m) => { t++; if (m !== 'A') p++; }));
     return { c, v: t ? Math.round((p / t) * 1000) / 10 : 0 };
@@ -30,18 +34,55 @@ export default function Reports() {
   const houses = HOUSES.map((h) => ({ h, n: activeStudents.filter((s) => s.house === h).length }));
   const sa = Object.values(d.staffAtt[T] || {});
 
+  function inspection() {
+    const att: (string | number)[][] = [['Grade', ...days, 'Average %']];
+    CLASSES.forEach((c) => {
+      const row: (string | number)[] = [c];
+      let sum = 0, n = 0;
+      days.forEach((dd) => { const m = Object.values(d.att[`${c}|${dd}`]?.marks || {}); const v = m.length ? Math.round((m.filter((x) => x !== 'A').length / m.length) * 1000) / 10 : ''; row.push(v); if (v !== '') { sum += v as number; n++; } });
+      row.push(n ? Math.round((sum / n) * 10) / 10 : '');
+      att.push(row);
+    });
+    const roll: (string | number)[][] = [['Date', 'House', 'Session', 'Present', 'Missing', 'Leave/Sick', 'Taken by']];
+    d.checkins.filter((c) => days.includes(c.date) || c.date === T).forEach((c) => { const v = Object.values(c.marks); roll.push([c.date, c.house, c.session, v.filter((m) => m === 'P').length, v.filter((m) => m === 'M').length, v.filter((m) => m !== 'P' && m !== 'M').length, emp(c.by)?.name || '']); });
+    const passes: (string | number)[][] = [['Pass', 'Student', 'Grade', 'Reason', 'Out', 'Due back', 'Status']];
+    d.passes.forEach((p) => { const st = d.students.find((x) => x.id === p.sid); passes.push([p.id, st?.name || '', st?.cls || '', p.reason, p.out, p.ret, p.status]); });
+    const health: (string | number)[][] = [['Student', 'Grade', 'Complaint', 'In', 'Out']];
+    d.health.forEach((h: any) => { const st = d.students.find((x) => x.id === h.sid); health.push([st?.name || '', st?.cls || '', h.note || '', h.in || '', h.out || '']); });
+    const duties: (string | number)[][] = [['Date', 'Duty', 'Staff', 'Status', 'Checklist']];
+    d.duties.filter((x) => x.date <= T).forEach((x) => duties.push([x.date, x.title, emp(x.assignee)?.name || '', x.status, `${x.checklist.filter((c: any) => c[1]).length}/${x.checklist.length}`]));
+    const mod: (string | number)[][] = [['Date', 'Officer', 'Status']];
+    Object.entries(d.duty).forEach(([dt, v]: any) => mod.push([dt, emp(v.officer)?.name || '', v.status]));
+    const strength: (string | number)[][] = [['House', 'Students'], ...houses.map((h) => [h.h, h.n]), ['Total', activeStudents.length]];
+    downloadXlsx(`inspection-pack-${T}.xlsx`, [
+      { name: 'Strength', rows: strength }, { name: 'Class attendance', rows: att }, { name: 'Hostel roll call', rows: roll },
+      { name: 'Campus passes', rows: passes }, { name: 'Health room', rows: health }, { name: 'Duties', rows: duties }, { name: 'MOD register', rows: mod },
+    ]);
+    showToast('Inspection pack downloaded');
+  }
+
   return (
     <div className="dash">
       <div className="dash-h">
         <div>
-          <h1>Attendance held at {overall}% over the last 10 school days</h1>
-          <p>Grade {low.c} is lowest at {low.v}%. Sample data, {fmtDate(days[0])} to {fmtDate(days[days.length - 1])}.</p>
+          <h1>Attendance held at {overall}% over the last {span} school days</h1>
+          <p>Grade {low.c} is lowest at {low.v}%. {fmtDate(days[0])} to {fmtDate(days[days.length - 1])}.</p>
+        </div>
+        <div className="toolrow no-print">
+          <select value={span} onChange={(e) => setSpan(Number(e.target.value))} style={{ height: 38 }} aria-label="Period">
+            <option value={5}>Last 5 days</option><option value={10}>Last 10 days</option><option value={20}>Last 20 days</option>
+          </select>
+          <select value={grade} onChange={(e) => setGrade(e.target.value)} style={{ height: 38 }} aria-label="Grade">
+            <option value="">All grades</option>{['6', '7', '8', '9', '10', '11', '12'].map((g) => <option key={g} value={g}>Grade {g}</option>)}
+          </select>
+          {can('reports') !== false && <button className="btn btn-pri" onClick={inspection}>Inspection pack (Excel)</button>}
+          <button className="btn" onClick={() => window.print()}>Print</button>
         </div>
       </div>
 
       <div className="rep-grid">
         <section className="panel">
-          <div className="panel-h"><h2>Class attendance, 10 days</h2><span className="muted" style={{ fontSize: 13 }}>Scale starts at {minV}%</span></div>
+          <div className="panel-h"><h2>Class attendance, {span} days</h2><span className="muted" style={{ fontSize: 13 }}>Scale starts at {minV}%</span></div>
           <div className="hbars">
             {byClass.map((x) => (
               <div key={x.c} className={`hbar ${x.v < 92 ? 'low' : ''}`}>

@@ -26,6 +26,8 @@ type Ctx = {
   setOnline: (v: boolean) => void;
   queue: any[];
   syncNow: () => void;
+  retryQueued: (id: number) => void;
+  dropQueued: (id: number) => void;
   stu: (id: string) => any;
   emp: (id: string) => any;
   activeStudents: any[];
@@ -67,10 +69,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setReady(true);
   }, []);
 
+  const showToastRef: { fn?: (m: string) => void } = (globalThis as any).__nivasToast ||= {};
   const persist = (next: Data) => {
     try {
       localStorage.setItem(KEY, JSON.stringify(next));
-    } catch {}
+    } catch (e: any) {
+      if (e?.name === 'QuotaExceededError' || /quota/i.test(String(e?.message))) setTimeout(() => showToastRef.fn?.('This device is out of space for photos. The change shows now but may not survive a reload; remove some photos or wait for the backend.'), 0);
+    }
   };
 
   const me = useMemo(() => d.staff.find((e) => e.id === userId) || d.staff[0], [d, userId]);
@@ -109,6 +114,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   prefsRef.toasts = prefs.toasts;
   const setOnline = (v: boolean) => { setOnlineState(v); if (v) setTimeout(() => setQueue([]), 1200); };
   const syncNow = () => { if (online) setQueue([]); };
+  const retryQueued = (id: number) => setQueue((q) => (onlineRef.online ? q.filter((x) => x.id !== id) : q.map((x) => (x.id === id ? { ...x, tries: x.tries + 1 } : x))));
+  const dropQueued = (id: number) => setQueue((q) => q.filter((x) => x.id !== id));
   const signIn = (login: string, password: string) => {
     const u = d.staff.find((e) => e.login.toLowerCase() === login.trim().toLowerCase());
     if (!u) return 'No account with that staff ID.';
@@ -131,6 +138,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     window.clearTimeout((window as any).__nt);
     (window as any).__nt = window.setTimeout(() => setToast(''), 2600);
   };
+  showToastRef.fn = (t: string) => { setToast(t); window.clearTimeout((window as any).__nt); (window as any).__nt = window.setTimeout(() => setToast(''), 6000); };
 
   const reset = () => {
     const fresh = makeSeed();
@@ -173,7 +181,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     d, role, setRole, me,
     can: (p) => !!PERMS[p] && (PERMS[p].roles.includes(role) || (role === 'vp' && p !== 'settings' && PERMS[p].roles.includes('principal'))),
     update, notify, reset, toast, showToast,
-    signedIn, signIn, signOut, online, setOnline, queue, syncNow, prefs, setPref,
+    signedIn, signIn, signOut, online, setOnline, queue, syncNow, retryQueued, dropQueued, prefs, setPref,
     attest: (pw) => pw === DEMO_PASSWORD,
     stu: (id) => stuMap.get(id),
     emp: (id) => empMap.get(id),

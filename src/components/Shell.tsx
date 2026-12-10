@@ -77,7 +77,7 @@ function useBadges() {
 }
 
 export default function Shell({ children }: { children: ReactNode }) {
-  const { d, role, me, toast, update, signedIn, online, setOnline, queue, syncNow, prefs } = useStore();
+  const { d, role, me, toast, update, signedIn, online, setOnline, queue, syncNow, retryQueued, dropQueued, prefs } = useStore();
   const myApps = appsFor(role);
   const [sync, setSync] = useState(false);
   const { app, go } = useNav();
@@ -252,7 +252,11 @@ export default function Shell({ children }: { children: ReactNode }) {
                   {queue.map((q) => (
                     <li key={q.id} style={{ gridTemplateColumns: 'minmax(0,1fr) auto' }}>
                       <span className="ab"><b style={{ fontWeight: 500 }}>{q.what}</b><small>{q.area} · {fmtStamp(q.at)}</small></span>
-                      <Chip tone="warn">Queued</Chip>
+                      <span className="toolrow" style={{ gap: 6 }}>
+                        <Chip tone={q.tries ? 'bad' : 'warn'}>{q.tries ? `Failed ×${q.tries}` : 'Queued'}</Chip>
+                        <button className="btn" style={{ height: 30, padding: '0 10px', fontSize: 13 }} onClick={() => retryQueued(q.id)}>Retry</button>
+                        <button className="btn" style={{ height: 30, padding: '0 10px', fontSize: 13 }} title="Remove from the outbox. The change stays on this device only." onClick={() => dropQueued(q.id)}>Discard</button>
+                      </span>
                     </li>
                   ))}
                 </ul>

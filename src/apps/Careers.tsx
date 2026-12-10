@@ -15,6 +15,11 @@ export default function Careers() {
   const [who, setWho] = useState(seniors[0]?.id);
   const [qi, setQi] = useState(0);
   const [f, setF] = useState({ area: '', route: '', q: '' });
+  const [cmp, setCmp] = useState<string[]>([]);
+  const [nc, setNc] = useState({ name: '', area: 'Analytical', route: 'Degree', subjects: '', exams: '' });
+  const all: any[] = [...CAREERS, ...((d as any).customCareers || [])];
+  const saved: string[] = ((d as any).careerSaved || {})[who] || [];
+  const toggleSave = (n: string) => update((x: any) => { const m = (x.careerSaved ||= {}); const l = (m[who] ||= []); m[who] = l.includes(n) ? l.filter((v: string) => v !== n) : [...l, n]; });
   const answers: number[] = d.careerAnswers[who] || [];
   const done = answers.filter((a) => a != null).length;
   const scores = AREAS.map((a) => ({ a, v: CAREER_Q.reduce((s, q, i) => s + (q[0] === a ? answers[i] || 0 : 0), 0) })).sort((x, y) => y.v - x.v);
@@ -22,13 +27,14 @@ export default function Careers() {
     { id: 'check', label: 'Interest check', icon: 'attendance', group: 'Careers' },
     { id: 'results', label: 'Results and matches', icon: 'reports', group: 'Careers' },
     { id: 'explore', label: 'Explore careers', icon: 'search', group: 'Careers' },
+    { id: 'saved', label: 'Saved and compare', icon: 'check', count: saved.length || undefined, group: 'Careers' },
     { id: 'counsel', label: 'Counselling desk', icon: 'people', count: d.counselling.filter((c) => c.status === 'Requested').length, group: 'Careers' },
   ];
   const answer = (v: number) => {
     update((x) => { (x.careerAnswers[who] ||= [])[qi] = v; });
     if (qi < CAREER_Q.length - 1) setQi(qi + 1);
   };
-  const list = CAREERS.filter((c) => (!f.area || c.area === f.area) && (!f.route || c.route === f.route) && (!f.q || c.name.toLowerCase().includes(f.q.toLowerCase())));
+  const list = all.filter((c) => (!f.area || c.area === f.area) && (!f.route || c.route === f.route) && (!f.q || c.name.toLowerCase().includes(f.q.toLowerCase())));
 
   return (
     <div className="page">
@@ -77,8 +83,57 @@ export default function Careers() {
                 <select value={f.route} onChange={(e) => setF({ ...f, route: e.target.value })} style={{ height: 40 }} aria-label="Study route"><option value="">All routes</option>{['Degree', 'Diploma', 'ITI', 'Professional', 'Multiple'].map((a) => <option key={a}>{a}</option>)}</select>
               </div>
               <div className="cards" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))' }}>
-                {list.map((c) => <div key={c.name} className="rcard"><b>{c.name}</b><span className="muted" style={{ fontSize: 13.5 }}>{c.area} · {c.route}</span><span style={{ fontSize: 13.5 }}>Helpful subjects: {c.subjects}</span></div>)}
+                {list.map((c) => (
+                  <div key={c.name} className="rcard">
+                    <b>{c.name}</b>
+                    <span className="muted" style={{ fontSize: 13.5 }}>{c.area} · {c.route}</span>
+                    <span style={{ fontSize: 13.5 }}>Helpful subjects: {c.subjects}</span>
+                    {c.exams && <span style={{ fontSize: 13.5 }}>Entrance: {c.exams}</span>}
+                    <button className={`btn ${saved.includes(c.name) ? 'btn-pri' : ''}`} style={{ height: 32, width: 'fit-content' }} onClick={() => toggleSave(c.name)}>{saved.includes(c.name) ? 'Saved' : 'Save for this student'}</button>
+                  </div>
+                ))}
               </div>
+              {can('counsel') && (
+                <form className="panel" style={{ marginTop: 18, display: 'grid', gap: 10 }} onSubmit={(e) => { e.preventDefault(); if (!nc.name.trim() || all.some((c) => c.name.toLowerCase() === nc.name.trim().toLowerCase())) return showToast('Give a new, unique career name'); update((x: any) => { (x.customCareers ||= []).push({ ...nc, name: nc.name.trim() }); }, { area: 'Careers', what: `Added career ${nc.name.trim()}` }); setNc({ name: '', area: 'Analytical', route: 'Degree', subjects: '', exams: '' }); showToast('Career added'); }}>
+                  <h3 style={{ margin: 0 }}>Add a career to the library</h3>
+                  <div className="toolrow">
+                    <input className="input" style={{ width: 200 }} placeholder="Career name" value={nc.name} onChange={(e) => setNc({ ...nc, name: e.target.value })} aria-label="Career name" />
+                    <select value={nc.area} onChange={(e) => setNc({ ...nc, area: e.target.value })} style={{ height: 40 }} aria-label="Area">{AREAS.map((a) => <option key={a}>{a}</option>)}</select>
+                    <select value={nc.route} onChange={(e) => setNc({ ...nc, route: e.target.value })} style={{ height: 40 }} aria-label="Route">{['Degree', 'Diploma', 'ITI', 'Professional', 'Multiple'].map((a) => <option key={a}>{a}</option>)}</select>
+                    <input className="input" style={{ width: 200 }} placeholder="Helpful subjects" value={nc.subjects} onChange={(e) => setNc({ ...nc, subjects: e.target.value })} aria-label="Subjects" />
+                    <input className="input" style={{ width: 180 }} placeholder="Entrance exams" value={nc.exams} onChange={(e) => setNc({ ...nc, exams: e.target.value })} aria-label="Entrance exams" />
+                    <button className="btn btn-pri">Add</button>
+                  </div>
+                </form>
+              )}
+            </div>
+          ) : folder === 'saved' ? (
+            <div className="read" style={{ maxWidth: 1000 }}>
+              <h2 style={{ marginBottom: 6 }}>Saved careers</h2>
+              <p className="read-sub" style={{ marginBottom: 14 }}>Tick up to three to compare side by side.</p>
+              {saved.length === 0 ? <p className="muted">Nothing saved for this student yet. Save careers from Explore careers.</p> : (
+                <ul className="todo">
+                  {saved.map((n) => (
+                    <li key={n}>
+                      <input type="checkbox" checked={cmp.includes(n)} disabled={!cmp.includes(n) && cmp.length >= 3} onChange={() => setCmp(cmp.includes(n) ? cmp.filter((v) => v !== n) : [...cmp, n])} style={{ width: 18, height: 18, accentColor: 'var(--brand)' }} aria-label={`Compare ${n}`} />
+                      <span className="tt"><b>{n}</b><small>{all.find((c) => c.name === n)?.area} · {all.find((c) => c.name === n)?.route}</small></span>
+                      <button className="link" onClick={() => toggleSave(n)}>Remove</button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {cmp.length >= 2 && (
+                <div className="tbl" style={{ marginTop: 16 }}>
+                  <table>
+                    <thead><tr><th></th>{cmp.map((n) => <th key={n}>{n}</th>)}</tr></thead>
+                    <tbody>
+                      {[['Interest area', 'area'], ['Study route', 'route'], ['Helpful subjects', 'subjects'], ['Entrance exams', 'exams']].map(([l, k]) => (
+                        <tr key={k}><td><b>{l}</b></td>{cmp.map((n) => <td key={n}>{all.find((c) => c.name === n)?.[k] || '—'}</td>)}</tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
           ) : (
             <div className="read">
