@@ -10,7 +10,9 @@ export const HOUSE_COLOR: Record<string, string> = {
   Shivalik: '#c93a32',
   Udaygiri: '#d69a12',
 };
-export const SESSIONS = ['Morning', 'Games', 'Evening study', 'Night'] as const;
+export const SESSIONS = ['Wake-up', 'Morning PT', 'Games', 'Evening prep', 'Dinner', 'Night', 'Late round'] as const;
+export const SESSION_TIME: Record<string, string> = { 'Wake-up': '05:30', 'Morning PT': '06:00', Games: '16:30', 'Evening prep': '18:30', Dinner: '20:00', Night: '21:30', 'Late round': '23:00' };
+export const STUDENT_STATUSES = ['Active', 'On leave', 'Suspended', 'Transferred', 'Withdrawn', 'Alumni'];
 export const GRADES = ['6', '7', '8', '9', '10', '11', '12'];
 export const CLASSES: string[] = GRADES.flatMap((g) => ['A', 'B'].map((s) => `${g}${s}`));
 export const PASS_REASONS = ['Home visit', 'Medical appointment', 'Family event', 'Sports meet', 'Exam centre'];
@@ -133,7 +135,7 @@ export function makeSeed() {
         guardian: `${pick(FIRST)} ${ln}`,
         relation: pick(['Father', 'Mother', 'Guardian']),
         phone: `+91 90000 ${pad(10000 + n, 5)}`,
-        status: n % 97 === 0 ? 'Transferred' : 'Active',
+        status: n % 97 === 0 ? 'Transferred' : n % 131 === 0 ? 'On leave' : 'Active',
         joined: `${2026 - (gi % 3)}-06-${pad(1 + Math.floor(r() * 20))}`,
       });
       n++;
@@ -256,7 +258,7 @@ export function makeSeed() {
         missed++;
       } else marks[x.id] = 'P';
     });
-    checkins.push({ id: `CI-${cid++}`, date: T, house: h, session: 'Morning', marks, status: 'closed', by: staff[2 + hi].id, closedAt: `${T}T06:20` });
+    checkins.push({ id: `CI-${cid++}`, date: T, house: h, session: 'Wake-up', marks, status: 'closed', by: staff[2 + hi].id, closedAt: `${T}T06:20` });
   });
 
   const cards: Record<string, string> = {};
@@ -298,7 +300,7 @@ export function makeSeed() {
   ];
 
   const audit = [
-    { at: `${T}T06:20`, by: 'EM006', role: 'warden', area: 'Hostel', what: 'Closed Morning check-in · Udaygiri' },
+    { at: `${T}T06:20`, by: 'EM006', role: 'warden', area: 'Hostel', what: 'Closed Wake-up roll call · Udaygiri' },
     { at: `${T}T07:31`, by: 'EM025', role: 'gate', area: 'Passes', what: 'Recorded exit · CP-0007' },
     { at: `${T}T08:42`, by: 'EM023', role: 'nurse', area: 'Health', what: 'Admitted HR-001' },
     { at: `${T}T09:05`, by: 'EM007', role: 'teacher', area: 'Attendance', what: 'Submitted attendance · 6A' },
@@ -306,7 +308,7 @@ export function makeSeed() {
   ];
 
   const notifs = [
-    { id: 'N1', at: `${T}T06:21`, text: 'Morning check-in, Udaygiri: 1 student not accounted for', read: false },
+    { id: 'N1', at: `${T}T06:21`, text: 'Wake-up roll call, Udaygiri: 1 student not accounted for', read: false },
     { id: 'N2', at: `${T}T08:42`, text: 'Health room admission recorded', read: false },
     { id: 'N3', at: `${addDays(T, -1)}T18:10`, text: 'Three campus passes waiting for approval', read: true },
   ];

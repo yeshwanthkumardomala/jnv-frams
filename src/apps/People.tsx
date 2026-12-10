@@ -5,7 +5,9 @@ import { useStore } from '@/lib/store';
 import { useNav } from '@/components/Shell';
 import Icon from '@/components/Icon';
 import { Avatar, Chip, Empty, Field, House, Ribbon, Workspace } from '@/components/ui';
-import { CLASSES, HOUSES, HOUSE_COLOR, cardToken, fmtDate, fmtStamp, pad, today } from '@/lib/data';
+import { CLASSES, HOUSES, HOUSE_COLOR, STUDENT_STATUSES, cardToken, fmtDate, fmtStamp, pad, today } from '@/lib/data';
+import IdCard from '@/components/IdCard';
+import { readPhoto } from '@/components/ui';
 
 export default function People() {
   const { d, update, can, stu, emp, activeStudents, status, showToast } = useStore();
@@ -15,6 +17,7 @@ export default function People() {
   const [q, setQ] = useState('');
   const [house, setHouse] = useState('');
   const [adding, setAdding] = useState(false);
+  const [stStatus, setStStatus] = useState('Active');
 
   useEffect(() => {
     if (intent) {
@@ -36,7 +39,8 @@ export default function People() {
   const ql = q.toLowerCase();
   const list = isStaff
     ? d.staff.filter((e) => (folder === 'staff' || e.area === folder.slice(5)) && (!q || (e.name + e.title + e.id).toLowerCase().includes(ql)))
-    : activeStudents
+    : d.students
+        .filter((s) => (!stStatus || s.status === stStatus))
         .filter((s) => (folder === 'students' || s.cls.slice(0, -1) === folder.slice(6)) && (!house || s.house === house) && (!q || (s.name + s.id + s.cls).toLowerCase().includes(ql)))
         .sort((a, b) => a.cls.localeCompare(b.cls, undefined, { numeric: true }) || a.roll - b.roll);
   const shown = list.slice(0, 120);
@@ -68,11 +72,17 @@ export default function People() {
                   {HOUSES.map((h) => <option key={h}>{h}</option>)}
                 </select>
               )}
+              {!isStaff && (
+                <select value={stStatus} onChange={(e) => setStStatus(e.target.value)} aria-label="Status">
+                  <option value="">All statuses</option>
+                  {STUDENT_STATUSES.map((t) => <option key={t}>{t}</option>)}
+                </select>
+              )}
             </div>
             {shown.length === 0 && <Empty icon="people" title="No matches" text="Try a different name or folder." />}
             {shown.map((p: any) => (
               <button key={p.id} className={`item ${sel === p.id ? 'on' : ''}`} onClick={() => { setSel(p.id); setAdding(false); }}>
-                <Avatar name={p.name} color={p.house ? HOUSE_COLOR[p.house] : undefined} size={34} />
+                <Avatar name={p.name} src={p.photo} color={p.house ? HOUSE_COLOR[p.house] : undefined} size={34} />
                 <span style={{ display: 'grid' }}>
                   <span className="it-t">{p.name}</span>
                   <span className="it-s">{isStaff ? p.title : `Grade ${p.cls} · Roll ${p.roll} · ${p.house}`}</span>
@@ -137,7 +147,7 @@ function StudentCard({ s }: { s: any }) {
   return (
     <div className="read">
       <div className="read-h">
-        <Avatar name={s.name} color={HOUSE_COLOR[s.house]} size={56} />
+        <Avatar name={s.name} src={s.photo} color={HOUSE_COLOR[s.house]} size={56} />
         <div style={{ flex: 1 }}>
           <h2>{s.name}</h2>
           <p className="read-sub">{s.id} · Grade {s.cls} · Roll {s.roll} · <House h={s.house} /></p>
@@ -154,26 +164,39 @@ function StudentCard({ s }: { s: any }) {
       </dl>
 
       <div className="sect">
+        <h3>Photos and status</h3>
+        <div className="toolrow" style={{ gap: 18, alignItems: 'flex-start' }}>
+          <div style={{ display: 'grid', gap: 6, justifyItems: 'center' }}>
+            <Avatar name={s.name} src={s.photo} size={72} color={HOUSE_COLOR[s.house]} />
+            <small className="muted">Student</small>
+            {can('editPeople') && <label className="link" style={{ cursor: 'pointer' }}>{s.photo ? 'Change' : 'Add photo'}<input type="file" accept="image/*" capture="user" hidden onChange={async (e) => { const f = e.target.files?.[0]; if (!f) return; const u = await readPhoto(f, 320); update((x) => { x.students.find((v) => v.id === s.id).photo = u; }, { area: 'People', what: `Photo updated · ${s.id}` }); }} /></label>}
+          </div>
+          <div style={{ display: 'grid', gap: 6, justifyItems: 'center' }}>
+            <Avatar name={s.guardian} src={s.guardianPhoto} size={72} color="var(--ink-3)" />
+            <small className="muted">Guardian · {s.relation}</small>
+            {can('editPeople') && <label className="link" style={{ cursor: 'pointer' }}>{s.guardianPhoto ? 'Change' : 'Add photo'}<input type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files?.[0]; if (!f) return; const u = await readPhoto(f, 320); update((x) => { x.students.find((v) => v.id === s.id).guardianPhoto = u; }, { area: 'People', what: `Guardian photo updated · ${s.id}` }); }} /></label>}
+          </div>
+          <label className="field" style={{ minWidth: 180 }}>
+            <span>Record status</span>
+            <select className="input" value={s.status} disabled={!can('editPeople')} onChange={(e) => { const v = e.target.value; update((x) => { x.students.find((st) => st.id === s.id).status = v; }, { area: 'People', what: `Status ${v} · ${s.id}` }); showToast(`Status set to ${v}`); }}>
+              {STUDENT_STATUSES.map((t) => <option key={t}>{t}</option>)}
+            </select>
+          </label>
+        </div>
+        <p className="muted" style={{ fontSize: 13, marginTop: 8 }}>The guardian photo appears at the gate so the chowkidar can check who is collecting the student.</p>
+      </div>
+
+      <div className="sect">
         <h3>ID card</h3>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 18, alignItems: 'start' }}>
-          <div className="idcard" style={{ ['--hc' as any]: HOUSE_COLOR[s.house] }}>
-            <div className="idc-l"><Avatar name={s.name} size={64} color="rgba(0,0,0,.18)" /></div>
-            <div className="idc-r">
-              <div className="idc-school">{d.school.name}<br /><span style={{ fontWeight: 500, color: '#4f5e57' }}>Student · {d.school.year}</span></div>
-              <div>
-                <div className="idc-name">{s.name}</div>
-                <div className="idc-meta">{s.id} · Grade {s.cls}<br />{s.house} house · {s.blood}<br />Valid to 31 Mar 2027</div>
-              </div>
-            </div>
-            <QR seed={token || s.id} />
-          </div>
+          <IdCard person={s} school={d.school.name} year={d.school.year} template={(d as any).cardTemplate || 'classic'} />
           <div style={{ display: 'grid', gap: 10 }}>
             <div className="toolrow">
               <span className="muted" style={{ fontSize: 14 }}>Status</span>
               <Chip tone={cardStatus === 'Issued' ? 'ok' : cardStatus === 'Lost' || cardStatus === 'Revoked' ? 'bad' : 'warn'}>{cardStatus}</Chip>
             </div>
             <div>
-              <div className="muted" style={{ fontSize: 13, marginBottom: 4 }}>Verification token (SHA-256)</div>
+              <div className="muted" style={{ fontSize: 13, marginBottom: 4 }}>Verification token (SHA-256, first 32 characters are in the QR)</div>
               <div className="token">{token || 'Computing…'}</div>
               <p className="muted" style={{ fontSize: 12.5, marginTop: 6 }}>The QR holds only this token. A scanner looks it up; no personal details are readable from the card.</p>
             </div>

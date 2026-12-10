@@ -2,14 +2,20 @@
 import { useState } from 'react';
 import { useStore } from '@/lib/store';
 import { Avatar, Chip, Ribbon, Seg, Workspace, Meter } from '@/components/ui';
-import { CLASSES, GRADES, HOUSE_COLOR, fmtDate, schoolDays, today } from '@/lib/data';
+import { CLASSES, GRADES, HOUSE_COLOR, fmtDate, schoolDays, today, addDays } from '@/lib/data';
+import Scanner from '@/components/Scanner';
+import { PERIODS } from '@/lib/extras';
+import { downloadXlsx } from '@/lib/io';
 
 export default function Attendance() {
   const { d, me, role, update, can, emp, activeStudents, showToast } = useStore();
   const T = today();
   const [cls, setCls] = useState<string>(role === 'teacher' && me?.classOf ? me.classOf : '6A');
   const [date, setDate] = useState(T);
-  const key = `${cls}|${date}`;
+  const [period, setPeriod] = useState('Day');
+  const [view, setView] = useState<'mark' | 'register'>('mark');
+  const [scan, setScan] = useState(false);
+  const key = period === 'Day' ? `${cls}|${date}` : `${cls}|${date}|${period}`;
   const rec = d.att[key];
   const kids = activeStudents.filter((s) => s.cls === cls).sort((a, b) => a.roll - b.roll);
   const locked = rec?.submitted && role !== 'principal';
@@ -59,11 +65,17 @@ export default function Attendance() {
     <div className="page">
       <Ribbon
         actions={[
-          { label: 'Mark rest present', icon: 'check', onClick: allPresent, disabled: !editable },
+          { label: view === 'mark' ? 'Monthly register' : 'Back to marking', icon: 'calendar', onClick: () => setView(view === 'mark' ? 'register' : 'mark') },
+          { label: 'Scan cards', icon: 'card', onClick: () => setScan(true), disabled: !editable || view !== 'mark' },
+          { label: 'Mark rest present', icon: 'check', onClick: allPresent, disabled: !editable || view !== 'mark' },
           { label: rec?.submitted ? 'Submitted' : 'Submit attendance', icon: 'shield', primary: !rec?.submitted, onClick: submit, disabled: !editable || rec?.submitted },
         ]}
         right={
           <span className="toolrow">
+            <select value={period} onChange={(e) => setPeriod(e.target.value)} aria-label="Period" style={{ height: 34 }}>
+              <option value="Day">Whole day</option>
+              {PERIODS.map((p, i) => <option key={p} value={`P${i + 1}`}>Period {i + 1} · {p}</option>)}
+            </select>
             <input id="att-date" type="date" className="input" style={{ height: 34, width: 160 }} value={date} max={T} onChange={(e) => setDate(e.target.value || T)} aria-label="Date" />
           </span>
         }
@@ -72,10 +84,10 @@ export default function Attendance() {
         folders={folders}
         folder={cls}
         onFolder={(f) => setCls(f)}
-        hasSelection={false}
-        onBack={() => {}}
+        hasSelection={view === 'register'}
+        onBack={() => setView('mark')}
         listTitle={<>Grade {cls}<small>{fmtDate(date)} · {kids.length} students · {rec?.submitted ? `submitted by ${emp(rec.by)?.name}` : 'not submitted'}</small></>}
-        list={kids.map((k) => {
+        list={view === 'register' ? null : kids.map((k) => {
           const m = rec?.marks?.[k.id] || '';
           return (
             <div key={k.id} className="item" style={{ alignItems: 'center' }}>
@@ -92,9 +104,9 @@ export default function Attendance() {
             </div>
           );
         })}
-        reading={
+        reading={view === 'register' ? <Register /> : (
           <div className="read">
-            <h2>Grade {cls}</h2>
+            <h2>Grade {cls}{period !== 'Day' ? ` · Period ${period.slice(1)}` : ''}</h2>
             <p className="read-sub" style={{ marginBottom: 18 }}>Class teacher {d.staff.find((e) => e.classOf === cls)?.name}</p>
             <div className="statrow">
               <div className="stat"><b>{c.P}</b><span>Present</span></div>
@@ -135,8 +147,50 @@ export default function Attendance() {
               )}
             </div>
           </div>
-        }
+        )}
       />
+      {scan && <Scanner title={`Grade ${cls} attendance`} people={kids} onFound={(p) => mark(p.id, 'P')} onClose={() => setScan(false)} />}
     </div>
   );
+
+  function Register() {
+    const [y, m] = date.split('-').map(Number);
+    const dim = new Date(y, m, 0).getDate();
+    const days = Array.from({ length: dim }, (_, i) => `${y}-${String(m).padStart(2, '0')}-${String(i + 1).padStart(2, '0')}`).filter((x) => x <= T && new Date(Number(x.slice(0, 4)), Number(x.slice(5, 7)) - 1, Number(x.slice(8))).getDay() !== 0);
+    const cell = (sid: string, dd: string) => d.att[`${cls}|${dd}`]?.marks?.[sid] || '';
+    const pctOf = (sid: string) => { const v = days.map((dd) => cell(sid, dd)).filter(Boolean); return v.length ? Math.round((v.filter((x) => x !== 'A').length / v.length) * 100) : null; };
+    const exportIt = () => downloadXlsx(`attendance-${cls}-${date.slice(0, 7)}.xlsx`, [{ name: `Grade ${cls}`, rows: [['Roll', 'Name', ...days.map((dd) => dd.slice(8)), '%'], ...kids.map((k) => [k.roll, k.name, ...days.map((dd) => cell(k.id, dd)), pctOf(k.id) ?? ''])] }]);
+    return (
+      <div className="read" style={{ maxWidth: 'none' }}>
+        <div className="read-h">
+          <div style={{ flex: 1 }}>
+            <h2>Monthly register · Grade {cls}</h2>
+            <p className="read-sub">{new Date(y, m - 1, 1).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })} · {days.length} school days so far · term percentage is used for exam eligibility (75% minimum)</p>
+          </div>
+          <div className="toolrow no-print">
+            <button className="btn" onClick={() => setDate(addDays(`${y}-${String(m).padStart(2, '0')}-01`, -1))}>Previous month</button>
+            <button className="btn" onClick={exportIt}>Export Excel</button>
+            <button className="btn" onClick={() => window.print()}>Print</button>
+          </div>
+        </div>
+        <div className="tbl" style={{ overflowX: 'auto' }}>
+          <table className="reg">
+            <thead><tr><th>Student</th>{days.map((dd) => <th key={dd}>{Number(dd.slice(8))}</th>)}<th>%</th></tr></thead>
+            <tbody>
+              {kids.map((k) => {
+                const pc = pctOf(k.id);
+                return (
+                  <tr key={k.id}>
+                    <td>{k.roll}. {k.name}</td>
+                    {days.map((dd) => { const v = cell(k.id, dd); return <td key={dd} className={v}>{v || '·'}</td>; })}
+                    <td style={{ fontWeight: 700, color: pc != null && pc < 75 ? 'var(--bad)' : undefined }}>{pc ?? '—'}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    );
+  }
 }

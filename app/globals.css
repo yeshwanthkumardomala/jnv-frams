@@ -511,3 +511,36 @@ select { border-radius: 9px; border: 1px solid var(--line); background: var(--pa
 :root[data-density='compact'] .tbl td { padding: 6px 10px; }
 :root[data-density='compact'] .ribbon { padding: 5px 12px; }
 :root[data-motion='off'] *, :root[data-motion='off'] *::before { animation: none !important; transition: none !important; }
+
+/* ID card templates */
+.idc-qr { object-fit: contain; border-radius: 4px; }
+.tpl-band { grid-template-columns: minmax(0, 1fr); grid-template-rows: 26% minmax(0, 1fr); }
+.tpl-band .idc-l { grid-row: 1; place-items: center start; padding: 8px 12px; }
+.tpl-band .idc-l .avatar { position: absolute; right: 12px; top: 10px; width: 54px !important; height: 54px !important; }
+.tpl-band .idc-r { grid-row: 2; padding-right: 76px; }
+.tpl-portrait { aspect-ratio: 54 / 85.6; max-width: 240px; grid-template-columns: minmax(0, 1fr); grid-template-rows: 42% minmax(0, 1fr); }
+.tpl-portrait .idc-r { text-align: center; padding-bottom: 70px; }
+.tpl-portrait .idc-qr { left: 50%; right: auto; transform: translateX(-50%); }
+
+/* Scanner */
+.scanner { width: min(440px, 100%); background: var(--pane); border-radius: 16px; overflow: hidden; border: 1px solid var(--line); }
+.scan-view { position: relative; aspect-ratio: 4 / 3; background: #0b100e; }
+.scan-view video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.scan-frame { position: absolute; inset: 18% 24%; border: 3px solid #6fdcae; border-radius: 14px; box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.35); }
+.scan-msg { padding: 12px 16px; font-size: 14px; font-weight: 600; }
+
+/* Register grid */
+.reg { border-collapse: collapse; font-size: 12.5px; }
+.reg th, .reg td { border: 1px solid var(--line); padding: 4px 6px; text-align: center; white-space: nowrap; }
+.reg td:first-child, .reg th:first-child { text-align: left; position: sticky; left: 0; background: var(--pane); }
+.reg .A { color: var(--bad); font-weight: 700; }
+.reg .L { color: var(--accent); font-weight: 700; }
+.reg .P { color: var(--brand-ink); }
+
+/* Printing: only the main content */
+@media print {
+  .appbar, .topbar, .ribbon, .ws-folders, .ws-list, .mobilebar, .ws-back, .no-print { display: none !important; }
+  .shell, .main, .content, .ws, .page { display: block !important; height: auto !important; overflow: visible !important; }
+  .ws-read { display: block !important; overflow: visible !important; }
+  body { background: #fff; overflow: visible; }
+}

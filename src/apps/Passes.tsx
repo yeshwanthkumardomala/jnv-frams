@@ -5,6 +5,7 @@ import { useNav } from '@/components/Shell';
 import Icon from '@/components/Icon';
 import { Avatar, Chip, Empty, Field, Ribbon, StudentPicker, Workspace } from '@/components/ui';
 import { HOUSE_COLOR, PASS_REASONS, addDays, fmtStamp, nowStamp, pad, today } from '@/lib/data';
+import Scanner from '@/components/Scanner';
 
 const TONE: Record<string, string> = { Requested: 'warn', Approved: 'info', Out: 'warn', Returned: 'ok', Declined: 'muted', Overdue: 'bad' };
 
@@ -15,6 +16,7 @@ export default function Passes() {
   const [sel, setSel] = useState<string | null>(null);
   const [compose, setCompose] = useState(false);
   const [q, setQ] = useState('');
+  const [scan, setScan] = useState(false);
 
   useEffect(() => {
     if (intent) {
@@ -61,6 +63,7 @@ export default function Passes() {
     <div className="page">
       <Ribbon
         actions={[
+          { label: 'Gate scan', icon: 'card', onClick: () => setScan(true), hide: !can('gate') },
           { label: 'New pass', icon: 'plus', primary: true, onClick: () => { setCompose(true); setSel(null); }, hide: !can('requestPass') },
           { label: 'Approve', icon: 'check', onClick: () => cur && act(cur.id, 'Approved', 'Approved'), disabled: !cur || cur.status !== 'Requested', hide: !can('approvePass') },
           { label: 'Decline', icon: 'x', onClick: () => cur && act(cur.id, 'Declined', 'Declined'), disabled: !cur || cur.status !== 'Requested', hide: !can('approvePass') },
@@ -114,6 +117,19 @@ export default function Passes() {
           )
         }
       />
+      {scan && (
+        <Scanner
+          title="Gate: scan the student's card"
+          people={activeStudents}
+          onFound={(st) => {
+            const p = d.passes.find((x) => x.sid === st.id && (x.status === 'Approved' || x.status === 'Out'));
+            if (!p) { showToast(`${st.name}: no approved pass. Do not let the student leave.`); return; }
+            if (p.status === 'Approved') act(p.id, 'Out', 'Left campus'); else act(p.id, 'Returned', 'Returned');
+            setSel(p.id); setFolder('all');
+          }}
+          onClose={() => setScan(false)}
+        />
+      )}
     </div>
   );
 }
@@ -157,6 +173,11 @@ export default function Passes() {
           <p className="muted" style={{ fontSize: 14 }}>
             The gate desk matches the escort against the guardian on record before recording an exit. Guardian on record: <b>{s?.guardian}</b> ({s?.relation}).
           </p>
+          <div className="toolrow" style={{ marginTop: 12, gap: 16 }}>
+            <span style={{ display: 'grid', justifyItems: 'center', gap: 4 }}><Avatar name={s?.name} src={s?.photo} size={64} color={HOUSE_COLOR[s?.house]} /><small className="muted">Student</small></span>
+            <span style={{ display: 'grid', justifyItems: 'center', gap: 4 }}><Avatar name={s?.guardian} src={s?.guardianPhoto} size={64} color="var(--ink-3)" /><small className="muted">Guardian on record</small></span>
+            {!s?.guardianPhoto && <small className="muted" style={{ maxWidth: 240 }}>No guardian photo yet. The office can add one in People.</small>}
+          </div>
         </div>
         <div className="sect">
           <h3>History</h3>

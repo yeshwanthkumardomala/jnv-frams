@@ -4,7 +4,7 @@ import { useStore } from '@/lib/store';
 import { useNav } from '@/components/Shell';
 import Icon from '@/components/Icon';
 import { Chip } from '@/components/ui';
-import { HOUSES, SESSIONS, CLASSES, today, fmtDay, fmtStamp } from '@/lib/data';
+import { HOUSES, SESSIONS, SESSION_TIME, CLASSES, today, fmtDay, fmtStamp } from '@/lib/data';
 
 export default function Home() {
   const { d, me, activeStudents, unaccounted, can, emp } = useStore();
@@ -40,10 +40,7 @@ export default function Home() {
 
   const agenda = [
     ...d.events.filter((e) => e.date === T).map((e) => ({ t: e.start, title: e.title, sub: `${e.start}–${e.end}` })),
-    { t: '06:15', title: 'Morning check-in', sub: 'All houses' },
-    { t: '16:30', title: 'Games check-in', sub: 'Playground' },
-    { t: '18:30', title: 'Evening study', sub: 'Grades 6–12' },
-    { t: '21:30', title: 'Night check-in', sub: 'All houses' },
+    ...SESSIONS.map((x) => ({ t: SESSION_TIME[x], title: `${x} roll call`, sub: 'All houses' })),
   ].sort((a, b) => a.t.localeCompare(b.t));
 
   const tone: Record<string, string> = { bad: 'var(--bad-soft)', warn: 'var(--accent-soft)', info: 'var(--info-soft)' };

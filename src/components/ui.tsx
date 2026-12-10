@@ -16,7 +16,8 @@ export function House({ h }: { h: string }) {
   );
 }
 
-export function Avatar({ name, color, size = 36 }: { name: string; color?: string; size?: number }) {
+export function Avatar({ name, color, size = 36, src }: { name: string; color?: string; size?: number; src?: string | null }) {
+  if (src) return <img className="avatar" src={src} alt={name || ''} style={{ width: size, height: size, objectFit: 'cover' }} />;
   return (
     <span className="avatar" style={{ width: size, height: size, fontSize: size * 0.38, background: color || 'var(--brand)' }}>
       {initials(name || '?')}

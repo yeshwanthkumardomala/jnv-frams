@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useStore } from '@/lib/store';
 import Icon from '@/components/Icon';
 import { Avatar, Chip, Empty, Ribbon, Seg, Workspace } from '@/components/ui';
+import Scanner from '@/components/Scanner';
 import { HOUSES, HOUSE_COLOR, SESSIONS, fmtDay, nowStamp, today, hm } from '@/lib/data';
 
 export default function Hostel() {
@@ -12,6 +13,7 @@ export default function Hostel() {
   const [session, setSession] = useState<string>(() => SESSIONS.find((s) => !d.checkins.some((c) => c.date === T && c.house === house && c.session === s)) || 'Night');
   const [sel, setSel] = useState<string | null>(null);
   const [q, setQ] = useState('');
+  const [scan, setScan] = useState(false);
 
   const rc = d.checkins.find((c) => c.date === T && c.house === house && c.session === session);
   const residents = activeStudents.filter((s) => s.house === house).sort((a, b) => a.room.localeCompare(b.room) || a.name.localeCompare(b.name));
@@ -82,6 +84,7 @@ export default function Hostel() {
       <Ribbon
         actions={[
           { label: rc ? 'Check-in started' : `Start ${session} check-in`, icon: 'hostel', primary: !rc, disabled: !!rc || !can('checkin'), onClick: start },
+          { label: 'Scan cards', icon: 'card', disabled: !editable, onClick: () => setScan(true) },
           { label: 'Mark rest present', icon: 'check', disabled: !editable, onClick: allPresent },
           { label: 'Close check-in', icon: 'shield', disabled: !editable, onClick: close },
         ]}
@@ -202,6 +205,7 @@ export default function Hostel() {
           )
         }
       />
+      {scan && rc && <Scanner title={`${house} · ${session} roll call`} people={residents} onFound={(p) => mark(p.id, 'P')} onClose={() => setScan(false)} />}
     </div>
   );
 }

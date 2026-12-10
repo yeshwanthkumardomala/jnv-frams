@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useStore } from '@/lib/store';
 import { appsFor } from '@/components/Shell';
 import { Confirm, Field, Seg, Switch } from '@/components/ui';
-import { HOUSES, HOUSE_COLOR, PERMS, ROLES, SESSIONS } from '@/lib/data';
+import { HOUSES, HOUSE_COLOR, PERMS, ROLES, SESSIONS, SESSION_TIME } from '@/lib/data';
 
 const ACCENTS = [
   { id: 'pine', label: 'Pine', c: '#127a57' },
@@ -117,7 +117,7 @@ export default function Settings() {
         <section className="panel">
           <div className="panel-h"><h2>Roll call sessions</h2></div>
           <ul className="agenda">
-            {SESSIONS.map((s, i) => <li key={s}><span className="at">{['06:15', '16:30', '18:30', '21:30'][i]}</span><span className="ab"><b>{s}</b><small>Every house, every day</small></span></li>)}
+            {SESSIONS.map((s, i) => <li key={s}><span className="at">{SESSION_TIME[s]}</span><span className="ab"><b>{s}</b><small>Every house, every day</small></span></li>)}
           </ul>
         </section>
       </div>
