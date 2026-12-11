@@ -6,6 +6,7 @@ import Icon from '@/components/Icon';
 import { CLASSES, today, fmtStamp } from '@/lib/data';
 import * as cl from '@/lib/cloud';
 import { SCHOOLS } from '@/lib/schools';
+import SharePreview from '@/components/SharePreview';
 import { totalsOf, Totals } from '@/lib/stats';
 
 /** Super admin front page: system health, today's school, things that need a decision, quick actions, recent changes, setup checklist. */
@@ -147,6 +148,7 @@ export default function AdminHome() {
         </ul>
       </div>
 
+      {dev && <SharePreview />}
       <div className="panel">
         <div className="panel-h"><h2>Quick actions</h2></div>
         <div className="toolrow" style={{ flexWrap: 'wrap' }}>

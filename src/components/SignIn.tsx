@@ -7,6 +7,8 @@ import Icon from './Icon';
 import { LANGS } from '@/lib/i18n';
 import { BUILD } from '@/lib/build';
 import { DemoPopup } from './Extras';
+import RequestPreview from './RequestPreview';
+import { checkPass } from '@/lib/preview';
 import { REQUIRE_CLOUD, guestSignUp } from '@/lib/cloud';
 
 const SWATCH = [['sunset', '#d9480f'], ['pine', '#127a57'], ['teal', '#0b7285'], ['indigo', '#3b5bdb'], ['plum', '#7b3fa8'], ['ruby', '#b3263a']];
@@ -42,6 +44,19 @@ export default function SignIn() {
   const [remember, setRemember] = useState(true);
   const [forgot, setForgot] = useState(false);
   const [demoOpen, setDemoOpen] = useState(false);
+  const [reqOpen, setReqOpen] = useState(false);
+  const [pvMsg, setPvMsg] = useState('');
+  const { previewSignIn } = useStore();
+  // A shared preview link (?pass=CODE): check it, then open the sample-data version until it ends.
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem('nivas-preview-ended')) { sessionStorage.removeItem('nivas-preview-ended'); setPvMsg('Your preview has ended. Ask the Super admin for a new link, or use "Request a preview".'); }
+      const m = location.search.match(/[?&]pass=([A-Za-z0-9-]+)/);
+      if (!m) return;
+      setPvMsg('Opening your preview…');
+      checkPass(m[1], true).then((r) => { if (r.ok) previewSignIn(r.role!, m[1].toUpperCase(), r.label || 'Guest', r.exp!); else setPvMsg('This preview link has ended or is not valid. You can ask for a new one with "Request a preview".'); });
+    } catch {}
+  }, []);
   // Nobody is signed in here, so a newer version can be loaded straight away (nothing to lose).
   useEffect(() => {
     fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then((r) => r.json()).then(async (v) => {
@@ -109,6 +124,7 @@ export default function SignIn() {
         <div className="si-links">
           <button type="button" className="link" onClick={() => setFind(!find)}>{find ? 'Hide' : "Don't know your staff ID?"}</button>
           <button type="button" className="link" onClick={() => setDemoOpen(true)}>Try demo mode</button>
+          <button id="si-request" type="button" className="link" onClick={() => setReqOpen(true)}>Request a preview</button>
         </div>
         {find && (
           <div style={{ marginTop: 10, display: 'grid', gap: 8 }}>
@@ -122,6 +138,8 @@ export default function SignIn() {
           </div>
         )}
         <InstallBox onHelp={() => setPage('install')} />
+        {pvMsg && <p id="si-pvmsg" role="status" style={{ margin: '10px 0', padding: '10px 12px', background: 'var(--pane-2)', borderRadius: 10, fontSize: 14 }}>{pvMsg}</p>}
+        {reqOpen && <RequestPreview onClose={() => setReqOpen(false)} />}
         {demoOpen && <DemoPopup onClose={() => { setDemoOpen(false); try { localStorage.setItem('nivas-demo-seen', '1'); } catch {} }} />}
         <p className="muted si-credit">Developed by Sidya.works</p>
         <p style={{ fontSize: 13, marginTop: 10, display: 'flex', gap: 14 }}>

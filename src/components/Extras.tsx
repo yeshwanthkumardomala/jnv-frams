@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { useStore } from '@/lib/store';
+import { fmtLeft } from '@/lib/preview';
 import { nowStamp } from '@/lib/data';
 
 const DEMO_ROLES: [string, string, string][] = [
@@ -36,8 +37,11 @@ export function DemoPopup({ onClose }: { onClose: () => void }) {
 }
 
 export function DemoBanner() {
-  const { demo, signOut } = useStore();
+  const { demo, signOut, preview } = useStore();
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => { if (!preview) return; const i = setInterval(() => setNow(Date.now()), 20000); return () => clearInterval(i); }, [preview]);
   if (!demo) return null;
+  if (preview) return <div className="demo-bar" role="status"><b>Preview</b><span>Sample data only. Ends in {fmtLeft(preview.exp - now)}.</span><button className="btn" onClick={signOut}>Close preview</button></div>;
   return <div className="demo-bar" role="status"><b>Demo mode</b><span>Sample data only.</span><button className="btn" onClick={signOut}>Exit demo</button></div>;
 }
 

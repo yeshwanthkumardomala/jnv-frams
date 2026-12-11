@@ -7,6 +7,7 @@ import { makeSeed, Data, Role, PERMS, nowStamp, today, studentAccounts } from '.
 import { sha256 } from './sha256';
 import { getSchool, setSchool, dataKey, schoolOfLogin, withSchool, SCHOOLS } from './schools';
 import { totalsOf, sameTotals } from './stats';
+import { checkPass } from './preview';
 
 const KEY = 'nivas-jnvrr-v6';
 
@@ -24,6 +25,7 @@ type Ctx = {
   // helpers
   signedIn: boolean;
   demo: boolean; demoSignIn: (role: string) => void;
+  preview: { code: string; label: string; exp: number } | null; previewSignIn: (role: string, code: string, label: string, exp: number) => void;
   cloud: { on: boolean; guest: boolean; profile: any; status: string; last: string; pending: number; error: string };
   cloudSignIn: (login: string, password: string) => Promise<string>;
   cloudSync: () => Promise<void>;
@@ -307,6 +309,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     try { (remember ? localStorage : sessionStorage).setItem(KEY + ':user', u.id); (remember ? sessionStorage : localStorage).removeItem(KEY + ':user'); } catch {}
     return '';
   };
+  // A shared preview: the full sample-data version for a limited time. No account, no cloud, nothing saved.
+  const [preview, setPreview] = useState<{ code: string; label: string; exp: number } | null>(null);
+  const previewSignIn = (role: string, code: string, label: string, exp: number) => { const r = role === 'overall' ? 'principal' : role; demoRef.on = true; demoRef.apps = null; const t = makeSeed('rr'); setD(t); dRef.current = t; setDemo(true); setPreview({ code, label, exp }); setUserId(t.roleUser[r as Role] || 'EM001'); setViewId(null); setSignedIn(true); };
+  useEffect(() => {
+    if (!preview) return;
+    const end = () => { try { sessionStorage.setItem('nivas-preview-ended', '1'); } catch {} location.href = location.pathname; };
+    const i = setInterval(async () => { if (Date.now() > preview.exp) return end(); const r = await checkPass(preview.code); if (!r.ok && navigator.onLine) end(); }, 30000);
+    const t = setTimeout(end, Math.max(0, preview.exp - Date.now()));
+    return () => { clearInterval(i); clearTimeout(t); };
+  }, [preview]);
   const demoSignIn = (r: string) => { demoRef.on = true; demoRef.apps = DEMO_APPS[r] || ['home', 'profile']; const t = trimForDemo(d, r); setD(t); dRef.current = t; setDemo(true); setUserId(d.roleUser[r as Role] || 'EM001'); setViewId(null); setSignedIn(true); };
   const signOut = () => { if (cloud.on) { const snap = dRef.current; const out = () => cl.client().auth.signOut(); const wipe = () => { out(); cl.clearSyncState(); const fresh = makeSeed(); setD(fresh); idbSet(KEY, JSON.stringify(fresh)); }; if (cloud.guest) wipe(); else cl.push(snap).then((r) => { if (!r.error && r.pending === 0) wipe(); else { out(); showToastRef.fn?.('Some changes could not be sent yet. They stay safe on this phone and send when you sign in again online.'); } }).catch(() => { out(); }); setCloud((c) => ({ ...c, on: false, guest: false, profile: null, status: 'off' })); } if (demo) { location.reload(); return; } setViewId(null); setSignedIn(false); try { localStorage.removeItem(KEY + ':user'); sessionStorage.removeItem(KEY + ':user'); } catch {} };
 
@@ -369,7 +381,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return roles.includes(role) || (role === 'vp' && p !== 'settings' && !(d as any).permOverrides?.[p] && roles.includes('principal'));
     },
     update, notify, reset, toast, showToast,
-    cloud, cloudSignIn, cloudMfa, locked, unlock, cloudSync: syncAll, demo, demoSignIn, signedIn, signIn, signOut, online, setOnline, queue, syncNow, retryQueued, dropQueued, prefs, setPref,
+    preview, previewSignIn, cloud, cloudSignIn, cloudMfa, locked, unlock, cloudSync: syncAll, demo, demoSignIn, signedIn, signIn, signOut, online, setOnline, queue, syncNow, retryQueued, dropQueued, prefs, setPref,
     attest: (pw) => pwOk(d, realMe.id, pw),
     realMe,
     viewing: !!viewId,
