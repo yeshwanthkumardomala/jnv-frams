@@ -1,6 +1,6 @@
 'use client';
 import { idbGet, idbSet, keepStorage } from './idb';
-import { dueReports, deliverDue } from '@/lib/attreport';
+import { dueReports, deliverDue, summaryDue, makeDueSummaries, isLeader } from '@/lib/attreport';
 import * as cl from './cloud';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, ReactNode } from 'react';
 import { makeSeed, Data, Role, PERMS, nowStamp, today, studentAccounts } from './data';
@@ -178,6 +178,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return '';
   };
   // push soon after any change; pull on a timer and when the app comes back online
+  const roleRef = useRef('');
+  useEffect(() => { const i = setInterval(() => { if (roleRef.current && isLeader(roleRef.current) && summaryDue(dRef.current)) update((x: any) => { makeDueSummaries(x); }, { area: 'Attendance', what: 'Whole-school attendance report made' }); }, 45000); return () => clearInterval(i); }, []);
   useEffect(() => { const i = setInterval(() => { if (dueReports(dRef.current)) update((x: any) => deliverDue(x), { area: 'Attendance', what: 'Attendance reports delivered' }); }, 30000); return () => clearInterval(i); }, []);
   useEffect(() => { if (!cloud.on || cloud.guest) return; const t = setTimeout(() => cl.push(d).then((r) => setCloud((c) => ({ ...c, pending: r.pending, error: r.error || '', status: r.error ? 'error' : 'ok', last: new Date().toLocaleTimeString() }))).catch(() => {}), 2500); return () => clearTimeout(t); }, [d, cloud.on, cloud.guest]);
   useEffect(() => { if (!cloud.on || cloud.guest) return; const i = setInterval(syncAll, 60000); const f = () => syncAll(); window.addEventListener('online', f); return () => { clearInterval(i); window.removeEventListener('online', f); }; }, [cloud.on, cloud.guest]);
@@ -186,6 +188,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   // Sign-in accounts: staff, plus one parent account per student.
   const pool: any[] = useMemo(() => [...d.staff, ...((d as any).guardians || []), ...studentAccounts(d.students)], [d.staff, (d as any).guardians, d.students]);
   const realMe = useMemo(() => pool.find((e) => e.id === userId) || d.staff[0], [pool, userId]);
+  roleRef.current = userId ? (realMe?.role || '') : '';
   const me = useMemo(() => (viewId && pool.find((e) => e.id === viewId)) || realMe, [pool, viewId, realMe]);
   const viewRef = useRef<string | null>(null);
   viewRef.current = viewId;

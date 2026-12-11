@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { useStore } from '@/lib/store';
 import { Avatar, Chip, Ribbon, Seg, Workspace, Meter } from '@/components/ui';
-import { queueReport } from '@/lib/attreport';
+import { queueReport, visibleClasses } from '@/lib/attreport';
 import Icon from '@/components/Icon';
 import { useNav, appsFor } from '@/components/Shell';
 import { CLASSES, GRADES, HOUSE_COLOR, fmtDate, schoolDays, today, addDays } from '@/lib/data';
@@ -15,7 +15,7 @@ export default function Attendance() {
   const T = today();
   const { go } = useNav();
   const mine = appsFor(role, (d as any).appOverrides, (d as any).userApps?.[me?.id]).map((a: any) => a.id);
-  const [cls, setCls] = useState<string>(role === 'teacher' && me?.classOf ? me.classOf : '6A');
+  const [cls, setCls] = useState<string>(() => (role === 'teacher' && me?.classOf ? me.classOf : visibleClasses(d, me, role, CLASSES)[0] || '6A'));
   const [date, setDate] = useState(T);
   const [period, setPeriod] = useState('Day');
   const [view, setView] = useState<'mark' | 'register'>('mark');
@@ -27,7 +27,8 @@ export default function Attendance() {
   const editable = can('classAtt') && !locked;
   const days = [...schoolDays(9), T];
 
-  const folders = CLASSES.map((c) => ({
+  const allowedCls = visibleClasses(d, me, role, CLASSES);
+  const folders = allowedCls.map((c) => ({
     id: c,
     label: `Grade ${c}`,
     group: `Grade ${c.slice(0, -1)}`,

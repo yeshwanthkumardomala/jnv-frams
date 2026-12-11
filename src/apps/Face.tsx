@@ -69,11 +69,7 @@ export default function Face() {
   const streak = useRef({ id: '', n: 0 });
   const live = useRef({ id: '', blink: false, turn: false, earMax: 0, yaw0: null as number | null, closed: false });
   const [liveMsg, setLiveMsg] = useState('');
-  const [needLive, setNeedLive] = useState(true);
-  const needRef = useRef(true); needRef.current = needLive;
-  const [idFace, setIdFace] = useState(true);
-  const idFaceRef = useRef(true); idFaceRef.current = idFace;
-  const [pendId, setPendId] = useState('');
+      const [pendId, setPendId] = useState('');
   const pendRef = useRef<{ id: string; at: number } | null>(null);
   const doneAt = useRef<Record<string, number>>({});
   const nameOf = (id: string) => emp(id)?.name || stu(id)?.name || sigsRef.current[id]?.name || id;
@@ -130,13 +126,11 @@ export default function Face() {
                   L.earMax = Math.max(L.earMax * 0.98, e);
                   if (e < L.earMax * 0.68) L.closed = true; else if (L.closed) { L.blink = true; L.closed = false; }
                   if (L.yaw0 === null) L.yaw0 = yaw; else if (Math.abs(yaw - L.yaw0) > 0.14) L.turn = true;
-                  const ok = !needRef.current || L.blink || L.turn;
-                  setFound(`${nameOf(best)} · ${cardOf(best)} (match ${Math.round((1 - bd) * 100)}%)`);
-                  setLiveMsg(ok ? 'Live face confirmed' : 'Now blink, or turn your head a little');
+                                    setFound(`${nameOf(best)} · ${cardOf(best)} (match ${Math.round((1 - bd) * 100)}%)`);
+                  setLiveMsg('');
                   const pd = pendRef.current && Date.now() - pendRef.current.at < 30000 ? pendRef.current : null;
-                  if (idFaceRef.current && !pd) { setLiveMsg('Type the ID number, then look at the camera'); }
-                  else if (idFaceRef.current && pd!.id !== best) { setLiveMsg('This face does not match that ID number. Not marked.'); }
-                  else if (streak.current.n >= 2 && ok && !(doneAt.current[best] > Date.now() - 60000)) { doneAt.current[best] = Date.now(); mark(best, idFaceRef.current ? 'ID + face' : needRef.current ? 'Face + live check' : 'Face'); pendRef.current = null; setPendId(''); L.blink = false; L.turn = false; L.yaw0 = null; }
+                  if (pd && pd.id !== best) { setLiveMsg('This face does not match that ID number. Not marked.'); }
+                  else if (streak.current.n >= 2 && !(doneAt.current[best] > Date.now() - 60000)) { doneAt.current[best] = Date.now(); mark(best, pd ? 'ID + face' : 'Face'); pendRef.current = null; setPendId(''); L.blink = false; L.turn = false; L.yaw0 = null; }
                 } else { setFound('Face not recognised'); streak.current = { id: '', n: 0 }; }
               }
               (window as any).__lastDesc = desc;
@@ -172,11 +166,8 @@ export default function Face() {
     const k = d.students.find((x) => studentLogin(x).toLowerCase() === q);
     const id = e?.id || k?.id;
     if (!id) return showToast('No person with that ID number.');
-    if (idFace) {
-      if (!sigsRef.current[id]) return showToast(`${nameOf(id)} has no face enrolled yet. Enrol the face first, or switch to "ID number only".`);
-      pendRef.current = { id, at: Date.now() }; setPendId(id); setCardNo(''); showToast(`${nameOf(id)}: now look at the camera.`); return;
-    }
-    mark(id, 'ID number'); setCardNo('');
+    if (!sigsRef.current[id]) { mark(id, 'ID number'); setCardNo(''); showToast(`${nameOf(id)} has no face enrolled yet, so this was marked by ID number only.`); return; }
+    pendRef.current = { id, at: Date.now() }; setPendId(id); setCardNo(''); showToast(`${nameOf(id)}: now look at the camera.`);
   };
   const capture = async () => {
     const desc: number[] | undefined = (window as any).__lastDesc;
@@ -221,13 +212,11 @@ export default function Face() {
           <p id="face-state" className="muted">{state}</p>
           <p id="face-found"><b>{found || 'No face seen'}</b></p>
           {tab === 'in' && <p id="face-live" style={{ fontWeight: 600, color: liveMsg.startsWith('Live') ? 'var(--ok, #1a7f37)' : 'inherit' }}>{liveMsg}</p>}
-          {tab === 'in' && <label style={{ display: 'flex', gap: 8, fontSize: 14 }}><input id="face-need-live" type="checkbox" checked={needLive} onChange={(e) => setNeedLive(e.target.checked)} />Ask for a blink or head turn (stops photos and screens)</label>}
           <p className="muted" style={{ fontSize: 13 }}>Now: {pn.label}{pn.from ? ` (${pn.from} to ${pn.to})` : ''}. A match marks the person present for the day and for this period, with the time.</p>
           {tab === 'in' && (
             <>
-            <div className="toolrow"><label style={{ display: 'flex', gap: 6, fontSize: 14 }}><input id="face-idface" type="checkbox" checked={idFace} onChange={(e) => { setIdFace(e.target.checked); pendRef.current = null; setPendId(''); }} />Check the face against the ID number I type</label></div>
             {pendId && <p id="face-pend" style={{ fontWeight: 600 }}>Waiting for the face of {nameOf(pendId)} ({cardOf(pendId)})…</p>}
-            <div className="toolrow"><input id="face-card" className="input" placeholder="Or type the ID number (RR-6A01)" value={cardNo} onChange={(e) => setCardNo(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && byCard()} style={{ maxWidth: 260 }} /><button id="face-card-go" className="btn" onClick={byCard}>{idFace ? 'Check face' : 'Mark present'}</button></div>
+            <div className="toolrow"><input id="face-card" className="input" placeholder="Or type the ID number (RR-6A01)" value={cardNo} onChange={(e) => setCardNo(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && byCard()} style={{ maxWidth: 260 }} /><button id="face-card-go" className="btn" onClick={byCard}>Check face</button></div>
             </>
           )}
           {tab === 'enroll' && (
@@ -242,7 +231,7 @@ export default function Face() {
       </Panel>
       <Panel title="Enrolled">{todayList.length ? <p>{todayList.map((id) => nameOf(id)).join(', ')}</p> : <p className="muted">Nobody yet.</p>}</Panel>
       <Panel title="Recent check-ins">{log.length ? <ul className="agenda">{log.slice(0, 10).map((l, i) => <li key={i}><span className="at">{l.time || l.at}</span><span>{nameOf(l.id)} · {l.period || ''}{l.from ? ` (${l.from}–${l.to})` : ''} · {l.how || 'Face'}</span></li>)}</ul> : <p className="muted">No check-ins yet.</p>}</Panel>
-      <p className="muted" style={{ fontSize: 13 }}>The blink or head-turn check stops a still photo, but a video of the person could still fool it, so keep a person watching. Real student faces only after school management approval.</p>
+      <p className="muted" style={{ fontSize: 13 }}>A printed photo or a video could fool it, so keep a person watching. Real student faces only after school management approval.</p>
     </Page>
   );
 }

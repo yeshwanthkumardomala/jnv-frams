@@ -29,3 +29,76 @@ export const reportRows = (r: any): (string | number)[][] => [
   ['Roll', 'Name', 'Room', 'Status', 'Marked by'], ...r.lines.map((l: Line) => [l.roll ?? '', l.name, l.room ?? '', l.mark, l.how]),
   ...(r.mismatches?.length ? [[], ['Card and camera did not match'], ...r.mismatches.map((m: any) => [m.time, m.note])] : []),
 ];
+
+// ───────────── Whole-school summaries at set times, and who can see which class ─────────────
+export const DEFAULT_SCHEDULE = { times: ['09:30', '13:00', '17:30', '21:30'], to: ['principal', 'vp', 'office'] };
+export const scheduleOf = (d: any): { times: string[]; to: string[] } => d.attSchedule || DEFAULT_SCHEDULE;
+const LEADERS = ['admin', 'principal', 'vp', 'office'];
+export const isLeader = (role: string) => LEADERS.includes(role);
+
+/** Classes a person may open: leaders see all; a class teacher sees their own class plus any class shared with them. */
+export function visibleClasses(d: any, me: any, role: string, all: string[]): string[] {
+  if (isLeader(role) || role === 'nurse' || role === 'gate') return all;
+  const shares: any[] = (d.shares || []).filter((s: any) => s.who === me?.id);
+  if (shares.some((s) => s.cls === '*')) return all;
+  const mine = [me?.classOf, ...shares.map((s) => s.cls)].filter(Boolean);
+  return all.filter((c) => mine.includes(c));
+}
+
+const dayMarks = (x: any, cls: string, date: string): Record<string, string> => {
+  const day = x.att[`${cls}|${date}`]?.marks;
+  if (day && Object.keys(day).length) return day;
+  for (let p = 7; p >= 1; p--) { const m = x.att[`${cls}|${date}|P${p}`]?.marks; if (m && Object.keys(m).length) return m; }
+  return {};
+};
+
+export function buildSummary(x: any, date: string, time: string) {
+  const kids = x.students.filter((s: any) => s.status === 'Active');
+  const classes = Array.from(new Set(kids.map((s: any) => s.cls))).sort((a: any, b: any) => parseInt(a) - parseInt(b) || String(a).localeCompare(String(b))) as string[];
+  const cls = classes.map((c) => {
+    const ks = kids.filter((s: any) => s.cls === c); const m = dayMarks(x, c, date);
+    const n = (v: string) => ks.filter((s: any) => m[s.id] === v).length;
+    return { cls: c, teacher: x.staff.find((e: any) => e.classOf === c)?.name || '', total: ks.length, present: n('P'), absent: n('A'), late: n('L'), unmarked: ks.filter((s: any) => !m[s.id]).length };
+  });
+  const absentees = classes.flatMap((c) => { const m = dayMarks(x, c, date); return kids.filter((s: any) => s.cls === c && m[s.id] === 'A').sort((a: any, b: any) => a.roll - b.roll).map((s: any) => ({ cls: c, roll: s.roll, name: s.name, house: s.house })); });
+  const houses = Array.from(new Set(kids.map((s: any) => s.house))).sort().map((h: any) => {
+    const ks = kids.filter((s: any) => s.house === h);
+    const cs = (x.checkins || []).filter((c: any) => c.date === date && c.house === h);
+    const last = cs[cs.length - 1];
+    const n = (v: string) => (last ? ks.filter((s: any) => last.marks[s.id] === v).length : 0);
+    return { house: h, total: ks.length, session: last?.session || 'Not started', present: n('P'), missing: n('M'), other: last ? ks.length - n('P') - n('M') : 0 };
+  });
+  const sum = (k: string) => cls.reduce((t: number, r: any) => t + r[k], 0);
+  return { classes: cls, absentees, houses, present: sum('present'), absent: sum('absent'), late: sum('late'), missing: houses.reduce((t: number, h: any) => t + h.missing, 0), total: sum('total'), unmarked: sum('unmarked') };
+}
+
+/** Creates the whole-school report for every scheduled time that has passed today and has none yet. Same id on every device, so devices agree. */
+export function makeDueSummaries(x: any, now = new Date()) {
+  const local = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  const sch = scheduleOf(x); let made = 0;
+  for (const t of sch.times) {
+    const id = `SUM-${local}-${t.replace(':', '')}`;
+    if (t > hhmm || (x.attReports || []).some((r: any) => r.id === id)) continue;
+    const b = buildSummary(x, local, t);
+    const to: string[] = x.staff.filter((e: any) => e.status === 'Active' && sch.to.includes(e.role)).map((e: any) => e.id);
+    (x.attReports ||= []).unshift({ id, kind: 'school', scope: 'All', cls: null, house: null, title: `Whole school attendance · ${local} · ${t}`, date: local, time: t, madeAt: Date.now(), sendAt: Date.now(), sentAt: Date.now(), by: 'system', to, cc: [], read: [], present: b.present, absent: b.absent, late: b.late, missing: b.missing, total: b.total, lines: [], mismatches: [], summary: b });
+    made++;
+  }
+  if (made) x.attReports = x.attReports.slice(0, 400);
+  return made;
+}
+export const summaryDue = (d: any, now = new Date()) => {
+  const local = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  return scheduleOf(d).times.some((t) => t <= hhmm && !(d.attReports || []).some((r: any) => r.id === `SUM-${local}-${t.replace(':', '')}`));
+};
+export const reportSheets = (r: any): { name: string; rows: (string | number)[][] }[] => {
+  if (r.kind !== 'school') return [{ name: 'Attendance', rows: reportRows(r) }];
+  const s = r.summary;
+  return [
+    { name: 'Summary', rows: [[r.title], [], ['Class', 'Class teacher', 'Strength', 'Present', 'Absent', 'Late', 'Not marked'], ...s.classes.map((c: any) => [c.cls, c.teacher, c.total, c.present, c.absent, c.late, c.unmarked]), ['Total', '', s.total, s.present, s.absent, s.late, s.unmarked]] },
+    { name: 'Absentees', rows: [['Class', 'Roll', 'Name', 'House'], ...s.absentees.map((a: any) => [a.cls, a.roll, a.name, a.house])] },
+    { name: 'Hostel', rows: [['House', 'Strength', 'Latest roll call', 'In', 'Missing', 'Other'], ...s.houses.map((h: any) => [h.house, h.total, h.session, h.present, h.missing, h.other])] },
+  ];
+};
