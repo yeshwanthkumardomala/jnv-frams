@@ -329,4 +329,6 @@ A class leader signs in with their own student ID and can take that class's atte
 Mark your attendance ¦ మీ హాజరు నమోదు చేయండి ¦ अपनी उपस्थिति दर्ज करें
 Look at the camera to check in with your face. ¦ ముఖంతో చెక్ ఇన్ అవ్వడానికి కెమెరా వైపు చూడండి. ¦ चेहरे से चेक-इन करने के लिए कैमरे की ओर देखें।
 
+This is not your face ¦ ఇది మీ ముఖం కాదు ¦ यह आपका चेहरा नहीं है
+Only you can check in on your own page. ¦ మీ పేజీలో మీరు మాత్రమే చెక్ ఇన్ చేయగలరు. ¦ अपने पेज पर केवल आप ही चेक-इन कर सकते हैं।
 `;

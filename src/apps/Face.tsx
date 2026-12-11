@@ -1,4 +1,5 @@
 'use client';
+import { getSchool } from '@/lib/schools';
 import { useEffect, useRef, useState } from 'react';
 import { useStore } from '@/lib/store';
 import { Page, Panel } from '@/components/kit';
@@ -125,7 +126,8 @@ export default function Face() {
               else {
                 let best = '', bd = 9;
                 Object.entries(sigsRef.current).forEach(([id, v]: any) => { const dd = dist(desc, v.desc); if (dd < bd) { bd = dd; best = id; } });
-                if (best && bd < 0.5) {
+                if (role === 'student' && me?.sid && best && bd < 0.5 && best !== me.sid) { setFound('This is not your face'); setLiveMsg('Only you can check in on your own page.'); streak.current = { id: '', n: 0 }; }
+                else if (best && bd < 0.5) {
                   streak.current = streak.current.id === best ? { id: best, n: streak.current.n + 1 } : { id: best, n: 1 };
                   const L = live.current;
                   if (L.id !== best) Object.assign(L, { id: best, blink: false, turn: false, earMax: 0, yaw0: null, closed: false });
@@ -156,6 +158,11 @@ export default function Face() {
 
   /** Marks one person present, with the time and the period window. Works for staff and students. */
   const mark = (id: string, how: string) => {
+    if (role === 'student' && cloud.on && !cloud.guest) { // a student's own check-in is saved by a safe server step that can only mark that student, today
+      const pr0 = periodNow();
+      cl.client().rpc('self_checkin', { p_sid: id, p_day: today(), p_period: pr0.key || '', p_how: how }).then(({ error }: any) => showToast(error ? 'Could not save your check-in: ' + error.message : `You are marked present · ${pr0.label}`));
+      return;
+    }
     let pr: any;
     update((x: any) => { pr = markPresentIn(x, id, how, me?.id); }, { area: 'Face check-in', what: `${how} check-in: ${nameOf(id)}` });
     showToast(`${nameOf(id)} marked present · ${periodNow().label}`);
@@ -194,8 +201,8 @@ export default function Face() {
     if (cloud.on && !cloud.guest) {
       try {
         const c = cl.client(); const isKid = !!d.students.find((x) => x.id === who);
-        if (photo.current) { const blob = await (await fetch(photo.current)).blob(); const up = await c.storage.from('faces').upload(`${who}.jpg`, blob, { upsert: true, contentType: 'image/jpeg' }); if (up.error) throw up.error; }
-        const { error } = await c.from('face_enrol').upsert({ person_id: who, kind: isKid ? 'student' : 'staff', name: per?.name, cls: d.students.find((x) => x.id === who)?.cls || null, card: cardOf(who), descriptor: avg, photo_path: `${who}.jpg`, consent: true });
+        if (photo.current) { const blob = await (await fetch(photo.current)).blob(); const up = await c.storage.from('faces').upload(`${getSchool()}/${who}.jpg`, blob, { upsert: true, contentType: 'image/jpeg' }); if (up.error) throw up.error; }
+        const { error } = await c.from('face_enrol').upsert({ school_id: getSchool(), person_id: who, kind: isKid ? 'student' : 'staff', name: per?.name, cls: d.students.find((x) => x.id === who)?.cls || null, card: cardOf(who), descriptor: avg, photo_path: `${getSchool()}/${who}.jpg`, consent: true }, { onConflict: 'school_id,person_id' });
         if (error) throw error;
         setRemote((r) => ({ ...r, [who]: { desc: avg, name: per?.name, kind: isKid ? 'student' : 'staff' } })); saved = 'on this device and in the secure cloud store';
       } catch (e: any) { saved = 'on this device only (cloud save failed: ' + (e?.message || e) + ')'; }
@@ -206,7 +213,7 @@ export default function Face() {
   const log: any[] = (d as any).faceLog || [];
   const pn = periodNow();
   return (
-    <Page title="Face check-in" sub="Staff and students. Works on phones and computers." tabs={[{ v: 'in', label: 'Check in' }, { v: 'enroll', label: 'Enrol a face' }]} tab={tab} onTab={setTab}>
+    <Page title="Face check-in" sub="Staff and students. Works on phones and computers." tabs={role === 'student' ? [{ v: 'in', label: 'Check in' }] : [{ v: 'in', label: 'Check in' }, { v: 'enroll', label: 'Enrol a face' }]} tab={tab} onTab={setTab}>
       <Panel title={tab === 'in' ? 'Look at the camera to be marked present' : 'Enrol a face'}>
         <div style={{ display: 'grid', gap: 10, maxWidth: 520 }}>
           <div style={{ position: 'relative', background: '#000', borderRadius: 12, overflow: 'hidden', aspectRatio: '4/3' }}>
