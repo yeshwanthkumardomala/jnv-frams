@@ -110,3 +110,5 @@ Owner decisions (10 Dec 2026): no SMS/WhatsApp (parents log in on this platform)
 - Face check-in: default "ID number + face" (type the ID, the face on camera must match it, with blink or head-turn). RFID and QR pairing stays available for later hardware.
 
 - Visibility: class teacher sees own class, house master own house, principal/VP/office all; Supabase `can_access` enforces it (att read no longer open to wardens/nurse). Sharing: leaders can share any class or all classes (read only), class teacher can share own class (`shares` records). Whole-school statements at set times (`attSchedule`, default 09:30, 13:00, 17:30, 21:30) with Excel and a print layout with signature and stamp spaces. Face check-in simplified: no blink or confirm options; a typed ID must match the face.
+
+- Face enrolment: one-tap automatic 3-sample capture; blink or head-turn check is automatic again (no tick boxes). Attendance shortcuts (Swipe, Enrol face, ID + face, RFID card, QR card) on Home and as a floating button on every page.

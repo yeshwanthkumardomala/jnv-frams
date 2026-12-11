@@ -38,6 +38,7 @@ Each position gets its own list of apps, and the Super admin can give any single
 - **Manual and swipe:** the class board, with swipe right, left or up for present, absent or late.
 - **RFID cards:** tap-to-mark with USB readers or an ESP32 reader (sample in `hardware/`).
 - **Face scan:** on-device matching with a blink or head-turn liveness check. A match marks the person present with the time and the period.
+- **Shortcuts:** every attendance method is one tap away on the Home page and from a floating Attendance button on every screen.
 - **ID card QR scanning** works with any phone camera and reads continuously, so a whole queue can be scanned without pressing anything.
 
 **Students and families**

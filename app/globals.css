@@ -744,3 +744,18 @@ html[lang="hi"] *:not(svg):not(svg *){font-family:'Noto Sans Devanagari','Plus J
 .stamp-row > .stamp-box { border: 1px dashed currentColor; border-radius: 10px; min-height: 90px; text-align: center; padding-top: 6px; }
 @media (max-width: 700px) { .stamp-row { grid-template-columns: 1fr 1fr; } }
 @media print { body * { visibility: hidden; } .print-sheet, .print-sheet * { visibility: visible; } .print-sheet { position: absolute; left: 0; top: 0; width: 100%; color: #000; } .print-head { display: block; } .stamp-row { grid-template-columns: repeat(4, 1fr); } }
+
+/* Attendance shortcuts */
+.quick-att { margin: 0 0 16px; padding: 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--pane); }
+.quick-att h2 { font-size: 16px; margin: 0 0 10px; }
+.quick-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+.quick-btn { display: flex; flex-direction: column; gap: 2px; align-items: flex-start; padding: 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); text-align: left; cursor: pointer; }
+.quick-btn small { color: var(--muted, #777); font-size: 12px; }
+.quick-btn:hover { border-color: var(--brand); }
+.quick-fab { position: fixed; right: 14px; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); z-index: 40; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.quick-fab-btn { display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 16px; border-radius: 999px; border: 0; background: var(--brand); color: #fff; font-weight: 700; box-shadow: 0 6px 20px rgba(0,0,0,.28); cursor: pointer; }
+.quick-menu { display: flex; flex-direction: column; gap: 6px; padding: 8px; background: var(--pane); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 8px 26px rgba(0,0,0,.25); }
+.quick-menu button { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; border-radius: 10px; border: 0; background: transparent; color: var(--ink); font-weight: 600; white-space: nowrap; cursor: pointer; }
+.quick-menu button:hover { background: var(--bg); }
+@media (min-width: 900px) { .quick-fab { bottom: 24px; } }
+@media print { .quick-fab { display: none; } }

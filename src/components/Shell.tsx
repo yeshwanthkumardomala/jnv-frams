@@ -1,6 +1,7 @@
 'use client';
 import { createContext, Fragment, ReactNode, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AppIntro, DemoBanner, HelpDialog, Tour } from './Extras';
+import { QuickFab } from './QuickAttend';
 import Icon from './Icon';
 import { Avatar, Chip } from './ui';
 import SignIn from './SignIn';
@@ -64,7 +65,7 @@ export const APPS = [
 export const appsFor = (role: string, overrides?: Record<string, string[]>, personal?: string[]) =>
   (role === 'admin' ? APPS : APPS.filter((a) => a.id === 'home' || (personal ? personal.includes(a.id) : (overrides?.[a.id] ?? a.roles).includes(role)))).filter((a) => !demoRef.apps || demoRef.apps.includes(a.id));
 
-type Intent = { sel?: string; folder?: string; compose?: boolean; scan?: boolean; meal?: string; assign?: boolean; import?: 'students' | 'staff' } | null;
+type Intent = { sel?: string; folder?: string; compose?: boolean; scan?: boolean; meal?: string; face?: 'enroll' | 'idtype'; assign?: boolean; import?: 'students' | 'staff' } | null;
 type Nav = { app: string; intent: Intent; go: (app: string, intent?: Intent) => void; clearIntent: () => void };
 const NavC = createContext<Nav>(null as any);
 export const useNav = () => useContext(NavC);
@@ -230,6 +231,7 @@ export default function Shell({ children }: { children: ReactNode }) {
         </header>
         <DemoBanner />
         <Tour />
+        <QuickFab />
         {helpOpen && <HelpDialog onClose={() => setHelpOpen(false)} />}
         {fresh && <div className="upd-bar" role="status"><b>A new version of Nivas is ready.</b><span>Your work is saved. Update to get the latest features.</span><button className="btn btn-pri" onClick={applyUpdate}>Update now</button><button className="link" onClick={() => setFresh(false)}>Later</button></div>}
         {emg && <div className="emg-bar" role="alert"><b>{emg.kind} in progress</b><span>Started {fmtStamp(emg.at)}. Follow the plan and count your students.</span>{role !== 'parent' && role !== 'student' && <button className="btn" onClick={() => go('emergency')}>Open emergency page</button>}</div>}

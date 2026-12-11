@@ -4,8 +4,9 @@ import { useStore } from '@/lib/store';
 import { Page, Panel } from '@/components/kit';
 import { Chip } from '@/components/ui';
 import { today, nowStamp, studentLogin } from '@/lib/data';
-import { PERIODS } from '@/lib/extras';
+import { periodNow, markPresentIn } from '@/lib/mark';
 import * as cl from '@/lib/cloud';
+import { useNav } from '@/components/Shell';
 
 // Face check-in for staff and students. The camera and matching run on this phone or computer. With a cloud login, the enrolment photo goes to a
 // private Supabase bucket (staff only) and the numeric face signature is shared so every device can recognise the person.
@@ -24,22 +25,16 @@ const load = async () => {
 const dist = (a: number[], b: number[]) => Math.sqrt(a.reduce((t, v, i) => t + (v - b[i]) ** 2, 0));
 
 
-/** Current period by the clock: 'P1'..'P7' with its from-to window, or a label before and after classes. */
-export function periodNow(date = new Date()) {
-  const m = date.getHours() * 60 + date.getMinutes();
-  const t = (x: string) => +x.slice(0, 2) * 60 + +x.slice(3, 5);
-  const ends = [...PERIODS.slice(1), '15:10'];
-  for (let i = 0; i < PERIODS.length; i++) if (m >= t(PERIODS[i]) && m < t(ends[i])) return { key: `P${i + 1}`, label: `Period ${i + 1}`, from: PERIODS[i], to: ends[i] };
-  return { key: '', label: m < t(PERIODS[0]) ? 'Before classes' : 'After classes', from: '', to: '' };
-}
+export { periodNow } from '@/lib/mark';
 /** Liveness from the 68 face points: a blink (eyes close briefly) or a head turn (nose moves sideways across the face). A photo or a still screen does neither. */
 const ear = (p: any[], a: number) => { const d2 = (i: number, j: number) => Math.hypot(p[a + i].x - p[a + j].x, p[a + i].y - p[a + j].y); return (d2(1, 5) + d2(2, 4)) / (2 * d2(0, 3) || 1); };
 const yawOf = (p: any[]) => { const l = p[0].x, rr = p[16].x; return (p[30].x - (l + rr) / 2) / ((rr - l) || 1); };
-const hhmm = () => { const n = new Date(); return `${String(n.getHours()).padStart(2, '0')}:${String(n.getMinutes()).padStart(2, '0')}`; };
 
 export default function Face() {
   const { d, me, role, update, showToast, emp, stu, cloud } = useStore();
-  const [tab, setTab] = useState('in');
+  const { intent, clearIntent } = useNav();
+  const [tab, setTab] = useState(() => (intent?.face === 'enroll' ? 'enroll' : 'in'));
+  useEffect(() => { if (intent?.face) { if (intent.face === 'enroll') setTab('enroll'); else { setTab('in'); setTimeout(() => document.getElementById('face-card')?.focus(), 400); } clearIntent(); } }, [intent]);
   const [state, setState] = useState('Starting…');
   const [found, setFound] = useState('');
   const [who, setWho] = useState(me?.id || '');
@@ -114,6 +109,7 @@ export default function Face() {
             if (!r) { setFound(''); setLiveMsg(''); streak.current = { id: '', n: 0 }; }
             else {
               const desc: number[] = Array.from(r.descriptor);
+              (window as any).__lastDesc = desc; (window as any).__lastAt = Date.now();
               if (tabRef.current === 'enroll') { setFound('Face seen'); }
               else {
                 let best = '', bd = 9;
@@ -124,16 +120,19 @@ export default function Face() {
                   if (L.id !== best) Object.assign(L, { id: best, blink: false, turn: false, earMax: 0, yaw0: null, closed: false });
                   const pts = r.landmarks.positions; const e = (ear(pts, 36) + ear(pts, 42)) / 2; const yaw = yawOf(pts);
                   L.earMax = Math.max(L.earMax * 0.98, e);
-                  if (e < L.earMax * 0.68) L.closed = true; else if (L.closed) { L.blink = true; L.closed = false; }
-                  if (L.yaw0 === null) L.yaw0 = yaw; else if (Math.abs(yaw - L.yaw0) > 0.14) L.turn = true;
-                                    setFound(`${nameOf(best)} · ${cardOf(best)} (match ${Math.round((1 - bd) * 100)}%)`);
-                  setLiveMsg('');
+                  if (e < L.earMax * 0.72) L.closed = true; else if (L.closed) { L.blink = true; L.closed = false; }
+                  if (L.yaw0 === null) L.yaw0 = yaw; else if (Math.abs(yaw - L.yaw0) > 0.12) L.turn = true;
+                  const ok = L.blink || L.turn;
+                  setFound(`${nameOf(best)} · ${cardOf(best)} (match ${Math.round((1 - bd) * 100)}%)`);
                   const pd = pendRef.current && Date.now() - pendRef.current.at < 30000 ? pendRef.current : null;
-                  if (pd && pd.id !== best) { setLiveMsg('This face does not match that ID number. Not marked.'); }
-                  else if (streak.current.n >= 2 && !(doneAt.current[best] > Date.now() - 60000)) { doneAt.current[best] = Date.now(); mark(best, pd ? 'ID + face' : 'Face'); pendRef.current = null; setPendId(''); L.blink = false; L.turn = false; L.yaw0 = null; }
-                } else { setFound('Face not recognised'); streak.current = { id: '', n: 0 }; }
+                  if (pd && pd.id !== best) setLiveMsg('This face does not match that ID number. Not marked.');
+                  else if (!ok) setLiveMsg('Blink once, or turn your head a little');
+                  else {
+                    setLiveMsg('Live face confirmed');
+                    if (!(doneAt.current[best] > Date.now() - 60000)) { doneAt.current[best] = Date.now(); mark(best, pd ? 'ID + face + blink' : 'Face + blink'); pendRef.current = null; setPendId(''); L.blink = false; L.turn = false; L.yaw0 = null; }
+                  }
+                } else { setFound('Face not recognised'); setLiveMsg(''); streak.current = { id: '', n: 0 }; }
               }
-              (window as any).__lastDesc = desc;
             }
           } catch {}
           setTimeout(tick, 120);
@@ -146,19 +145,9 @@ export default function Face() {
 
   /** Marks one person present, with the time and the period window. Works for staff and students. */
   const mark = (id: string, how: string) => {
-    const pr = periodNow(); const at = hhmm(); const T = today();
-    const s = d.students.find((x) => x.id === id);
-    update((x: any) => {
-      if (s) {
-        const dayKey = `${s.cls}|${T}`;
-        const rec = (x.att[dayKey] ||= { marks: {}, by: me?.id, submitted: false });
-        if (!rec.marks[id] || rec.marks[id] === 'A') rec.marks[id] = 'P';
-        if (pr.key) { const pk = `${dayKey}|${pr.key}`; const pr2 = (x.att[pk] ||= { marks: {}, by: me?.id, submitted: false }); pr2.marks[id] = 'P'; }
-      } else (x.staffAtt[T] ||= {})[id] = 'P';
-      (x.faceLog ||= []).unshift({ at: nowStamp(), time: at, id, kind: s ? 'student' : 'staff', period: pr.label, from: pr.from, to: pr.to, how });
-      x.faceLog = x.faceLog.slice(0, 300);
-    }, { area: 'Face check-in', what: `${how} check-in: ${nameOf(id)} at ${at} (${pr.label})` });
-    showToast(`${nameOf(id)} marked present · ${pr.label}`);
+    let pr: any;
+    update((x: any) => { pr = markPresentIn(x, id, how, me?.id); }, { area: 'Face check-in', what: `${how} check-in: ${nameOf(id)}` });
+    showToast(`${nameOf(id)} marked present · ${periodNow().label}`);
   };
   const byCard = () => {
     const q = cardNo.trim().toLowerCase(); if (!q) return;
@@ -169,29 +158,38 @@ export default function Face() {
     if (!sigsRef.current[id]) { mark(id, 'ID number'); setCardNo(''); showToast(`${nameOf(id)} has no face enrolled yet, so this was marked by ID number only.`); return; }
     pendRef.current = { id, at: Date.now() }; setPendId(id); setCardNo(''); showToast(`${nameOf(id)}: now look at the camera.`);
   };
+  const [busy, setBusy] = useState(false);
+  const [capMsg, setCapMsg] = useState('');
+  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  /** One tap: takes three samples about a second apart (look straight, then turn a little), then saves. */
   const capture = async () => {
-    const desc: number[] | undefined = (window as any).__lastDesc;
-    if (!desc || !found) return showToast('No face seen. Look at the camera.');
-    if (!acc.current.length && vid.current) { // first sample doubles as the profile photo
-      const c = document.createElement('canvas'); c.width = 320; c.height = 240; c.getContext('2d')!.drawImage(vid.current, 0, 0, 320, 240); photo.current = c.toDataURL('image/jpeg', 0.8);
+    if (busy) return;
+    if (!camOn) return showToast('Connect the camera first.');
+    setBusy(true); acc.current = []; photo.current = '';
+    const fresh = () => Date.now() - ((window as any).__lastAt || 0) < 700;
+    for (let i = 0; i < 3; i++) {
+      setSamples(i); setCapMsg(i === 0 ? 'Look straight at the camera…' : i === 1 ? 'Turn your head a little to one side…' : 'Now the other side…');
+      for (let t = 0; t < 40 && !fresh(); t++) await sleep(150);
+      if (!fresh()) { setBusy(false); setSamples(0); setCapMsg(''); return showToast('No face seen. Make sure the face is lit and in the frame, then try again.'); }
+      if (i === 0 && vid.current) { const c = document.createElement('canvas'); c.width = 320; c.height = 240; c.getContext('2d')!.drawImage(vid.current, 0, 0, 320, 240); photo.current = c.toDataURL('image/jpeg', 0.8); }
+      acc.current.push([...(window as any).__lastDesc]); await sleep(1000);
     }
-    acc.current.push(desc); setSamples(acc.current.length);
-    if (acc.current.length >= 3) {
-      const avg = desc.map((_, i) => acc.current.reduce((t, v) => t + v[i], 0) / acc.current.length);
-      const per = people.find((q) => q.id === who);
-      update((x: any) => { (x.faceSigs ||= {})[who] = { desc: avg, at: nowStamp(), consent: true, name: per?.name }; }, { area: 'Face check-in', what: `Enrolled face for ${nameOf(who)}` });
-      let saved = 'on this device';
-      if (cloud.on && !cloud.guest) {
-        try {
-          const c = cl.client(); const isKid = !!d.students.find((x) => x.id === who);
-          if (photo.current) { const blob = await (await fetch(photo.current)).blob(); const up = await c.storage.from('faces').upload(`${who}.jpg`, blob, { upsert: true, contentType: 'image/jpeg' }); if (up.error) throw up.error; }
-          const { error } = await c.from('face_enrol').upsert({ person_id: who, kind: isKid ? 'student' : 'staff', name: per?.name, cls: d.students.find((x) => x.id === who)?.cls || null, card: cardOf(who), descriptor: avg, photo_path: `${who}.jpg`, consent: true });
-          if (error) throw error;
-          setRemote((r) => ({ ...r, [who]: { desc: avg, name: per?.name, kind: isKid ? 'student' : 'staff' } })); saved = 'on this device and in the secure cloud store';
-        } catch (e: any) { saved = 'on this device only (cloud save failed: ' + (e?.message || e) + ')'; }
-      }
-      acc.current = []; photo.current = ''; setSamples(0); showToast('Face enrolled ' + saved + '.');
+    setSamples(3); setCapMsg('Saving…');
+    const desc = acc.current[0];
+    const avg = desc.map((_, i) => acc.current.reduce((t, v) => t + v[i], 0) / acc.current.length);
+    const per = people.find((q) => q.id === who);
+    update((x: any) => { (x.faceSigs ||= {})[who] = { desc: avg, at: nowStamp(), consent: true, name: per?.name }; }, { area: 'Face check-in', what: `Enrolled face for ${nameOf(who)}` });
+    let saved = 'on this device';
+    if (cloud.on && !cloud.guest) {
+      try {
+        const c = cl.client(); const isKid = !!d.students.find((x) => x.id === who);
+        if (photo.current) { const blob = await (await fetch(photo.current)).blob(); const up = await c.storage.from('faces').upload(`${who}.jpg`, blob, { upsert: true, contentType: 'image/jpeg' }); if (up.error) throw up.error; }
+        const { error } = await c.from('face_enrol').upsert({ person_id: who, kind: isKid ? 'student' : 'staff', name: per?.name, cls: d.students.find((x) => x.id === who)?.cls || null, card: cardOf(who), descriptor: avg, photo_path: `${who}.jpg`, consent: true });
+        if (error) throw error;
+        setRemote((r) => ({ ...r, [who]: { desc: avg, name: per?.name, kind: isKid ? 'student' : 'staff' } })); saved = 'on this device and in the secure cloud store';
+      } catch (e: any) { saved = 'on this device only (cloud save failed: ' + (e?.message || e) + ')'; }
     }
+    acc.current = []; photo.current = ''; setSamples(0); setCapMsg(''); setBusy(false); showToast('Face enrolled ' + saved + '.');
   };
   const todayList = Object.keys(sigs);
   const log: any[] = (d as any).faceLog || [];
@@ -223,15 +221,16 @@ export default function Face() {
             <>
               <label className="field"><span>Who</span><select id="face-who" className="input" value={who} onChange={(e) => setWho(e.target.value)}>{people.map((s) => <option key={s.id} value={s.id}>{s.name} · {s.sub}</option>)}</select></label>
               <label style={{ display: 'flex', gap: 8, alignItems: 'start', fontSize: 14 }}><input id="face-consent" type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} style={{ marginTop: 3 }} /><span>This person (or the parent or guardian of a student) has agreed to the school keeping this face photo and signature for attendance.</span></label>
-              <div className="toolrow"><button id="face-cap" className="btn btn-pri" disabled={!consent || !who} onClick={capture}>Capture ({samples}/3)</button>{who && sigs[who] && <button className="btn" onClick={() => update((x: any) => { delete x.faceSigs?.[who]; }, { area: 'Face check-in', what: `Removed face for ${nameOf(who)}` })}>Remove from this device</button>}</div>
-              <p className="muted" style={{ fontSize: 13 }}>Capture three times, turning the head slightly. Good light helps. With a cloud login the photo is stored privately for staff only.</p>
+              <div className="toolrow"><button id="face-cap" className="btn btn-pri" disabled={!consent || !who || busy} onClick={capture}>{busy ? `Capturing ${samples + 1} of 3…` : 'Capture face'}</button>{who && sigs[who] && <button className="btn" onClick={() => update((x: any) => { delete x.faceSigs?.[who]; }, { area: 'Face check-in', what: `Removed face for ${nameOf(who)}` })}>Remove from this device</button>}</div>
+              {capMsg && <p id="face-capmsg" style={{ fontWeight: 600 }}>{capMsg}</p>}
+              <p className="muted" style={{ fontSize: 13 }}>One tap takes three quick samples. Good light helps. With a cloud login the photo is stored privately for staff only.</p>
             </>
           )}
         </div>
       </Panel>
       <Panel title="Enrolled">{todayList.length ? <p>{todayList.map((id) => nameOf(id)).join(', ')}</p> : <p className="muted">Nobody yet.</p>}</Panel>
       <Panel title="Recent check-ins">{log.length ? <ul className="agenda">{log.slice(0, 10).map((l, i) => <li key={i}><span className="at">{l.time || l.at}</span><span>{nameOf(l.id)} · {l.period || ''}{l.from ? ` (${l.from}–${l.to})` : ''} · {l.how || 'Face'}</span></li>)}</ul> : <p className="muted">No check-ins yet.</p>}</Panel>
-      <p className="muted" style={{ fontSize: 13 }}>A printed photo or a video could fool it, so keep a person watching. Real student faces only after school management approval.</p>
+      <p className="muted" style={{ fontSize: 13 }}>The blink or head-turn check stops a still photo. A video could still fool it, so keep a person watching. Real student faces only after school management approval.</p>
     </Page>
   );
 }

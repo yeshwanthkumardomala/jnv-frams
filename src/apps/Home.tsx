@@ -6,6 +6,7 @@ import Icon from '@/components/Icon';
 import { Chip } from '@/components/ui';
 import { HOUSES, SESSIONS, SESSION_TIME, CLASSES, today, fmtDay, fmtStamp } from '@/lib/data';
 
+import { QuickPanel } from '@/components/QuickAttend';
 export default function Home() {
   const { d, me, activeStudents, unaccounted, can, emp } = useStore();
   const { go } = useNav();
@@ -48,6 +49,7 @@ export default function Home() {
 
   return (
     <div className="dash">
+      <QuickPanel />
       <div className="dash-h">
         <div>
           <h1>Good {new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 17 ? 'afternoon' : 'evening'}, {(me?.name || '').split(' ').find((w: string) => !w.endsWith('.') && w.length > 2) || me?.name}</h1>
