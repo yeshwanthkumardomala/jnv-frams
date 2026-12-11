@@ -106,3 +106,5 @@ Owner decisions (10 Dec 2026): no SMS/WhatsApp (parents log in on this platform)
 - Scanner rewritten: continuous reading, built-in barcode reader or jsQR fallback (works on iOS), precomputed lookup, beep, light and camera flip. Class board has a "Scan ID card" button and a Face scan shortcut. README rewritten.
 
 - Card check: RFID + QR (and camera) must agree within 5 s (Class board and hostel roll call); mismatches are logged. Attendance reports (Attendance reports app) are built when a period, class day or house roll call closes and delivered about 30 minutes later to the class teacher or house master, copy to principal and VP; synced via `attReports` (Supabase collection_perms row added).
+
+- Face check-in: default "ID number + face" (type the ID, the face on camera must match it, with blink or head-turn). RFID and QR pairing stays available for later hardware.

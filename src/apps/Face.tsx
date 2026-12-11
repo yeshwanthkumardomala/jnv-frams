@@ -71,6 +71,10 @@ export default function Face() {
   const [liveMsg, setLiveMsg] = useState('');
   const [needLive, setNeedLive] = useState(true);
   const needRef = useRef(true); needRef.current = needLive;
+  const [idFace, setIdFace] = useState(true);
+  const idFaceRef = useRef(true); idFaceRef.current = idFace;
+  const [pendId, setPendId] = useState('');
+  const pendRef = useRef<{ id: string; at: number } | null>(null);
   const doneAt = useRef<Record<string, number>>({});
   const nameOf = (id: string) => emp(id)?.name || stu(id)?.name || sigsRef.current[id]?.name || id;
   const cardOf = (id: string) => { const e = emp(id); if (e) return e.login; const s = stu(id); return s ? studentLogin(s) : ''; };
@@ -129,7 +133,10 @@ export default function Face() {
                   const ok = !needRef.current || L.blink || L.turn;
                   setFound(`${nameOf(best)} · ${cardOf(best)} (match ${Math.round((1 - bd) * 100)}%)`);
                   setLiveMsg(ok ? 'Live face confirmed' : 'Now blink, or turn your head a little');
-                  if (streak.current.n >= 2 && ok && !(doneAt.current[best] > Date.now() - 60000)) { doneAt.current[best] = Date.now(); mark(best, needRef.current ? 'Face + live check' : 'Face'); L.blink = false; L.turn = false; L.yaw0 = null; }
+                  const pd = pendRef.current && Date.now() - pendRef.current.at < 30000 ? pendRef.current : null;
+                  if (idFaceRef.current && !pd) { setLiveMsg('Type the ID number, then look at the camera'); }
+                  else if (idFaceRef.current && pd!.id !== best) { setLiveMsg('This face does not match that ID number. Not marked.'); }
+                  else if (streak.current.n >= 2 && ok && !(doneAt.current[best] > Date.now() - 60000)) { doneAt.current[best] = Date.now(); mark(best, idFaceRef.current ? 'ID + face' : needRef.current ? 'Face + live check' : 'Face'); pendRef.current = null; setPendId(''); L.blink = false; L.turn = false; L.yaw0 = null; }
                 } else { setFound('Face not recognised'); streak.current = { id: '', n: 0 }; }
               }
               (window as any).__lastDesc = desc;
@@ -165,6 +172,10 @@ export default function Face() {
     const k = d.students.find((x) => studentLogin(x).toLowerCase() === q);
     const id = e?.id || k?.id;
     if (!id) return showToast('No person with that ID number.');
+    if (idFace) {
+      if (!sigsRef.current[id]) return showToast(`${nameOf(id)} has no face enrolled yet. Enrol the face first, or switch to "ID number only".`);
+      pendRef.current = { id, at: Date.now() }; setPendId(id); setCardNo(''); showToast(`${nameOf(id)}: now look at the camera.`); return;
+    }
     mark(id, 'ID number'); setCardNo('');
   };
   const capture = async () => {
@@ -213,7 +224,11 @@ export default function Face() {
           {tab === 'in' && <label style={{ display: 'flex', gap: 8, fontSize: 14 }}><input id="face-need-live" type="checkbox" checked={needLive} onChange={(e) => setNeedLive(e.target.checked)} />Ask for a blink or head turn (stops photos and screens)</label>}
           <p className="muted" style={{ fontSize: 13 }}>Now: {pn.label}{pn.from ? ` (${pn.from} to ${pn.to})` : ''}. A match marks the person present for the day and for this period, with the time.</p>
           {tab === 'in' && (
-            <div className="toolrow"><input id="face-card" className="input" placeholder="Or type the ID number (RR-6A01)" value={cardNo} onChange={(e) => setCardNo(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && byCard()} style={{ maxWidth: 260 }} /><button id="face-card-go" className="btn" onClick={byCard}>Mark present</button></div>
+            <>
+            <div className="toolrow"><label style={{ display: 'flex', gap: 6, fontSize: 14 }}><input id="face-idface" type="checkbox" checked={idFace} onChange={(e) => { setIdFace(e.target.checked); pendRef.current = null; setPendId(''); }} />Check the face against the ID number I type</label></div>
+            {pendId && <p id="face-pend" style={{ fontWeight: 600 }}>Waiting for the face of {nameOf(pendId)} ({cardOf(pendId)})…</p>}
+            <div className="toolrow"><input id="face-card" className="input" placeholder="Or type the ID number (RR-6A01)" value={cardNo} onChange={(e) => setCardNo(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && byCard()} style={{ maxWidth: 260 }} /><button id="face-card-go" className="btn" onClick={byCard}>{idFace ? 'Check face' : 'Mark present'}</button></div>
+            </>
           )}
           {tab === 'enroll' && (
             <>
