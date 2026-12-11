@@ -17,6 +17,7 @@ function useOptions() {
   const people = [...activeStudents, ...d.staff.filter((e: any) => e.status === 'Active')];
   const opts = [
     { k: 'swipe', icon: 'attendance', label: 'Swipe', sub: 'Class board', on: ok('board') || ok('attendance'), run: () => go(ok('board') && me?.classOf ? 'board' : 'attendance') },
+    { k: 'deck', icon: 'attendance', label: 'Swipe cards', sub: 'Right present, left absent', on: ok('attendance'), run: () => go('attendance', { deck: true }) },
     { k: 'enroll', icon: 'people', label: 'Enrol face', sub: 'Add a face', on: ok('face'), run: () => go('face', { face: 'enroll' }) },
     { k: 'idface', icon: 'people', label: 'ID + face', sub: 'Type ID, show face', on: ok('face'), run: () => go('face', { face: 'idtype' }) },
     { k: 'rfid', icon: 'card', label: 'RFID card', sub: 'Tap to mark', on: ok('rfid'), run: () => go('rfid') },

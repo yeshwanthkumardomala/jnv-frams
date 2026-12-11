@@ -65,7 +65,7 @@ export const APPS = [
 export const appsFor = (role: string, overrides?: Record<string, string[]>, personal?: string[]) =>
   (role === 'admin' ? APPS : APPS.filter((a) => a.id === 'home' || (personal ? personal.includes(a.id) : (overrides?.[a.id] ?? a.roles).includes(role)))).filter((a) => !demoRef.apps || demoRef.apps.includes(a.id));
 
-type Intent = { sel?: string; folder?: string; compose?: boolean; scan?: boolean; meal?: string; face?: 'enroll' | 'idtype'; assign?: boolean; import?: 'students' | 'staff' } | null;
+type Intent = { sel?: string; folder?: string; compose?: boolean; scan?: boolean; meal?: string; face?: 'enroll' | 'idtype'; deck?: boolean; assign?: boolean; import?: 'students' | 'staff' } | null;
 type Nav = { app: string; intent: Intent; go: (app: string, intent?: Intent) => void; clearIntent: () => void };
 const NavC = createContext<Nav>(null as any);
 export const useNav = () => useContext(NavC);

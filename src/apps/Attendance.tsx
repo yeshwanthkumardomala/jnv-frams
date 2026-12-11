@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useStore } from '@/lib/store';
 import { Avatar, Chip, Ribbon, Seg, Workspace, Meter } from '@/components/ui';
 import { queueReport, visibleClasses } from '@/lib/attreport';
@@ -7,6 +7,7 @@ import Icon from '@/components/Icon';
 import { useNav, appsFor } from '@/components/Shell';
 import { CLASSES, GRADES, HOUSE_COLOR, fmtDate, schoolDays, today, addDays } from '@/lib/data';
 import Scanner from '@/components/Scanner';
+import SwipeDeck from '@/components/SwipeDeck';
 import { PERIODS } from '@/lib/extras';
 import { downloadXlsx } from '@/lib/io';
 
@@ -20,6 +21,9 @@ export default function Attendance() {
   const [period, setPeriod] = useState('Day');
   const [view, setView] = useState<'mark' | 'register'>('mark');
   const [scan, setScan] = useState(false);
+  const [deck, setDeck] = useState(false);
+  const { intent, clearIntent } = useNav();
+  useEffect(() => { if (intent?.deck) { setDeck(true); clearIntent(); } }, [intent]);
   const key = period === 'Day' ? `${cls}|${date}` : `${cls}|${date}|${period}`;
   const rec = d.att[key];
   const kids = activeStudents.filter((s) => s.cls === cls).sort((a, b) => a.roll - b.roll);
@@ -69,8 +73,10 @@ export default function Attendance() {
 
   return (
     <div className="page">
+      {deck && <SwipeDeck kids={kids} marks={rec?.marks || {}} onMark={mark} onClose={() => setDeck(false)} title={`Grade ${cls} · ${fmtDate(date)}${period !== 'Day' ? ` · Period ${period.slice(1)}` : ''}`} pct={pct} />}
       <div className="att-modes" role="tablist" aria-label="Attendance method">
         <button className="on" role="tab" aria-selected="true"><Icon n="attendance" s={18} />Manual</button>
+        {editable && <button id="att-deck" role="tab" onClick={() => setDeck(true)}><Icon n="attendance" s={18} />Swipe cards</button>}
         {mine.includes('board') && <button role="tab" onClick={() => go('board')}><Icon n="attendance" s={18} />Swipe board</button>}
         {mine.includes('rfid') && <button role="tab" onClick={() => go('rfid')}><Icon n="card" s={18} />RFID card</button>}
         {mine.includes('face') && <button role="tab" onClick={() => go('face')}><Icon n="people" s={18} />Face scan</button>}

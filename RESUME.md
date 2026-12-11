@@ -117,3 +117,5 @@ Owner decisions (10 Dec 2026): no SMS/WhatsApp (parents log in on this platform)
 
 - Face check-in distance: camera asks for 1280x720; detection is two-pass (416 px, then a finer 608 px search for far faces); hints "A little closer" / "Move back a little". Tested with synthetic videos from very far to very close, all recognised. A phone camera cannot focus at 10 cm; about 25 cm to 1 m is the real range.
 - Language: greeting is one string so it translates whole (శుభోదయం / सुप्रभात); about 140 more Telugu/Hindi entries (face, attendance, routine, notices).
+
+- Swipe cards attendance (Attendance page tab and Home shortcut): one card per student; drag right = present, left = absent, up = late; buttons, arrow keys and undo. Only class teacher / principal (classAtt) can use it.
