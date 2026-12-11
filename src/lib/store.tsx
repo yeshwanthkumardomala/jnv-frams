@@ -1,5 +1,6 @@
 'use client';
 import { idbGet, idbSet, keepStorage } from './idb';
+import { dueReports, deliverDue } from '@/lib/attreport';
 import * as cl from './cloud';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, ReactNode } from 'react';
 import { makeSeed, Data, Role, PERMS, nowStamp, today, studentAccounts } from './data';
@@ -177,6 +178,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return '';
   };
   // push soon after any change; pull on a timer and when the app comes back online
+  useEffect(() => { const i = setInterval(() => { if (dueReports(dRef.current)) update((x: any) => deliverDue(x), { area: 'Attendance', what: 'Attendance reports delivered' }); }, 30000); return () => clearInterval(i); }, []);
   useEffect(() => { if (!cloud.on || cloud.guest) return; const t = setTimeout(() => cl.push(d).then((r) => setCloud((c) => ({ ...c, pending: r.pending, error: r.error || '', status: r.error ? 'error' : 'ok', last: new Date().toLocaleTimeString() }))).catch(() => {}), 2500); return () => clearTimeout(t); }, [d, cloud.on, cloud.guest]);
   useEffect(() => { if (!cloud.on || cloud.guest) return; const i = setInterval(syncAll, 60000); const f = () => syncAll(); window.addEventListener('online', f); return () => { clearInterval(i); window.removeEventListener('online', f); }; }, [cloud.on, cloud.guest]);
 

@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { useStore } from '@/lib/store';
 import { Avatar, Chip, Ribbon, Seg, Workspace, Meter } from '@/components/ui';
+import { queueReport } from '@/lib/attreport';
 import Icon from '@/components/Icon';
 import { useNav, appsFor } from '@/components/Shell';
 import { CLASSES, GRADES, HOUSE_COLOR, fmtDate, schoolDays, today, addDays } from '@/lib/data';
@@ -46,7 +47,7 @@ export default function Attendance() {
   const submit = () => {
     const missing = kids.filter((k) => !rec?.marks?.[k.id]).length;
     if (missing) return showToast(`Mark ${missing} more student${missing > 1 ? 's' : ''} first`);
-    update((x) => { x.att[key].submitted = true; x.att[key].by = me.id; }, { area: 'Attendance', what: `Submitted attendance · ${cls} · ${date}` });
+    update((x: any) => { x.att[key].submitted = true; x.att[key].by = me.id; queueReport(x, { kind: 'class', scope: cls, title: `Class ${cls} attendance · ${date}`, date, marks: x.att[key].marks, how: x.att[key].how, by: me.id }); }, { area: 'Attendance', what: `Submitted attendance · ${cls} · ${date}` });
     showToast(`Attendance for ${cls} submitted`);
   };
 

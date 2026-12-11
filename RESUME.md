@@ -104,3 +104,5 @@ Owner decisions (10 Dec 2026): no SMS/WhatsApp (parents log in on this platform)
 - Super admin → ID codes and access: ID scheme, department codes, create staff accounts with the next free ID, and a personal app list per person (`userApps`).
 
 - Scanner rewritten: continuous reading, built-in barcode reader or jsQR fallback (works on iOS), precomputed lookup, beep, light and camera flip. Class board has a "Scan ID card" button and a Face scan shortcut. README rewritten.
+
+- Card check: RFID + QR (and camera) must agree within 5 s (Class board and hostel roll call); mismatches are logged. Attendance reports (Attendance reports app) are built when a period, class day or house roll call closes and delivered about 30 minutes later to the class teacher or house master, copy to principal and VP; synced via `attReports` (Supabase collection_perms row added).

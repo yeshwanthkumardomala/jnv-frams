@@ -5,6 +5,8 @@ import { useStore } from '@/lib/store';
 import Icon from '@/components/Icon';
 import { Avatar, Chip, Empty, Ribbon, Seg, Workspace } from '@/components/ui';
 import Scanner from '@/components/Scanner';
+import { queueReport } from '@/lib/attreport';
+import { useCardPair } from '@/lib/cardpair';
 import { HOUSES, HOUSE_COLOR, SESSIONS, fmtDay, nowStamp, today, hm } from '@/lib/data';
 
 export default function Hostel() {
@@ -51,11 +53,17 @@ export default function Hostel() {
     );
     showToast(`${session} check-in started for ${house}`);
   };
-  const mark = (sid: string, v: string) =>
-    update((x) => {
-      const c = x.checkins.find((cc) => cc.id === rc.id);
-      c.marks[sid] = v;
+  const mark = (sid: string, v: string, how = 'By hand') =>
+    update((x: any) => {
+      const c = x.checkins.find((cc: any) => cc.id === rc.id);
+      c.marks[sid] = v; (c.how ||= {})[sid] = how;
     });
+  const pair = useCardPair({
+    active: !!rc && rc.status === 'open', rfid: (d.rfid as any) || {}, people: residents,
+    onMatch: (s) => { mark(s.id, 'P', 'RFID + QR'); showToast(`${s.name} · in (card and camera match)`); },
+    onMismatch: (a, b) => { update((x: any) => { const c = x.checkins.find((cc: any) => cc.id === rc.id); (c.mismatch ||= []).push({ time: new Date().toTimeString().slice(0, 5), note: `RFID said ${stu(a)?.name || a}, QR said ${stu(b)?.name || b}` }); }); showToast('Card and camera do not match. Not marked.'); },
+    onHint: (m) => showToast(m),
+  });
   const allPresent = () =>
     update((x) => {
       const c = x.checkins.find((cc) => cc.id === rc.id);
@@ -70,6 +78,7 @@ export default function Hostel() {
         residents.forEach((s) => { if (!c.marks[s.id]) c.marks[s.id] = 'M'; });
         c.status = 'closed';
         c.closedAt = nowStamp();
+        queueReport(x, { kind: 'house', scope: house, title: `${house} house · ${session} roll call · ${fmtDay(T)}`, date: T, marks: c.marks, how: c.how, mismatches: c.mismatch, by: me.id });
       },
       { area: 'Hostel', what: `Closed ${session} check-in · ${house}${missing ? ` · ${missing} missing` : ''}` },
     );
@@ -208,7 +217,7 @@ export default function Hostel() {
           )
         }
       />
-      {scan && rc && <Scanner title={`${house} · ${session} roll call`} people={residents} onFound={(p) => mark(p.id, 'P')} onClose={() => setScan(false)} />}
+      {scan && rc && <Scanner title={`${house} · ${session} roll call`} people={residents} onFound={(p) => pair.gotQr(p.id)} onClose={() => setScan(false)} />}
     </div>
   );
 }

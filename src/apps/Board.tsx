@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useStore } from '@/lib/store';
 import { Avatar } from '@/components/ui';
 import { HOUSE_COLOR, today } from '@/lib/data';
+import { queueReport } from '@/lib/attreport';
+import { periodNow } from '@/apps/Face';
 import Scanner from '@/components/Scanner';
 import { useNav, appsFor } from '@/components/Shell';
 
@@ -14,7 +16,8 @@ export default function Board() {
   const { d, me, role, update, activeStudents, showToast } = useStore();
   const T = today();
   const cls: string | null = me?.classOf || null;
-  const key = cls ? `${cls}|${T}|P1` : '';
+  const [per, setPer] = useState(() => periodNow().key || 'P1');
+  const key = cls ? `${cls}|${T}|${per}` : '';
   const dayKey = cls ? `${cls}|${T}` : '';
   const rec = key ? d.att[key] : null;
   const kids = activeStudents.filter((s: any) => s.cls === cls).sort((a: any, b: any) => a.roll - b.roll);
@@ -27,13 +30,29 @@ export default function Board() {
   const start = useRef<{ x: number; y: number } | null>(null);
   const buf = useRef('');
   const final = !!rec?.submitted;
+  const [two, setTwo] = useState(true);
+  const pend = useRef<{ rfid?: { sid: string; at: number }; qr?: { sid: string; at: number } }>({});
+  /** Card must be read twice, by the RFID reader and by the camera QR, within 5 seconds, and both must be the same student. */
+  const got = (kind: 'rfid' | 'qr', sid: string) => {
+    const P = pend.current; const now = Date.now();
+    (P as any)[kind] = { sid, at: now };
+    const o = kind === 'rfid' ? P.qr : P.rfid;
+    if (!o || now - o.at > 5000) { showToast(kind === 'rfid' ? 'Card tapped. Now show the QR to the camera.' : 'QR read. Now tap the card on the reader.'); return; }
+    pend.current = {};
+    const mine = kids.find((k: any) => k.id === sid);
+    if (o.sid === sid && mine) { set(sid, 'P', 'RFID + QR'); setHist((h) => [...h, sid]); showToast(`${mine.name} · present (card and camera match)`); return; }
+    const nm = (id: string) => d.students.find((s: any) => s.id === id)?.name || id;
+    update((x: any) => { x.att[key] ||= { marks: {}, by: me.id, submitted: false }; (x.att[key].mismatch ||= []).push({ time: new Date().toTimeString().slice(0, 5), note: `RFID said ${nm(kind === 'rfid' ? sid : o.sid)}, QR said ${nm(kind === 'qr' ? sid : o.sid)}` }); }, { area: 'Attendance', what: 'Card and camera did not match' });
+    showToast('Card and camera do not match. Not marked.');
+  };
   const [scan, setScan] = useState(false);
   const { go } = useNav();
   const canFace = appsFor(role, (d as any).appOverrides, (d as any).userApps?.[me?.id]).some((a: any) => a.id === 'face');
 
-  const set = (sid: string, v: Mark | null) => update((x: any) => {
+  const set = (sid: string, v: Mark | null, how = 'By hand') => update((x: any) => {
     x.att[key] ||= { marks: {}, by: me.id, submitted: false };
-    if (v) x.att[key].marks[sid] = v; else delete x.att[key].marks[sid];
+    x.att[key].how ||= {};
+    if (v) { x.att[key].marks[sid] = v; x.att[key].how[sid] = how; } else { delete x.att[key].marks[sid]; delete x.att[key].how[sid]; }
     x.att[key].by = me.id;
     x.att[key].viaMonitor = mode === 'monitor' || undefined;
   });
@@ -49,8 +68,9 @@ export default function Board() {
         if (!uid) return;
         const sid = (d.rfid as any)[uid];
         const s = kids.find((k: any) => k.id === sid);
+        if (two) { if (!sid) { showToast('Unknown card'); return; } got('rfid', sid); return; }
         if (!s) { showToast(sid ? 'That card is for another class' : 'Unknown card'); return; }
-        set(s.id, 'P'); setHist((h) => [...h, s.id]); showToast(`${s.name} · present`);
+        set(s.id, 'P', 'RFID'); setHist((h) => [...h, s.id]); showToast(`${s.name} · present`);
       } else if (e.key.length === 1) buf.current += e.key;
     };
     window.addEventListener('keydown', on);
@@ -69,6 +89,8 @@ export default function Board() {
         <div><h1>Class {cls} · {new Date().toDateString()}</h1>
           <p className="muted">{final ? 'Final: submitted by the teacher' : monitorDone ? 'Waiting for teacher check' : `${left.length} of ${kids.length} students left`}</p></div>
         <div className="toolrow">
+          <select aria-label="Period" value={per} onChange={(e) => setPer(e.target.value)} style={{ height: 40 }}>{['P1','P2','P3','P4','P5','P6','P7'].map((q) => <option key={q} value={q}>Period {q.slice(1)}</option>)}</select>
+          <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 13 }}><input id="board-two" type="checkbox" checked={two} onChange={(e) => setTwo(e.target.checked)} />Card + camera must match</label>
           <button id="board-scan" className="btn primary" disabled={final} onClick={() => setScan(true)}>Scan ID card</button>
           {canFace && <button className="btn" onClick={() => go('face')}>Face scan</button>}
           <button className={`btn${mode === 'teacher' ? ' primary' : ''}`} onClick={() => setMode('teacher')}>Teacher</button>
@@ -114,13 +136,14 @@ export default function Board() {
           {monitorDone && mode === 'monitor' && <p className="muted">Marked by the class monitor. The teacher will check and submit.</p>}
           <button className="btn primary" disabled={!canSubmit} onClick={() => {
             update((x: any) => { x.att[key].submitted = true; x.att[key].by = me.id; x.att[key].viaMonitor = undefined;
+              queueReport(x, { kind: 'period', scope: cls + '|' + per, title: `Class ${cls} · Period ${per.slice(1)} · ${T}`, date: T, marks: x.att[key].marks, how: x.att[key].how, mismatches: x.att[key].mismatch, by: me.id });
               kids.forEach((k: any) => { x.att[dayKey] ||= { marks: {}, by: me.id, submitted: false }; if (x.att[key].marks[k.id]) x.att[dayKey].marks[k.id] = x.att[key].marks[k.id]; }); },
               { area: 'Attendance', what: `Board attendance checked and submitted · ${cls} · ${T}` });
             showToast('Attendance submitted');
           }}>{final ? 'Submitted' : mode === 'monitor' ? 'Teacher must check and submit' : 'Check and submit'}</button>
         </div>
       </div>
-      {scan && <Scanner title={`Class ${cls} · scan ID cards`} people={kids} onFound={(p) => { if (final) return; set(p.id, 'P'); setHist((h) => [...h, p.id]); }} onClose={() => setScan(false)} />}
+      {scan && <Scanner title={`Class ${cls} · ${two ? 'card check (tap the card too)' : 'scan ID cards'}`} people={two ? activeStudents : kids} onFound={(p) => { if (final) return; if (two) return got('qr', p.id); set(p.id, 'P', 'QR'); setHist((h) => [...h, p.id]); }} onClose={() => setScan(false)} />}
     </div>
   );
 }

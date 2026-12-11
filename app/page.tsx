@@ -11,6 +11,7 @@ import { GuestHome, LockScreen } from '@/components/Extras';
 import Translator from '@/components/Translator';
 import Achievements from '@/apps/Achievements';
 import Requests from '@/apps/Requests';
+import AttReports from '@/apps/AttReports';
 import Face from '@/apps/Face';
 import Board from '@/apps/Board';
 import Attendance from '@/apps/Attendance';
@@ -60,6 +61,7 @@ const VIEWS: Record<string, React.ComponentType> = {
   attendance: Attendance,
   board: Board,
   face: Face,
+  attrep: AttReports,
   requests: Requests,
   achievements: Achievements,
   hostel: Hostel,
