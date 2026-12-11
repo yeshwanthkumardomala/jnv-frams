@@ -5,10 +5,14 @@ import { useNav } from '@/components/Shell';
 import Icon from '@/components/Icon';
 import { CLASSES, today, fmtStamp } from '@/lib/data';
 import * as cl from '@/lib/cloud';
+import { SCHOOLS } from '@/lib/schools';
+import { totalsOf, Totals } from '@/lib/stats';
 
 /** Super admin front page: system health, today's school, things that need a decision, quick actions, recent changes, setup checklist. */
 export default function AdminHome() {
-  const { d, cloud, activeStudents, unaccounted, showToast } = useStore();
+  const { d, cloud, activeStudents, unaccounted, showToast, school, switchSchool, schoolData, realMe } = useStore();
+  const dev = realMe?.role === 'admin';
+  const [cloudSch, setCloudSch] = useState<Record<string, { stats: Totals | null; accounts: number }>>({});
   const { go } = useNav();
   const T = today();
   const [cloudInfo, setCloudInfo] = useState<{ backup: string; helps: number; reqs: number; signups: number; profiles: number } | null>(null);
@@ -27,6 +31,18 @@ export default function AdminHome() {
     ]).then(([b, h, r, g, p]: any[]) => setCloudInfo({ backup: b.data?.[0]?.at || '', helps: h.count || 0, reqs: r.count || 0, signups: g.count || 0, profiles: p.count || 0 })).catch(() => {});
   };
   useEffect(load, [live]);
+  useEffect(() => {
+    if (!live || !dev) return;
+    const c = cl.client();
+    Promise.all([
+      c.from('records').select('school_id,data').eq('collection', 'schoolStats'),
+      ...SCHOOLS.map((s) => c.from('profiles').select('id', { count: 'exact', head: true }).eq('school_id', s.id).eq('status', 'Active')),
+    ]).then(([st, ...cnt]: any[]) => {
+      const m: Record<string, any> = {};
+      SCHOOLS.forEach((s, i) => { m[s.id] = { stats: (st.data || []).find((x: any) => x.school_id === s.id)?.data || null, accounts: cnt[i]?.count || 0 }; });
+      setCloudSch(m);
+    }).catch(() => {});
+  }, [live, dev, school]);
 
   const backupNow = async () => {
     setBusy(true);
@@ -69,6 +85,32 @@ export default function AdminHome() {
 
   return (
     <section className="ah" aria-label="Super admin overview">
+      {dev && (
+        <div className="panel" id="ah-schools">
+          <div className="panel-h"><h2>Schools</h2><span className="muted" style={{ fontSize: 13 }}>Working in {SCHOOLS.find((x) => x.id === school)?.short}</span></div>
+          <div className="ah-grid">
+            {SCHOOLS.map((s) => {
+              const here = s.id === school;
+              const t: Totals | null = live ? (here ? totalsOf(d, s.id) : cloudSch[s.id]?.stats || null) : totalsOf(schoolData(s.id), s.id);
+              const acc = cloudSch[s.id]?.accounts;
+              return (
+                <div key={s.id} className="ah-tile" style={{ cursor: 'default', borderColor: here ? 'var(--brand)' : undefined, gap: 4 }}>
+                  <span><b style={{ fontSize: 16 }}>{s.short}</b> · {s.code}</span>
+                  {t ? <small style={{ fontSize: 13, color: 'var(--ink-2)' }}>{t.students} students · {t.staff} staff · {t.classesMarked} of {t.classes} classes marked{t.present + t.absent ? ` · ${t.attPct}% present` : ''}</small> : <small style={{ fontSize: 13 }}>No numbers reported yet</small>}
+                  {live && <small style={{ fontSize: 13, color: acc === 0 ? 'var(--bad)' : 'var(--ink-2)' }}>{acc === undefined ? '…' : acc === 0 ? 'No cloud accounts yet' : `${acc} cloud accounts`}</small>}
+                  <div className="toolrow" style={{ marginTop: 6 }}>
+                    {here ? <span className="chip">You are here</span> : <button id={`ah-open-${s.id}`} className="btn" onClick={() => switchSchool(s.id)}>Open this school</button>}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          <div className="toolrow" style={{ flexWrap: 'wrap', marginTop: 8 }}>
+            <button id="ah-make-admin" className="btn btn-pri" onClick={() => go('admin')}><Icon n="plus" s={16} /> Create school logins</button>
+            <span className="muted" style={{ fontSize: 12.5 }}>School admin IDs look like {SCHOOLS.find((x) => x.id === school)?.code}-SA01. The commissioner is COM-01. “Cloud accounts → Create all” makes them for the school you are in.</span>
+          </div>
+        </div>
+      )}
       <div className="panel">
         <div className="panel-h"><h2>System health</h2><span className="muted" style={{ fontSize: 13 }}>{live ? 'Cloud on' : 'This device only'}</span></div>
         <div className="ah-grid">
