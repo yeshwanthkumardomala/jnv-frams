@@ -125,3 +125,5 @@ Owner decisions (10 Dec 2026): no SMS/WhatsApp (parents log in on this platform)
 - Super admin home (components/AdminHome.tsx, shown on Home only for admin): system health (cloud sync, last backup, accounts, waiting items, Back up now), today (attendance by class, passes, health room), needs-you list, quick actions, recent changes, setup checklist. Cloud counts load only when signed in to the cloud.
 
 - Role-tiered Home: admin = AdminHome only (control + surveillance); principal/VP/office = stats (attendance by class, headcount, needs attention, hostel, activity); warden = hostel + attendance shortcuts; class teacher = own class panel with roll grid, swipe cards and class-leader picker (changeable any time) + shortcuts; staff = my day, today, notices. Attendance shortcuts and floating button only for teacher, warden, gate.
+
+- Student and parent Home (FamilyHome): greeting, My page / My child, latest notices; class leaders also get 'Take class attendance'. No school-wide counts.

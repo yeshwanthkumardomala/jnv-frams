@@ -9,6 +9,12 @@ import { HOUSES, SESSIONS, SESSION_TIME, CLASSES, today, fmtDay, fmtStamp } from
 import { QuickPanel } from '@/components/QuickAttend';
 import AdminHome from '@/components/AdminHome';
 export default function Home() {
+  const { role: r0 } = useStore();
+  if (r0 === 'student' || r0 === 'parent') return <FamilyHome />;
+  return <StaffHome />;
+}
+
+function StaffHome() {
   const { d, me, role, activeStudents, unaccounted, can, emp } = useStore();
   const { go } = useNav();
   const T = today();
@@ -308,5 +314,38 @@ function ClassTable() {
         </table>
       </div>
     </section>
+  );
+}
+
+/** Student and parent front page: only their own things. No school-wide numbers. A class leader also gets the class attendance card. */
+function FamilyHome() {
+  const { d, me, role, update } = useStore();
+  const { go } = useNav();
+  const T = today(); const h = new Date().getHours();
+  const name = (me?.name || '').split(' ').find((w: string) => !w.endsWith('.') && w.length > 2) || me?.name;
+  const ld = role === 'student' ? ((d as any).classLeaders || []).find((l: any) => l.sid === me?.sid) : null;
+  const rec = ld ? d.att[`${ld.cls}|${T}`] : null;
+  const notices = d.notices.filter((n: any) => /parent|everyone|student/i.test(n.audience)).slice(0, 4);
+  return (
+    <div className="dash">
+      <div className="dash-h"><div>
+        <h1>{`Good ${h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening'}, ${name}`}</h1>
+        <p>{fmtDay(T)}</p>
+      </div></div>
+      {ld && (
+        <section className="panel" aria-label="Class leader">
+          <div className="panel-h"><h2>Class {ld.cls} leader</h2><span className="muted" style={{ fontSize: 13 }}>{rec?.submitted ? 'Attendance submitted' : 'Attendance not taken yet'}</span></div>
+          <div className="toolrow"><button className="btn btn-pri" onClick={() => go('attendance')}>Take class attendance</button></div>
+        </section>
+      )}
+      <section className="panel">
+        <div className="panel-h"><h2>{role === 'student' ? 'My page' : 'My child'}</h2></div>
+        <div className="toolrow"><button className="btn" onClick={() => go('parent')}>Open</button></div>
+      </section>
+      <section className="panel">
+        <div className="panel-h"><h2>Latest notices</h2></div>
+        {notices.length ? notices.map((n: any) => <div key={n.id} className="item"><span style={{ display: 'grid' }}><span className="it-t">{n.title}</span><span className="it-s">{fmtDay(String(n.at || T).slice(0, 10))}</span></span></div>) : <p className="muted">No notices.</p>}
+      </section>
+    </div>
   );
 }
