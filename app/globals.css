@@ -786,3 +786,12 @@ html[lang="hi"] *:not(svg):not(svg *){font-family:'Noto Sans Devanagari','Plus J
 .roll-tile.t-A { border-color: var(--bad); background: var(--bad-soft); } .roll-tile.t-L { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--pane)); }
 .roll-tile:disabled { opacity: .75; }
 .roll-foot { position: sticky; bottom: 0; margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--pane); border: 1px solid var(--line); font-size: 14px; }
+
+/* Super admin home */
+.ah { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); margin-bottom: 14px; }
+.ah .panel:nth-child(-n+2) { grid-column: 1 / -1; }
+.ah-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.ah-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 12px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--pane-2); min-width: 0; }
+.ah-tile b { font-size: 24px; line-height: 1.15; } .ah-tile span { font-size: 13px; color: var(--ink-2); } .ah-tile small { font-size: 11.5px; color: var(--ink-3); overflow-wrap: anywhere; }
+.ah-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; } .ah-list li { font-size: 14px; } .ah-list li button { display: flex; align-items: center; gap: 8px; padding: 6px 0; text-align: left; }
+.ah-list li button { border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }

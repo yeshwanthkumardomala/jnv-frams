@@ -7,8 +7,9 @@ import { Chip } from '@/components/ui';
 import { HOUSES, SESSIONS, SESSION_TIME, CLASSES, today, fmtDay, fmtStamp } from '@/lib/data';
 
 import { QuickPanel } from '@/components/QuickAttend';
+import AdminHome from '@/components/AdminHome';
 export default function Home() {
-  const { d, me, activeStudents, unaccounted, can, emp } = useStore();
+  const { d, me, role, activeStudents, unaccounted, can, emp } = useStore();
   const { go } = useNav();
   const T = today();
   const out = d.passes.filter((p) => p.status === 'Out');
@@ -49,6 +50,7 @@ export default function Home() {
 
   return (
     <div className="dash">
+      {role === 'admin' && <AdminHome />}
       <QuickPanel />
       <div className="dash-h">
         <div>
