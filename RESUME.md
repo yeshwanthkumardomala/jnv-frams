@@ -114,3 +114,6 @@ Owner decisions (10 Dec 2026): no SMS/WhatsApp (parents log in on this platform)
 - Face enrolment: one-tap automatic 3-sample capture; blink or head-turn check is automatic again (no tick boxes). Attendance shortcuts (Swipe, Enrol face, ID + face, RFID card, QR card) on Home and as a floating button on every page.
 
 - Language review (Dec 2026): greetings now proper (Telugu శుభోదయం / శుభ మధ్యాహ్నం / శుభ సాయంత్రం, Hindi सुप्रभात / शुभ दोपहर / शुभ संध्या) via `Good morning, *` prefix entries in dict3; sign-in errors translated; stale sign-in example ID replaced (RR-ADM01). Whole-site crawl (every app, every role, phone and desktop) checks page errors and overflow. Translations are still machine-assisted: a Telugu/Hindi-speaking teacher should review before real use.
+
+- Face check-in distance: camera asks for 1280x720; detection is two-pass (416 px, then a finer 608 px search for far faces); hints "A little closer" / "Move back a little". Tested with synthetic videos from very far to very close, all recognised. A phone camera cannot focus at 10 cm; about 25 cm to 1 m is the real range.
+- Language: greeting is one string so it translates whole (శుభోదయం / सुप्रभात); about 140 more Telugu/Hindi entries (face, attendance, routine, notices).

@@ -44,7 +44,7 @@ export function QuickFab() {
   if (!show || !opts.length) return null;
   return (
     <>
-      <div className="quick-fab" data-notr>
+      <div className="quick-fab">
         {open && <div className="quick-menu" role="menu">{opts.map((o) => <button key={o.k} role="menuitem" id={`qf-${o.k}`} onClick={() => { setOpen(false); o.run(); }}><Icon n={o.icon as any} s={18} />{o.label}</button>)}</div>}
         <button id="quick-fab" className="quick-fab-btn" aria-expanded={open} aria-label="Attendance shortcuts" onClick={() => setOpen(!open)}><Icon n="attendance" s={22} /><span>Attendance</span></button>
       </div>

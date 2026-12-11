@@ -52,7 +52,7 @@ export default function Home() {
       <QuickPanel />
       <div className="dash-h">
         <div>
-          <h1>Good {new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 17 ? 'afternoon' : 'evening'}, {(me?.name || '').split(' ').find((w: string) => !w.endsWith('.') && w.length > 2) || me?.name}</h1>
+          <h1>{`Good ${new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 17 ? 'afternoon' : 'evening'}, ${(me?.name || '').split(' ').find((w: string) => !w.endsWith('.') && w.length > 2) || me?.name}`}</h1>
           <p>{fmtDay(T)} · {total} students in residence · {d.staff.length} staff</p>
         </div>
         <div className="toolrow">
