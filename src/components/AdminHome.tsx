@@ -6,7 +6,6 @@ import Icon from '@/components/Icon';
 import { CLASSES, today, fmtStamp } from '@/lib/data';
 import * as cl from '@/lib/cloud';
 import { SCHOOLS } from '@/lib/schools';
-import SharePreview from '@/components/SharePreview';
 import { totalsOf, Totals } from '@/lib/stats';
 
 /** Super admin front page: system health, today's school, things that need a decision, quick actions, recent changes, setup checklist. */
@@ -148,11 +147,11 @@ export default function AdminHome() {
         </ul>
       </div>
 
-      {dev && <SharePreview />}
       <div className="panel">
         <div className="panel-h"><h2>Quick actions</h2></div>
         <div className="toolrow" style={{ flexWrap: 'wrap' }}>
           <button className="btn btn-pri" onClick={() => go('admin')}><Icon n="plus" s={16} /> Create a login</button>
+          {dev && <button id="ah-share" className="btn btn-pri" onClick={() => go('share')}><Icon n="door" s={16} /> Share a preview</button>}
           <button className="btn" onClick={() => document.getElementById('class-leaders')?.scrollIntoView({ behavior: 'smooth' })}>Choose class leaders</button>
           <button className="btn" onClick={() => go('face', { face: 'enroll' })}>Enrol a face</button>
           <button className="btn" onClick={() => go('attendance', { deck: true })}>Swipe cards</button>

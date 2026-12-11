@@ -40,6 +40,7 @@ import Visitors from '@/apps/Visitors';
 import Assets from '@/apps/Assets';
 import StaffHr from '@/apps/StaffHr';
 import Returns from '@/apps/Returns';
+import ShareApp from '@/apps/ShareApp';
 import Tasks from '@/apps/Tasks';
 import Timetable from '@/apps/Timetable';
 import StaffDesk from '@/apps/StaffDesk';
@@ -101,6 +102,7 @@ const VIEWS: Record<string, React.ComponentType> = {
   assets: Assets,
   staffhr: StaffHr,
   returns: Returns,
+  share: ShareApp,
 };
 
 function Router() {
