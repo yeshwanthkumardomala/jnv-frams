@@ -1,4 +1,5 @@
 'use client';
+import { leadersOf, setLeader } from '@/lib/leaders';
 import { useEffect, useState } from 'react';
 import { useStore, leaderRef } from '@/lib/store';
 import { Avatar, Chip, Ribbon, Seg, Workspace, Meter } from '@/components/ui';
@@ -186,18 +187,20 @@ export default function Attendance() {
             <h2>Grade {cls}{period !== 'Day' ? ` · Period ${period.slice(1)}` : ''}</h2>
             <p className="read-sub" style={{ marginBottom: 18 }}>Class teacher {d.staff.find((e) => e.classOf === cls)?.name}</p>
             {(() => {
-              const ld = leaderOf(cls); const ldKid: any = ld && ((d as any).roster || d.students).find((q: any) => q.id === ld.sid);
+              const lds = leadersOf(d, cls); const nm = (l: any) => l && ((d as any).roster || d.students).find((q: any) => q.id === l.sid)?.name; const ldKid = [nm(lds.M), nm(lds.F)].filter(Boolean).join(' and ');
               const canSet = !isStu && (isLeaderRole(role) || (role === 'teacher' && me?.classOf === cls));
               return (
                 <div className="sect" style={{ marginBottom: 14 }}>
                   <h3>Class leader</h3>
-                  <p className="muted" style={{ marginBottom: 8 }}>{ldKid ? `${ldKid.name} can sign in with their student ID and take this class's attendance. The class teacher can still correct it.` : 'No leader chosen. A class leader can mark this class when the teacher is away.'}</p>
-                  {canSet && (
-                    <select id="att-leader" className="input" value={ld?.sid || ''} aria-label="Class leader" onChange={(e) => update((x: any) => { x.classLeaders = (x.classLeaders || []).filter((l: any) => l.cls !== cls); if (e.target.value) x.classLeaders.push({ id: cls, cls, sid: e.target.value }); }, { area: 'Attendance', what: `Class leader for ${cls}` })}>
-                      <option value="">No class leader</option>
-                      {kids.map((k: any) => <option key={k.id} value={k.id}>{k.roll}. {k.name}</option>)}
-                    </select>
-                  )}
+                  <p className="muted" style={{ marginBottom: 8 }}>{ldKid ? `${ldKid} can sign in with their student ID and take this class's attendance. The class teacher can still correct it.` : 'No leaders chosen. Choose one boy and one girl; they can mark this class when the teacher is away.'}</p>
+                  {canSet && (['M', 'F'] as const).map((g) => (
+                    <label key={g} className="toolrow" style={{ gap: 6, marginBottom: 6 }}>{g === 'M' ? 'Boys leader' : 'Girls leader'}
+                      <select id={`att-leader-${g}`} className="input" value={leadersOf(d, cls)[g]?.sid || ''} aria-label={g === 'M' ? 'Boys class leader' : 'Girls class leader'} onChange={(e) => update((x: any) => setLeader(x, cls, g, e.target.value), { area: 'Attendance', what: `${g === 'M' ? 'Boys' : 'Girls'} class leader for ${cls}` })}>
+                        <option value="">None</option>
+                        {kids.filter((k: any) => k.gender === g).map((k: any) => <option key={k.id} value={k.id}>{k.roll}. {k.name}</option>)}
+                      </select>
+                    </label>
+                  ))}
                 </div>
               );
             })()}

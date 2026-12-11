@@ -317,4 +317,13 @@ Nothing reported yet ¦ ఇంకా ఏమీ నివేదించలేద
 You see counts only. Student and staff records stay with each school. ¦ మీకు సంఖ్యలు మాత్రమే కనిపిస్తాయి. విద్యార్థి మరియు సిబ్బంది వివరాలు ఆయా పాఠశాలల వద్దే ఉంటాయి. ¦ आपको केवल संख्याएँ दिखती हैं। छात्र और स्टाफ के रिकॉर्ड हर विद्यालय के पास ही रहते हैं।
 School administrator ¦ పాఠశాల నిర్వాహకుడు ¦ विद्यालय प्रशासक
 Sub administrator ¦ ఉప నిర్వాహకుడు ¦ उप प्रशासक
+Class teachers and leaders ¦ తరగతి ఉపాధ్యాయులు మరియు నాయకులు ¦ कक्षा शिक्षक और नायक
+Class teacher ¦ తరగతి ఉపాధ్యాయుడు ¦ कक्षा शिक्षक
+Boys leader ¦ బాలుర నాయకుడు ¦ लड़कों का नायक
+Girls leader ¦ బాలికల నాయకురాలు ¦ लड़कियों की नायिका
+Not assigned ¦ కేటాయించలేదు ¦ नियुक्त नहीं
+Show all classes ¦ అన్ని తరగతులు చూపండి ¦ सभी कक्षाएँ दिखाएँ
+Show first two classes ¦ మొదటి రెండు తరగతులు చూపండి ¦ पहली दो कक्षाएँ दिखाएँ
+Choose class leaders ¦ తరగతి నాయకులను ఎంచుకోండి ¦ कक्षा नायक चुनें
+A class leader signs in with their own student ID and can take that class's attendance. The class teacher can still correct it. ¦ తరగతి నాయకుడు తన విద్యార్థి ఐడీతో సైన్ ఇన్ చేసి ఆ తరగతి హాజరు వేయవచ్చు. తరగతి ఉపాధ్యాయుడు సరిదిద్దవచ్చు. ¦ कक्षा नायक अपनी छात्र आईडी से साइन इन करके उस कक्षा की उपस्थिति ले सकता है। कक्षा शिक्षक उसे सुधार सकते हैं।
 `;

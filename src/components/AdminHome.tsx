@@ -151,7 +151,7 @@ export default function AdminHome() {
         <div className="panel-h"><h2>Quick actions</h2></div>
         <div className="toolrow" style={{ flexWrap: 'wrap' }}>
           <button className="btn btn-pri" onClick={() => go('admin')}><Icon n="plus" s={16} /> Create a login</button>
-          <button className="btn" onClick={() => go('attendance')}>Choose class leader</button>
+          <button className="btn" onClick={() => document.getElementById('class-leaders')?.scrollIntoView({ behavior: 'smooth' })}>Choose class leaders</button>
           <button className="btn" onClick={() => go('face', { face: 'enroll' })}>Enrol a face</button>
           <button className="btn" onClick={() => go('attendance', { deck: true })}>Swipe cards</button>
           <button className="btn" onClick={() => go('attrep')}>Make a report now</button>

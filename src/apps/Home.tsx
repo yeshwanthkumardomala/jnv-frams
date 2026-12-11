@@ -8,6 +8,8 @@ import { HOUSES, SESSIONS, SESSION_TIME, CLASSES, today, fmtDay, fmtStamp } from
 
 import { QuickPanel } from '@/components/QuickAttend';
 import AdminHome from '@/components/AdminHome';
+import ClassLeaders from '@/components/ClassLeaders';
+import { leadersOf, setLeader } from '@/lib/leaders';
 import CommissionerHome from '@/components/CommissionerHome';
 export default function Home() {
   const { role: r0 } = useStore();
@@ -62,7 +64,7 @@ function StaffHome() {
 
   return (
     <div className="dash">
-      {isAdmin && <AdminHome />}
+      {isAdmin && <><AdminHome /><ClassLeaders /></>}
       {!isAdmin && <QuickPanel />}
       {isTeacher && <TeacherClass />}
       <div className="dash-h">
@@ -81,7 +83,7 @@ function StaffHome() {
       </div>
 
       {!isAdmin && <MyDay />}
-      {isTop && <ClassTable />}
+      {isTop && <><ClassTable /><ClassLeaders /></>}
 
       {showHead && !isAdmin && <section className="panel headcount" aria-label="Where students are right now">
         <div className="panel-h">
@@ -274,7 +276,6 @@ function TeacherClass() {
   if (!cls) return null;
   const rec = d.att[`${cls}|${T}`]; const kids = activeStudents.filter((s: any) => s.cls === cls).sort((a: any, b: any) => a.roll - b.roll);
   const v = Object.values(rec?.marks || {}); const n = (m: string) => v.filter((x) => x === m).length;
-  const ld = ((d as any).classLeaders || []).find((l: any) => l.cls === cls);
   return (
     <section className="panel" aria-label="My class">
       <div className="panel-h"><h2>Class {cls}</h2><span className="muted" style={{ fontSize: 13 }}>{rec?.submitted ? (rec.byLeader ? 'Submitted by the class leader. Check it.' : 'Attendance submitted') : 'Attendance not submitted yet'}</span></div>
@@ -286,12 +287,14 @@ function TeacherClass() {
       <div className="toolrow" style={{ marginTop: 10, flexWrap: 'wrap' }}>
         <button className="btn btn-pri" onClick={() => go('attendance')}>Take attendance (roll grid)</button>
         <button className="btn" onClick={() => go('attendance', { deck: true })}>Swipe cards</button>
-        <label className="toolrow" style={{ gap: 6 }}>Class leader
-          <select id="home-leader" className="input" style={{ height: 36 }} value={ld?.sid || ''} aria-label="Class leader" onChange={(e) => update((x: any) => { x.classLeaders = (x.classLeaders || []).filter((l: any) => l.cls !== cls); if (e.target.value) x.classLeaders.push({ id: cls, cls, sid: e.target.value }); }, { area: 'Attendance', what: `Class leader for ${cls}` })}>
-            <option value="">None</option>
-            {kids.map((k: any) => <option key={k.id} value={k.id}>{k.roll}. {k.name}</option>)}
-          </select>
-        </label>
+        {(['M', 'F'] as const).map((g) => { const lg = leadersOf(d, cls)[g]; return (
+          <label key={g} className="toolrow" style={{ gap: 6 }}>{g === 'M' ? 'Boys leader' : 'Girls leader'}
+            <select id={`home-leader-${g}`} className="input" style={{ height: 36 }} value={lg?.sid || ''} aria-label={g === 'M' ? 'Boys class leader' : 'Girls class leader'} onChange={(e) => update((x: any) => setLeader(x, cls, g, e.target.value), { area: 'Attendance', what: `${g === 'M' ? 'Boys' : 'Girls'} class leader for ${cls}` })}>
+              <option value="">None</option>
+              {kids.filter((k: any) => k.gender === g).map((k: any) => <option key={k.id} value={k.id}>{k.roll}. {k.name}</option>)}
+            </select>
+          </label>
+        ); })}
       </div>
     </section>
   );
