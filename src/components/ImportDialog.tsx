@@ -1,4 +1,5 @@
 'use client';
+import { code } from '@/lib/schools';
 import { useState } from 'react';
 import Icon from './Icon';
 import { useStore } from '@/lib/store';
@@ -77,12 +78,12 @@ export default function ImportDialog({ kind, onClose }: { kind: 'students' | 'st
           });
         } else {
           const seq: Record<string, number> = {};
-          x.staff.forEach((e) => { const p = e.login.replace(/^RR-/, '').replace(/\d+$/, ''); seq[p] = Math.max(seq[p] || 0, Number(e.login.match(/\d+$/)?.[0] || 0)); });
+          x.staff.forEach((e) => { const p = e.login.replace(/^[A-Z]+-/, '').replace(/\d+$/, ''); seq[p] = Math.max(seq[p] || 0, Number(e.login.match(/\d+$/)?.[0] || 0)); });
           ok.forEach((r) => {
             const [role, area, prefix] = roleFor(r.title);
             seq[prefix] = (seq[prefix] || 0) + 1;
             const house = HOUSES.find((h) => h.toLowerCase() === r.house.toLowerCase()) || null;
-            x.staff.push({ id: `EM${pad(x.staff.length + 1, 3)}`, login: `RR-${prefix}${pad(seq[prefix])}`, name: r.name, title: house ? `House Master · ${r.title}` : r.title, area, role: (house ? 'warden' : role) as any, house, classOf: null, phone: '', email: '', joined: today(), status: 'Active' });
+            x.staff.push({ id: `EM${pad(x.staff.length + 1, 3)}`, login: `${code()}-${prefix}${pad(seq[prefix])}`, name: r.name, title: house ? `House Master · ${r.title}` : r.title, area, role: (house ? 'warden' : role) as any, house, classOf: null, phone: '', email: '', joined: today(), status: 'Active' });
             x.staffCards[`EM${pad(x.staff.length, 3)}`] = 'Draft';
           });
         }

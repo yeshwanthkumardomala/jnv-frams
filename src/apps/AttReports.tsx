@@ -14,14 +14,14 @@ export default function AttReports() {
   const [open, setOpen] = useState<string | null>(null);
   const all: any[] = (d as any).attReports || [];
   const myShares: any[] = ((d as any).shares || []).filter((x: any) => x.who === me?.id);
-  const sees = (r: any) => role === 'admin' || r.to.includes(me?.id) || r.cc.includes(me?.id) || r.by === me?.id || (r.kind !== 'school' && r.cls && myShares.some((x) => x.cls === r.cls || x.cls === '*')) || (r.kind === 'school' && myShares.some((x) => x.cls === '*'));
+  const sees = (r: any) => role === 'admin' || role === 'schooladmin' || r.to.includes(me?.id) || r.cc.includes(me?.id) || r.by === me?.id || (r.kind !== 'school' && r.cls && myShares.some((x) => x.cls === r.cls || x.cls === '*')) || (r.kind === 'school' && myShares.some((x) => x.cls === '*'));
   const mineAll = all.filter(sees);
   const inbox = mineAll.filter((r) => r.sentAt);
   const waiting = mineAll.filter((r) => !r.sentAt);
   const list = tab === 'in' ? inbox : waiting;
   const r = all.find((x) => x.id === open);
   const read = (id: string) => update((x: any) => { const q = x.attReports.find((z: any) => z.id === id); if (q && !q.read.includes(me?.id)) q.read.push(me?.id); });
-  const people = d.staff.filter((e: any) => e.role !== 'admin' && e.status === 'Active' && e.id !== me?.id);
+  const people = d.staff.filter((e: any) => e.role !== 'admin' && e.role !== 'commissioner' && e.status === 'Active' && e.id !== me?.id);
   const [shWho, setShWho] = useState(''); const [shCls, setShCls] = useState(me?.classOf || CLASSES[0]);
   const shares: any[] = (d as any).shares || [];
   const canAll = isLeader(role); const ownClass = role === 'teacher' ? me?.classOf : null;

@@ -5,6 +5,8 @@ import * as cl from './cloud';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, ReactNode } from 'react';
 import { makeSeed, Data, Role, PERMS, nowStamp, today, studentAccounts } from './data';
 import { sha256 } from './sha256';
+import { getSchool, setSchool, dataKey, schoolOfLogin, withSchool, SCHOOLS } from './schools';
+import { totalsOf, sameTotals } from './stats';
 
 const KEY = 'nivas-jnvrr-v6';
 
@@ -29,6 +31,7 @@ type Ctx = {
   locked: boolean;
   unlock: (pw: string) => Promise<string>;
   signIn: (login: string, password: string, remember?: boolean) => string;
+  school: string; switchSchool: (id: string, data?: any) => void; schoolData: (id: string) => any;
   prefs: Prefs;
   attest: (pw: string) => boolean;
   setPref: (k: keyof Prefs, v: any) => void;
@@ -94,11 +97,26 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   demoRef.on = demo;
   const [online, setOnlineState] = useState(true);
   const [queue, setQueue] = useState<any[]>([]);
+  // Each school keeps its own data on this device. The other schools' data is loaded so a sign-in to another school is instant.
+  const [school, setSchoolState] = useState(getSchool());
+  const othersRef = useRef<Record<string, any>>({});
+  const seedMemo = useRef<Record<string, any>>({});
+  const schoolData = (id: string) => (id === getSchool() ? dRef.current : othersRef.current[id] ? { ...makeSeed(id), ...othersRef.current[id] } : (seedMemo.current[id] ||= makeSeed(id)));
+  const switchSchool = (id: string, data?: any) => {
+    if (id === getSchool() || !SCHOOLS.some((x) => x.id === id)) return null;
+    const prev = dRef.current; othersRef.current[getSchool()] = prev; idbSet(dataKey(), JSON.stringify(prev));
+    const next = data || (othersRef.current[id] ? { ...makeSeed(id), ...othersRef.current[id] } : makeSeed(id));
+    setSchool(id); setSchoolState(id); cl.setCloudSchool(id, cloudAll.current); setD(next); dRef.current = next;
+    return next;
+  };
+  const cloudAll = useRef(false);
 
   useEffect(() => {
     (async () => {
       try {
-        const raw = (await idbGet(KEY)) || localStorage.getItem(KEY);
+        cl.setCloudSchool(getSchool());
+        for (const sc of SCHOOLS) if (sc.id !== getSchool()) { const o = await idbGet(dataKey(sc.id)); if (o) { try { othersRef.current[sc.id] = JSON.parse(o); } catch {} } }
+        const raw = (await idbGet(dataKey())) || (getSchool() === 'rr' ? localStorage.getItem(KEY) : null);
         if (raw) { const parsed = JSON.parse(raw); if (parsed?.v === 6) setD({ ...makeSeed(), ...parsed }); }
         const u = localStorage.getItem(KEY + ':user') || sessionStorage.getItem(KEY + ':user');
         if (u) { setUserId(u); setSignedIn(true); }
@@ -117,9 +135,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const persist = (next: Data) => {
     if (demoRef.on) return;
     clearTimeout(saveTimer.current);
+    const sk = dataKey();
     saveTimer.current = setTimeout(async () => {
       const txt = JSON.stringify(next);
-      if (await idbSet(KEY, txt)) { try { localStorage.removeItem(KEY); } catch {} return; }
+      if (await idbSet(sk, txt)) { try { localStorage.removeItem(KEY); } catch {} return; }
       try { localStorage.setItem(KEY, txt); } catch { showToastRef.fn?.('This device is out of space. Free some space; recent changes may not survive a reload.'); }
     }, 400);
   };
@@ -131,6 +150,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const { data: p } = await cl.client().from('profiles').select('*').eq('id', uid).single();
     if (!p || p.status !== 'Active') { await cl.client().auth.signOut(); throw new Error(p ? 'This account is locked or closed.' : 'No profile for this account yet. Ask the Super admin.'); }
     const guest = p.role === 'guest';
+    // Everyone except the developer works inside their own school; the commissioner reads every school's totals.
+    cloudAll.current = p.role === 'commissioner';
+    if (p.role !== 'admin' && p.school_id && p.school_id !== getSchool()) switchSchool(p.school_id);
+    cl.setCloudSchool(getSchool(), cloudAll.current);
     const poolNow: any[] = [...dRef.current.staff, ...((dRef.current as any).guardians || []), ...studentAccounts(dRef.current.students)];
     const local = poolNow.find((e) => e.id === p.ref_id) || poolNow.find((e) => e.login?.toLowerCase() === String(p.login).toLowerCase());
     const id = local?.id || (dRef.current.roleUser as any)[p.role] || 'EM001';
@@ -145,6 +168,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const got = await cl.pull(dRef.current);
     if (got.error) return setCloud((c) => ({ ...c, status: 'error', error: got.error! }));
     if (got.n) { setD(got.next); dRef.current = got.next; persist(got.next); }
+    if (roleRef.current === 'commissioner') return setCloud((c) => ({ ...c, status: 'ok', error: '', pending: 0, last: new Date().toLocaleTimeString() }));
     const sent = await cl.push(dRef.current);
     setCloud((c) => ({ ...c, status: sent.error ? 'error' : 'ok', error: sent.error || '', pending: sent.pending, last: new Date().toLocaleTimeString() }));
   };
@@ -182,7 +206,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const roleRef = useRef('');
   useEffect(() => { const i = setInterval(() => { if (roleRef.current && isLeader(roleRef.current) && summaryDue(dRef.current)) update((x: any) => { makeDueSummaries(x); }, { area: 'Attendance', what: 'Whole-school attendance report made' }); }, 45000); return () => clearInterval(i); }, []);
   useEffect(() => { const i = setInterval(() => { if (dueReports(dRef.current)) update((x: any) => deliverDue(x), { area: 'Attendance', what: 'Attendance reports delivered' }); }, 30000); return () => clearInterval(i); }, []);
-  useEffect(() => { if (!cloud.on || cloud.guest) return; const t = setTimeout(() => cl.push(d).then((r) => setCloud((c) => ({ ...c, pending: r.pending, error: r.error || '', status: r.error ? 'error' : 'ok', last: new Date().toLocaleTimeString() }))).catch(() => {}), 2500); return () => clearTimeout(t); }, [d, cloud.on, cloud.guest]);
+  useEffect(() => { if (!cloud.on || cloud.guest || cloud.profile?.role === 'commissioner') return; const t = setTimeout(() => cl.push(d).then((r) => setCloud((c) => ({ ...c, pending: r.pending, error: r.error || '', status: r.error ? 'error' : 'ok', last: new Date().toLocaleTimeString() }))).catch(() => {}), 2500); return () => clearTimeout(t); }, [d, cloud.on, cloud.guest]);
   useEffect(() => { if (!cloud.on || cloud.guest) return; const i = setInterval(syncAll, 60000); const f = () => syncAll(); window.addEventListener('online', f); return () => { clearInterval(i); window.removeEventListener('online', f); }; }, [cloud.on, cloud.guest]);
 
   const [viewId, setViewId] = useState<string | null>(null);
@@ -192,10 +216,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   roleRef.current = userId ? (realMe?.role || '') : '';
   leaderRef.cls = realMe?.role === 'student' ? (((d as any).classLeaders || []).find((l: any) => l.sid === realMe.sid)?.cls || '') : '';
   useEffect(() => {
-    if (!['admin', 'principal', 'vp', 'office'].includes(roleRef.current)) return;
+    if (!['admin', 'schooladmin', 'principal', 'vp', 'office'].includes(roleRef.current)) return;
     const want = d.students.map((x: any) => ({ id: x.id, name: x.name, roll: x.roll, cls: x.cls, house: x.house, status: x.status }));
     if (JSON.stringify(want) !== JSON.stringify((d as any).roster || [])) update((x: any) => { x.roster = want; });
   }, [d.students, userId]);
+  // The school's totals are kept up to date for the commissioner.
+  useEffect(() => {
+    if (!['admin', 'schooladmin', 'principal', 'vp', 'office'].includes(roleRef.current) || viewRef.current || demoRef.on) return;
+    const t = totalsOf(d, getSchool());
+    const cur = ((d as any).schoolStats || []).find((x: any) => x.id === t.id);
+    if (!sameTotals(cur, t)) update((x: any) => { x.schoolStats = [...(x.schoolStats || []).filter((s: any) => s.id !== t.id), t]; });
+  }, [d.students, d.att, d.passes, d.health, d.staff, userId, school]);
   const me = useMemo(() => (viewId && pool.find((e) => e.id === viewId)) || realMe, [pool, viewId, realMe]);
   const viewRef = useRef<string | null>(null);
   viewRef.current = viewId;
@@ -258,14 +289,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const fails = useRef({ n: 0, until: 0 });
   const signIn = (login: string, password: string, remember = true) => {
     if (Date.now() < fails.current.until) return `Too many wrong attempts. Try again in ${Math.ceil((fails.current.until - Date.now()) / 1000)} seconds.`;
-    const u = pool.find((e) => e.login.toLowerCase() === login.trim().toLowerCase());
+    const target = schoolOfLogin(login);
+    const other = target && target !== getSchool() ? schoolData(target) : null;
+    const src: any = other || d;
+    const u = (other ? withSchool(target!, () => [...src.staff, ...(src.guardians || []), ...studentAccounts(src.students)]) : pool).find((e) => e.login.toLowerCase() === login.trim().toLowerCase());
     if (u && ['Locked', 'Left'].includes(u.status)) return u.status === 'Left' ? 'This account is closed.' : 'This account is locked. Ask the administrator to unlock it.';
-    if (!u || !pwOk(d, u.id, password)) {
+    if (!u || !pwOk(src, u.id, password)) {
       fails.current.n++;
       if (fails.current.n >= 5) { fails.current = { n: 0, until: Date.now() + 60000 }; return 'Too many wrong attempts. Sign-in is locked for one minute.'; }
       return !u ? 'No account with that staff ID.' : 'Wrong password.';
     }
     fails.current.n = 0;
+    if (other && target) switchSchool(target, other);
     setUserId(u.id);
     setViewId(null);
     setSignedIn(true);
@@ -329,7 +364,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     d, role, setRole, me,
     can: (p) => {
       if (!PERMS[p]) return false;
-      if (role === 'admin') return true;
+      if (role === 'admin' || role === 'schooladmin') return true;
       const roles: string[] = (d as any).permOverrides?.[p] ?? PERMS[p].roles;
       return roles.includes(role) || (role === 'vp' && p !== 'settings' && !(d as any).permOverrides?.[p] && roles.includes('principal'));
     },
@@ -347,6 +382,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     stu: (id) => stuMap.get(id),
     emp: (id) => empMap.get(id),
     activeStudents, status, unaccounted,
+    school, switchSchool: (id: string, data?: any) => { const next: any = switchSchool(id, data); if (next && roleRef.current === 'admin') { const dev = next.staff.find((e: any) => e.role === 'admin'); if (dev) { setUserId(dev.id); try { localStorage.setItem(KEY + ':user', dev.id); } catch {} } } }, schoolData,
   };
   if (!ready)
     return (

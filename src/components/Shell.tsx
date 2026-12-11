@@ -8,6 +8,7 @@ import SignIn from './SignIn';
 import { useStore, demoRef, leaderRef } from '@/lib/store';
 import { ROLES, Role, fmtStamp, HOUSE_COLOR, today } from '@/lib/data';
 import { tr, LANGS } from '@/lib/i18n';
+import { SCHOOLS } from '@/lib/schools';
 import { BUILD } from '@/lib/build';
 
 const EVERYONE = ['principal', 'vp', 'teacher', 'warden', 'gate', 'office', 'nurse', 'staff'];
@@ -54,7 +55,7 @@ export const APPS = [
   { id: 'attrep', label: 'Attendance reports', icon: 'reports', group: 'Staff', roles: ['principal', 'vp', 'teacher', 'warden', 'office'] },
   { id: 'face', label: 'Face check-in', icon: 'attendance', group: 'Staff', roles: ['principal', 'vp', 'teacher', 'warden', 'office', 'nurse', 'gate', 'staff'] },
   { id: 'rfid', label: 'RFID attendance', icon: 'card', group: 'Students', roles: ['principal', 'vp', 'teacher', 'warden'] },
-  { id: 'admin', label: 'Super admin', icon: 'shield', group: 'Oversight', roles: ['admin', 'principal'] },
+  { id: 'admin', label: 'Super admin', icon: 'shield', group: 'Oversight', roles: ['admin', 'schooladmin', 'principal'] },
   { id: 'reports', label: 'Reports', icon: 'reports', group: 'Oversight', roles: ['principal', 'vp', 'office'] },
   { id: 'audit', label: 'Audit', icon: 'audit', group: 'Oversight', roles: ['principal', 'vp'] },
   { id: 'labs', label: 'Upcoming', icon: 'labs', group: 'Oversight', roles: EVERYONE },
@@ -63,7 +64,7 @@ export const APPS = [
 ];
 // The administrator sees every app. The principal or administrator can change which roles see which apps (Super admin → Permissions).
 export const appsFor = (role: string, overrides?: Record<string, string[]>, personal?: string[]) =>
-  (role === 'admin' ? APPS : APPS.filter((a) => a.id === 'home' || (personal ? personal.includes(a.id) : (overrides?.[a.id] ?? a.roles).includes(role)) || (role === 'student' && a.id === 'attendance' && !!leaderRef.cls))).filter((a) => !demoRef.apps || demoRef.apps.includes(a.id));
+  (role === 'commissioner' ? APPS.filter((a) => ['home', 'settings', 'profile'].includes(a.id)) : role === 'admin' || role === 'schooladmin' ? APPS : APPS.filter((a) => a.id === 'home' || (personal ? personal.includes(a.id) : (overrides?.[a.id] ?? a.roles).includes(role)) || (role === 'student' && a.id === 'attendance' && !!leaderRef.cls))).filter((a) => !demoRef.apps || demoRef.apps.includes(a.id));
 
 type Intent = { sel?: string; folder?: string; compose?: boolean; scan?: boolean; meal?: string; face?: 'enroll' | 'idtype'; deck?: boolean; assign?: boolean; import?: 'students' | 'staff' } | null;
 type Nav = { app: string; intent: Intent; go: (app: string, intent?: Intent) => void; clearIntent: () => void };
@@ -116,7 +117,7 @@ function useBadges() {
 }
 
 export default function Shell({ children }: { children: ReactNode }) {
-  const { setOwnPassword, d, role, me, realMe, viewing, viewAs, toast, update, signedIn, online, setOnline, queue, syncNow, retryQueued, dropQueued, prefs, setPref, signOut } = useStore();
+  const { setOwnPassword, d, role, me, realMe, viewing, viewAs, toast, update, signedIn, online, setOnline, school, switchSchool, queue, syncNow, retryQueued, dropQueued, prefs, setPref, signOut } = useStore();
   const myApps = appsFor(role, (d as any).appOverrides, (d as any).userApps?.[me?.id]);
   const [sync, setSync] = useState(false);
   const { app, go } = useNav();
@@ -187,7 +188,7 @@ export default function Shell({ children }: { children: ReactNode }) {
         <header className="topbar">
           <div className="tb-title">
             <span className="tb-app">{current ? L(current.label) : ''}</span>
-            <span className="tb-school">{d.school.name}</span>
+            {realMe?.role === 'admin' ? <select id="school-switch" className="tb-school" aria-label="School" value={school} onChange={(e) => switchSchool(e.target.value)} style={{ background: 'transparent', border: 0, font: 'inherit', color: 'inherit', maxWidth: '100%' }}>{SCHOOLS.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select> : <span className="tb-school">{role === 'commissioner' ? 'All Navodaya schools' : d.school.name}</span>}
           </div>
           <button className="searchbox" onClick={() => setPalette(true)}>
             <Icon n="search" s={17} />

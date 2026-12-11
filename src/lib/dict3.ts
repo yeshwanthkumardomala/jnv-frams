@@ -301,4 +301,20 @@ Attendance not submitted yet ¦ హాజరు ఇంకా సమర్పి�
 Submitted by the class leader. Check it. ¦ తరగతి నాయకుడు సమర్పించారు. పరిశీలించండి. ¦ कक्षा नायक ने जमा की। कृपया जाँचें।
 Submitted by leader ¦ నాయకుడు సమర్పించారు ¦ नायक द्वारा जमा
 Not yet ¦ ఇంకా లేదు ¦ अभी नहीं
+School admin ¦ పాఠశాల అడ్మిన్ ¦ विद्यालय एडमिन
+Commissioner ¦ కమిషనర్ ¦ आयुक्त
+Regional Commissioner ¦ ప్రాంతీయ కమిషనర్ ¦ क्षेत्रीय आयुक्त
+All schools ¦ అన్ని పాఠశాలలు ¦ सभी विद्यालय
+All Navodaya schools ¦ అన్ని నవోదయ పాఠశాలలు ¦ सभी नवोदय विद्यालय
+School by school ¦ పాఠశాల వారీగా ¦ विद्यालय के अनुसार
+Schools ¦ పాఠశాలలు ¦ विद्यालय
+Present today ¦ నేడు హాజరైనవారు ¦ आज उपस्थित
+Absent today ¦ నేడు గైర్హాజరు ¦ आज अनुपस्थित
+Attendance today ¦ నేటి హాజరు ¦ आज की उपस्थिति
+Classes marked ¦ హాజరు వేసిన తరగతులు ¦ उपस्थिति वाली कक्षाएँ
+On a pass ¦ పాస్‌పై ఉన్నవారు ¦ पास पर
+Nothing reported yet ¦ ఇంకా ఏమీ నివేదించలేదు ¦ अभी कुछ रिपोर्ट नहीं हुआ
+You see counts only. Student and staff records stay with each school. ¦ మీకు సంఖ్యలు మాత్రమే కనిపిస్తాయి. విద్యార్థి మరియు సిబ్బంది వివరాలు ఆయా పాఠశాలల వద్దే ఉంటాయి. ¦ आपको केवल संख्याएँ दिखती हैं। छात्र और स्टाफ के रिकॉर्ड हर विद्यालय के पास ही रहते हैं।
+School administrator ¦ పాఠశాల నిర్వాహకుడు ¦ विद्यालय प्रशासक
+Sub administrator ¦ ఉప నిర్వాహకుడు ¦ उप प्रशासक
 `;

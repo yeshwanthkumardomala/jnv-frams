@@ -1,5 +1,6 @@
 // Sample data for the second wave of modules (parents, welfare, medical, mess, maintenance, library, exams...). Fictional.
 import { addDays, pad, today } from './data';
+import { code } from './schools';
 
 export const MORE_PERMS: Record<string, { label: string; roles: string[] }> = {
   safeguard: { label: 'See the safeguarding log', roles: ['principal'] },
@@ -23,7 +24,7 @@ export function makeMore(students: any[], staff: any[], active: any[]) {
   const T = today();
   const guardians = students.map((x) => {
     const num = x.id.slice(2);
-    return { id: `PG${num}`, login: `RR-P${num}`, name: x.guardian, title: `${x.relation} of ${x.name}`, role: 'parent', sid: x.id, house: null, classOf: null, phone: '', email: '', joined: x.joined, status: ['Transferred', 'Withdrawn'].includes(x.status) ? 'Left' : 'Active' };
+    return { id: `PG${num}`, login: `${code()}-P${num}`, name: x.guardian, title: `${x.relation} of ${x.name}`, role: 'parent', sid: x.id, house: null, classOf: null, phone: '', email: '', joined: x.joined, status: ['Transferred', 'Withdrawn'].includes(x.status) ? 'Left' : 'Active' };
   });
 
   const parentNotices = [

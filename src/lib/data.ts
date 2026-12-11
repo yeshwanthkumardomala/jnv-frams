@@ -3,6 +3,7 @@ import { makeExtras } from './extras';
 import { makeDuties } from './duties';
 import { STUDENT_ROWS, ASSESSMENT } from './students';
 import { ROSTER } from './roster';
+import { schoolInfo, getSchool, withSchool, code } from './schools';
 import { makeMore, MORE_PERMS } from './more';
 
 export const HOUSES = ['Aravali', 'Nilgiri', 'Shivalik', 'Udaygiri'] as const;
@@ -87,13 +88,13 @@ export function deptCode(row: { title: string; role: string; area?: string; pref
   return row.prefix || 'TG';
 }
 /** Student sign-in ID: RR + class + section + roll, for example RR-6A01. */
-export const studentLogin = (s: { cls: string; roll: number }) => `RR-${s.cls}${String(s.roll).padStart(2, '0')}`;
+export const studentLogin = (s: { cls: string; roll: number }) => `${code()}-${s.cls}${String(s.roll).padStart(2, '0')}`;
 
 /** One sign-in account per student, derived from the student list so it is always in step with class and section. */
 export const studentAccounts = (students: any[]) =>
   students.map((x) => ({ id: `SA${x.id.slice(2)}`, login: studentLogin(x), name: x.name, title: `Student · Grade ${x.cls}`, role: 'student', sid: x.id, house: x.house, classOf: null, phone: '', email: '', joined: x.joined, status: ['Transferred', 'Withdrawn'].includes(x.status) ? 'Left' : 'Active' }));
 
-export type Role = 'admin' | 'principal' | 'vp' | 'teacher' | 'warden' | 'gate' | 'office' | 'nurse' | 'staff' | 'parent' | 'student';
+export type Role = 'admin' | 'schooladmin' | 'commissioner' | 'principal' | 'vp' | 'teacher' | 'warden' | 'gate' | 'office' | 'nurse' | 'staff' | 'parent' | 'student';
 export const ROLES: { id: Role; label: string }[] = [
   { id: 'principal', label: 'Principal' },
   { id: 'teacher', label: 'Class teacher' },
@@ -103,7 +104,9 @@ export const ROLES: { id: Role; label: string }[] = [
   { id: 'nurse', label: 'Nurse' },
   { id: 'vp', label: 'Vice Principal' },
   { id: 'staff', label: 'Support staff' },
-  { id: 'admin', label: 'System administrator' },
+  { id: 'admin', label: 'Super admin' },
+  { id: 'schooladmin', label: 'School admin' },
+  { id: 'commissioner', label: 'Commissioner' },
   { id: 'parent', label: 'Parent' },
   { id: 'student', label: 'Student' },
 ];
@@ -144,8 +147,10 @@ export function schoolDays(n: number, before = today()) {
   return out;
 }
 
-export function makeSeed() {
-  let s = 20261;
+export function makeSeed(sid?: string) { const id = sid || getSchool(); return withSchool(id, () => seedFor(id)); }
+function seedFor(sid: string) {
+  const sc = schoolInfo(sid); const isRR = sc.id === 'rr';
+  let s = isRR ? 20261 : 77311 + sc.code.length * 13;
   const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
   const pick = <T,>(a: readonly T[]) => a[Math.floor(r() * a.length)];
   const T = today();
@@ -177,27 +182,27 @@ export function makeSeed() {
   };
   // Grades 6–9: the owner's student sheet. Houses are spread evenly (boys and girls separately).
   CLASSES.forEach((c) => {
-    const rows = STUDENT_ROWS.filter((x) => x[1] === c);
+    const rows = isRR ? STUDENT_ROWS.filter((x) => x[1] === c) : [];
     if (!rows.length) return;
     const hc = { M: 0, F: 0 } as Record<string, number>;
     rows.forEach((x, i) => { add(x[0], c, x[2], i + 1, hc[x[2]]++ + (x[2] === 'F' ? 2 : 0)); assessment[students[students.length - 1].id] = x[3]; });
   });
   // Grades 10–12: generated sample students.
-  CLASSES.filter((c) => !STUDENT_ROWS.some((x) => x[1] === c)).forEach((c) => {
-    for (let i = 1; i <= 18; i++) {
+  CLASSES.filter((c) => !isRR || !STUDENT_ROWS.some((x) => x[1] === c)).forEach((c) => {
+    for (let i = 1; i <= (isRR ? 18 : 28); i++) {
       const k = Math.floor(r() * FIRST.length);
       add(`${FIRST[k]} ${pick(LAST)}`, c, k % 2 === 0 ? 'M' : 'F', i, i);
     }
   });
 
   const seq: Record<string, number> = {};
-  const staff = ROSTER.map((row, i) => {
+  const staff: any[] = ROSTER.map((row, i) => {
     const pf = deptCode(row);
     seq[pf] = (seq[pf] || 0) + 1;
     return {
       id: `EM${pad(i + 1, 3)}`,
-      login: row.role === 'admin' ? 'Yesh-05' : `RR-${pf}${pad(seq[pf])}`,
-      name: row.name,
+      login: row.role === 'admin' ? 'Yesh-05' : `${sc.code}-${pf}${pad(seq[pf])}`,
+      name: isRR || row.role === 'admin' ? row.name : i === 0 ? 'A. Ravinder Reddy' : i === 1 ? 'P. Sunitha Rao' : `${FIRST[(i * 5) % FIRST.length]} ${LAST[(i * 3 + 1) % LAST.length]}`,
       title: row.title,
       area: row.area,
       role: row.role,
@@ -209,7 +214,12 @@ export function makeSeed() {
       status: 'Active',
     };
   });
+  // School administrators (the school admin and a sub admin have the same powers) and the commissioner, who sees only school totals.
+  [['School administrator', `${sc.code}-SA01`, 'Administration'], ['Sub administrator', `${sc.code}-SA02`, 'Administration']].forEach(([title, login, area], k) => staff.push({ id: `EM${pad(staff.length + 1, 3)}`, login, name: isRR ? (k ? 'K. Anitha' : 'G. Narsimha Rao') : (k ? 'S. Vasantha' : 'B. Mallikarjun'), title, area, role: 'schooladmin', house: null, classOf: null, phone: '', email: '', joined: '2018-07-01', status: 'Active' }));
+  staff.push({ id: `EM${pad(staff.length + 1, 3)}`, login: 'COM-01', name: 'Regional Commissioner', title: 'Commissioner', area: 'Oversight', role: 'commissioner', house: null, classOf: null, phone: '', email: '', joined: '2018-07-01', status: 'Active' });
   const roleUser: Record<Role, string> = {
+    schooladmin: staff.find((e) => e.role === 'schooladmin')?.id || 'EM001',
+    commissioner: staff.find((e) => e.role === 'commissioner')?.id || 'EM001',
     principal: 'EM001',
     admin: staff.find((e) => e.role === 'admin')?.id || 'EM001',
     teacher: 'EM013',
@@ -379,8 +389,9 @@ export function makeSeed() {
     rfid: Object.fromEntries(students.map((x: any, i: number) => [(0x04a1b200 + i * 7919).toString(16).toUpperCase().padStart(8, '0'), x.id])),
     rfidLog: [] as any[],
     duties,
-    school: { id: 'jnvrr', name: 'Jawahar Navodaya Vidyalaya, Rangareddy', short: 'JNV Rangareddy', year: '2026–27', city: 'Rangareddy, Telangana' },
+    school: { id: sc.id === 'rr' ? 'jnvrr' : `jnv${sc.id}`, name: sc.name, short: sc.short, year: '2026–27', city: sc.city },
     classLeaders: [] as any[],
+    schoolStats: [] as any[],
     roster: students.map((x: any) => ({ id: x.id, name: x.name, roll: x.roll, cls: x.cls, house: x.house, status: x.status })),
     students, staff, roleUser, att, passes, health, checkins, cards, staffAtt, leaves, duty, events, audit, notifs,
     ...more, notices: [...notices, ...more.parentNotices],

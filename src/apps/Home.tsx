@@ -8,9 +8,11 @@ import { HOUSES, SESSIONS, SESSION_TIME, CLASSES, today, fmtDay, fmtStamp } from
 
 import { QuickPanel } from '@/components/QuickAttend';
 import AdminHome from '@/components/AdminHome';
+import CommissionerHome from '@/components/CommissionerHome';
 export default function Home() {
   const { role: r0 } = useStore();
   if (r0 === 'student' || r0 === 'parent') return <FamilyHome />;
+  if (r0 === 'commissioner') return <CommissionerHome />;
   return <StaffHome />;
 }
 
@@ -18,7 +20,7 @@ function StaffHome() {
   const { d, me, role, activeStudents, unaccounted, can, emp } = useStore();
   const { go } = useNav();
   const T = today();
-  const isAdmin = role === 'admin', isTeacher = role === 'teacher', isTop = ['principal', 'vp', 'office'].includes(role);
+  const isAdmin = role === 'admin' || role === 'schooladmin', isTeacher = role === 'teacher', isTop = ['principal', 'vp', 'office'].includes(role);
   const showHead = !isTeacher && role !== 'staff';
   const showHostel = isTop || role === 'warden';
   const showNeeds = !isTeacher && role !== 'staff';

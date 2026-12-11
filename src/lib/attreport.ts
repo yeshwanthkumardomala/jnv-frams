@@ -33,7 +33,7 @@ export const reportRows = (r: any): (string | number)[][] => [
 // ───────────── Whole-school summaries at set times, and who can see which class ─────────────
 export const DEFAULT_SCHEDULE = { times: ['09:30', '13:00', '17:30', '21:30'], to: ['principal', 'vp', 'office'] };
 export const scheduleOf = (d: any): { times: string[]; to: string[] } => d.attSchedule || DEFAULT_SCHEDULE;
-const LEADERS = ['admin', 'principal', 'vp', 'office'];
+const LEADERS = ['admin', 'schooladmin', 'principal', 'vp', 'office'];
 export const isLeader = (role: string) => LEADERS.includes(role);
 
 /** Classes a person may open: leaders see all; a class teacher sees their own class plus any class shared with them. */

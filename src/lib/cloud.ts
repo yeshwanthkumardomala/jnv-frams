@@ -31,10 +31,13 @@ export function rowsOf(d: any): Map<string, Row> {
 }
 
 const hash = (s: string) => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return h.toString(36) + ':' + s.length; };
-const MAP = 'nivas-syncmap', SINCE = 'nivas-since';
-const loadMap = (): Record<string, string> => { try { return JSON.parse(localStorage.getItem(MAP) || '{}'); } catch { return {}; } };
-const saveMap = (m: Record<string, string>) => { try { localStorage.setItem(MAP, JSON.stringify(m)); } catch {} };
-export const clearSyncState = () => { try { localStorage.removeItem(MAP); localStorage.removeItem(SINCE); } catch {} };
+// Which school's records this device is syncing. The commissioner reads every school's totals.
+let SCH = 'rr', ALL = false;
+export const setCloudSchool = (id: string, all = false) => { SCH = id; ALL = all; };
+const MAP = () => 'nivas-syncmap-' + SCH, SINCE = () => 'nivas-since-' + SCH;
+const loadMap = (): Record<string, string> => { try { return JSON.parse(localStorage.getItem(MAP()) || '{}'); } catch { return {}; } };
+const saveMap = (m: Record<string, string>) => { try { localStorage.setItem(MAP(), JSON.stringify(m)); } catch {} };
+export const clearSyncState = () => { try { localStorage.removeItem(MAP()); localStorage.removeItem(SINCE()); } catch {} };
 
 // Uploads only what changed since last time. Returns the number still waiting (0 = all sent).
 export async function push(d: any, by?: string): Promise<{ sent: number; pending: number; error?: string }> {
@@ -45,21 +48,21 @@ export async function push(d: any, by?: string): Promise<{ sent: number; pending
   const c = client();
   for (let i = 0; i < todo.length; i += 200) {
     const chunk = todo.slice(i, i + 200);
-    const { error } = await c.from('records').upsert(chunk.map((r) => ({ ...r, deleted: false, updated_by: by ?? null, updated_at: new Date().toISOString() })), { onConflict: 'collection,id' });
+    const { error } = await c.from('records').upsert(chunk.map((r) => ({ ...r, school_id: SCH, deleted: false, updated_by: by ?? null, updated_at: new Date().toISOString() })), { onConflict: 'school_id,collection,id' });
     if (error) { err = error.message; break; }
     chunk.forEach((r) => (next[r.collection + '/' + r.id] = hash(JSON.stringify(r.data)))); sent += chunk.length;
   }
-  if (!err) for (const k of gone) { const [collection, ...rest] = k.split('/'); const { error } = await c.from('records').update({ deleted: true, updated_at: new Date().toISOString() }).eq('collection', collection).eq('id', rest.join('/')); if (error) { err = error.message; break; } delete next[k]; }
+  if (!err) for (const k of gone) { const [collection, ...rest] = k.split('/'); const { error } = await c.from('records').update({ deleted: true, updated_at: new Date().toISOString() }).eq('school_id', SCH).eq('collection', collection).eq('id', rest.join('/')); if (error) { err = error.message; break; } delete next[k]; }
   saveMap(next);
   return { sent, pending: todo.length - sent + (err ? gone.length : 0), error: err || undefined };
 }
 
 // Downloads rows changed since last pull and merges them into the data (newest write wins).
 export async function pull(d: any): Promise<{ next: any; n: number; error?: string }> {
-  const since = (() => { try { return localStorage.getItem(SINCE) || '1970-01-01T00:00:00Z'; } catch { return '1970-01-01T00:00:00Z'; } })();
+  const since = (() => { try { return localStorage.getItem(SINCE()) || '1970-01-01T00:00:00Z'; } catch { return '1970-01-01T00:00:00Z'; } })();
   const c = client(); const out: any[] = []; let from = 0; let latest = since;
   for (;;) {
-    const { data, error } = await c.from('records').select('collection,id,data,deleted,updated_at').gt('updated_at', since).order('updated_at').range(from, from + 999);
+    const { data, error } = await (ALL ? c.from('records').select('collection,id,data,deleted,updated_at') : c.from('records').select('collection,id,data,deleted,updated_at').eq('school_id', SCH)).gt('updated_at', since).order('updated_at').range(from, from + 999);
     if (error) return { next: d, n: 0, error: error.message };
     out.push(...(data || [])); if (!data || data.length < 1000) break; from += 1000;
   }
@@ -75,7 +78,7 @@ export async function pull(d: any): Promise<{ next: any; n: number; error?: stri
     } else { const o = (next[r.collection] ||= {}); if (r.deleted) delete o[r.id]; else o[r.id] = r.data; }
     if (r.deleted) delete map[k]; else map[k] = hash(JSON.stringify(r.data));
   }
-  saveMap(map); try { localStorage.setItem(SINCE, latest); } catch {}
+  saveMap(map); try { localStorage.setItem(SINCE(), latest); } catch {}
   return { next, n: out.length };
 }
 

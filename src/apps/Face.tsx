@@ -53,7 +53,7 @@ export default function Face() {
   const sigs = { ...remote, ...local };
   const sigsRef = useRef(sigs); sigsRef.current = sigs;
   const tabRef = useRef(tab); tabRef.current = tab;
-  const canPickAny = role === 'admin' || role === 'principal' || role === 'vp' || role === 'office';
+  const canPickAny = role === 'admin' || role === 'schooladmin' || role === 'principal' || role === 'vp' || role === 'office';
   const kids = d.students.filter((x) => x.status === 'Active' && (canPickAny || (role === 'teacher' && me?.classOf === x.cls)));
   const people: { id: string; name: string; sub: string }[] = [
     ...(canPickAny ? d.staff : d.staff.filter((s) => s.id === me?.id)).map((s: any) => ({ id: s.id, name: s.name, sub: s.login })),

@@ -127,3 +127,11 @@ Owner decisions (10 Dec 2026): no SMS/WhatsApp (parents log in on this platform)
 - Role-tiered Home: admin = AdminHome only (control + surveillance); principal/VP/office = stats (attendance by class, headcount, needs attention, hostel, activity); warden = hostel + attendance shortcuts; class teacher = own class panel with roll grid, swipe cards and class-leader picker (changeable any time) + shortcuts; staff = my day, today, notices. Attendance shortcuts and floating button only for teacher, warden, gate.
 
 - Student and parent Home (FamilyHome): greeting, My page / My child, latest notices; class leaders also get 'Take class attendance'. No school-wide counts.
+
+## Update: several schools (Rangareddy RR, Medchal MDC)
+- Schools are listed in `src/lib/schools.ts` (id, code, name). Every login ID starts with the school code (RR-PR01, MDC-PR01). Super admin `Yesh-05` and commissioner `COM-01` have no school code.
+- Roles: `admin` = Super admin (developer, every school, switcher in the top bar); `schooladmin` = school admin and sub admin (`<CODE>-SA01`, `<CODE>-SA02`, same powers inside their own school, treated like admin in the app); `commissioner` = sees only per-school totals (`CommissionerHome`).
+- Each school keeps its own data on the device (`dataKey(id)`; Rangareddy keeps `nivas-jnvrr-v6`). `makeSeed(schoolId)` builds sample data for a school. Local sign-in to another school's login switches school automatically.
+- Totals for the commissioner: `src/lib/stats.ts` `totalsOf`; each school's principal/office/admin client writes a `schoolStats` record (id = school id).
+- Database (applied in Supabase): `schools` table, `school_id` on records/profiles/requests/help_reports/audit_log/face_enrol, new `can_access(..., r_school)`, commissioner only reads `schoolStats`, school admin full access in own school. Edge function `admin-users` v3: school admin can create and manage logins in own school only; developer picks the school.
+- Client upserts with `onConflict: 'school_id,collection,id'`. The OLD primary key (id, collection) on `records` must be dropped once this build is live (otherwise the same record id in two schools collides).

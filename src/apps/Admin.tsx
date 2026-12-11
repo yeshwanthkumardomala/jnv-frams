@@ -1,4 +1,5 @@
 'use client';
+import { code, getSchool } from '@/lib/schools';
 import type React from 'react';
 import { useEffect, useMemo, useState } from 'react';
 import { useStore } from '@/lib/store';
@@ -14,7 +15,7 @@ import { downloadXlsx } from '@/lib/io';
 
 // Super admin console: the IT administrator (and the principal) can see and change everything.
 const PREFIX: Record<string, string> = { admin: 'ADM', principal: 'PRN', vp: 'VP', teacher: 'TCH', warden: 'HM', gate: 'CW', office: 'OFF', nurse: 'SN', staff: 'ST' };
-const EDITABLE_ROLES = ROLES.map((r) => r.id);
+const EDITABLE_ROLES = ROLES.filter((r) => r.id !== 'commissioner').map((r) => r.id);
 
 // Collections the data editor can open, in plain words.
 const COLLECTIONS: { key: string; label: string; idKey?: string }[] = [
@@ -53,7 +54,7 @@ export default function Admin() {
   const { d, can, realMe, viewAs, viewing, update } = useStore();
   const { go } = useNav();
   const [folder, setFolder] = useState('centre');
-  const isAdmin = realMe?.role === 'admin' || realMe?.role === 'principal';
+  const isAdmin = realMe?.role === 'admin' || realMe?.role === 'schooladmin' || realMe?.role === 'principal';
   if (!isAdmin || viewing)
     return <div className="dash"><Empty icon="shield" title="Super admin only" text="This console is for the IT administrator and the principal." /></div>;
   const folders = [
@@ -148,7 +149,7 @@ export default function Admin() {
     const list = g.filter((x) => !q || (x.login + x.name + x.title).toLowerCase().includes(q.toLowerCase())).slice(0, 80);
     return (
       <div className="dash">
-        <div className="dash-h"><div><h1>Parent accounts</h1><p>One account per student, ID RR-P plus the student number. Parents see only their own child.</p></div></div>
+        <div className="dash-h"><div><h1>Parent accounts</h1><p>One account per student, ID {code()}-P plus the student number. Parents see only their own child.</p></div></div>
         <input className="input" style={{ maxWidth: 320, marginBottom: 10 }} placeholder="Search parent or student" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search" />
         <div className="tbl" style={{ maxHeight: 520, overflow: 'auto' }}><table><thead><tr><th>Login</th><th>Parent</th><th>Child</th><th>Status</th><th></th></tr></thead><tbody>
           {list.map((x) => (
@@ -171,8 +172,8 @@ export default function Admin() {
       e.preventDefault();
       if (!nu.name.trim() || !nu.title.trim()) return showToast('Name and post are needed');
       const p = deptCode({ title: nu.title, role: nu.role });
-      let n = 1; while (d.staff.some((s) => s.login.toLowerCase() === `rr-${p}${pad(n)}`.toLowerCase())) n++;
-      const login = `RR-${p}${pad(n)}`;
+      let n = 1; while (d.staff.some((s) => s.login.toLowerCase() === `${code().toLowerCase()}-${p}${pad(n)}`.toLowerCase())) n++;
+      const login = `${code()}-${p}${pad(n)}`;
       update((x) => {
         x.staff.push({ id: `EM${pad(x.staff.length + 1, 3)}`, login, name: nu.name.trim(), title: nu.title.trim(), area: nu.area, role: nu.role as any, house: nu.house || null, classOf: null, phone: '', email: '', joined: today(), status: 'Active' } as any);
       }, { area: 'Accounts', what: `Added ${login} ${nu.name.trim()}` });
@@ -256,7 +257,7 @@ export default function Admin() {
   function Perms() {
     const { update } = useStore();
     const ov = (d as any).permOverrides || {};
-    const roles = ROLES.filter((r) => r.id !== 'admin');
+    const roles = ROLES.filter((r) => r.id !== 'admin' && r.id !== 'schooladmin' && r.id !== 'commissioner');
     const has = (p: string, r: string) => (ov[p] ?? PERMS[p].roles).includes(r);
     const flip = (p: string, r: string) => update((x: any) => {
       const cur: string[] = [...((x.permOverrides ||= {})[p] ?? PERMS[p].roles)];
@@ -291,7 +292,7 @@ export default function Admin() {
     const DEPTS: [string, string][] = [['PR', 'Principal'], ['VP', 'Vice principal'], ['ADM', 'Administration and office'], ['IT', 'IT and computer science'], ['SC', 'Science'], ['MT', 'Mathematics'], ['HN', 'Hindi'], ['EN', 'English and languages'], ['TL', 'Telugu'], ['SS', 'Social science and commerce'], ['AR', 'Arts, sports and library'], ['CN', 'Counsellors'], ['HL', 'Health'], ['SEC', 'Gate and security'], ['ST', 'Support, mess and estate']];
     const [nu, setNu] = useState({ name: '', title: '', dept: 'SC', role: 'teacher', house: '', classOf: '' });
     const [who, setWho] = useState('');
-    const nextFree = (dept: string) => { let n = 1; while (d.staff.some((s) => s.login.toLowerCase() === `rr-${dept}${pad(n)}`.toLowerCase())) n++; return `RR-${dept}${pad(n)}`; };
+    const nextFree = (dept: string) => { let n = 1; while (d.staff.some((s) => s.login.toLowerCase() === `${code().toLowerCase()}-${dept}${pad(n)}`.toLowerCase())) n++; return `${code()}-${dept}${pad(n)}`; };
     const login = nextFree(nu.dept);
     const add = (e: any) => {
       e.preventDefault();
@@ -311,12 +312,12 @@ export default function Admin() {
         <p className="read-sub" style={{ marginBottom: 12 }}>Every person gets an ID code. Create the account here, then choose exactly which apps that person sees.</p>
         <div className="tbl" style={{ marginBottom: 14 }}><table><thead><tr><th>Who</th><th>Pattern</th><th>Example</th></tr></thead><tbody>
           <tr><td>Super admin</td><td>Fixed</td><td><code>Yesh-05</code></td></tr>
-          <tr><td>Staff</td><td><code>RR-</code> + department code + number</td><td><code>RR-PR01</code>, <code>RR-SC02</code>, <code>RR-MT01</code></td></tr>
-          <tr><td>Students</td><td><code>RR-</code> + class + section + roll</td><td><code>RR-6A01</code>, <code>RR-10B12</code></td></tr>
-          <tr><td>Parents</td><td><code>RR-P</code> + student number</td><td><code>RR-P0001</code></td></tr>
+          <tr><td>Staff</td><td><code>{code()}-</code> + department code + number</td><td><code>RR-PR01</code>, <code>RR-SC02</code>, <code>RR-MT01</code></td></tr>
+          <tr><td>Students</td><td><code>{code()}-</code> + class + section + roll</td><td><code>RR-6A01</code>, <code>RR-10B12</code></td></tr>
+          <tr><td>Parents</td><td><code>{code()}-P</code> + student number</td><td><code>RR-P0001</code></td></tr>
         </tbody></table></div>
         <div className="tbl" style={{ marginBottom: 18 }}><table><thead><tr><th>Code</th><th>Department</th><th>In use</th></tr></thead><tbody>
-          {DEPTS.map(([c, n]) => <tr key={c}><td><code>RR-{c}</code></td><td>{n}</td><td>{d.staff.filter((s) => s.login.startsWith(`RR-${c}`)).length}</td></tr>)}
+          {DEPTS.map(([c, n]) => <tr key={c}><td><code>{code()}-{c}</code></td><td>{n}</td><td>{d.staff.filter((s) => s.login.startsWith(`${code()}-${c}`)).length}</td></tr>)}
         </tbody></table></div>
         <h3>Create a staff account</h3>
         <form onSubmit={add} className="toolrow" style={{ flexWrap: 'wrap', marginBottom: 18 }}>
@@ -344,7 +345,7 @@ export default function Admin() {
   function AppAccess() {
     const { update } = useStore();
     const ov = (d as any).appOverrides || {};
-    const roles = ROLES.filter((r) => r.id !== 'admin');
+    const roles = ROLES.filter((r) => r.id !== 'admin' && r.id !== 'schooladmin' && r.id !== 'commissioner');
     const has = (a: any, r: string) => (ov[a.id] ?? a.roles).includes(r);
     const flip = (a: any, r: string) => update((x: any) => {
       const cur: string[] = [...((x.appOverrides ||= {})[a.id] ?? a.roles)];
@@ -611,9 +612,9 @@ function CloudAccounts() {
       ...d.staff.map((e: any) => ({ login: e.login, name: e.name, title: e.title, role: e.role, ref_id: e.id, house: e.house || null, class_of: e.classOf || null, password: pw })),
       ...g.map((x: any) => ({ login: x.login, name: x.name, title: 'Parent', role: 'parent', ref_id: x.id, student_ids: [x.sid], password: pw })),
       ...studentAccounts(d.students).filter((x: any) => x.status === 'Active').map((x: any) => ({ login: x.login, name: x.name, title: x.title, role: 'student', ref_id: x.id, student_ids: [x.sid], class_of: x.classOf, password: pw })),
-    ].filter((u) => u.role !== 'admin');
+    ].filter((u) => u.role !== 'admin' && (cloud.profile?.role === 'admin' || u.role !== 'commissioner'));
     let ok = 0, bad = 0;
-    for (let i = 0; i < users.length; i += 25) { const r = await adminCall({ action: 'import', users: users.slice(i, i + 25) }); (r.results || []).forEach((x: any) => (x.ok ? ok++ : bad++)); if (r.error) { setMsg(r.error); break; } setMsg(`Created ${ok} so far…`); }
+    for (let i = 0; i < users.length; i += 25) { const r = await adminCall({ action: 'import', school_id: getSchool(), users: users.slice(i, i + 25) }); (r.results || []).forEach((x: any) => (x.ok ? ok++ : bad++)); if (r.error) { setMsg(r.error); break; } setMsg(`Created ${ok} so far…`); }
     setMsg(`Done. ${ok} accounts ready, ${bad} failed.`); setBusy(false); load();
   };
   const act = async (b: any) => { const r = await adminCall(b); setMsg(r.error || 'Done.'); load(); };

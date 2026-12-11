@@ -16,7 +16,7 @@ export default function Returns() {
   let p = 0, t = 0;
   days.forEach((k) => Object.values(d.att[k].marks || {}).forEach((m: any) => { t++; if (m === 'P' || m === 'L') p++; }));
   const attPct = t ? Math.round((p / t) * 1000) / 10 : 0;
-  const staffRows = Object.entries(d.staff.reduce((a: Record<string, number>, e) => { if (e.status === 'Active') a[e.title] = (a[e.title] || 0) + 1; return a; }, {}));
+  const staffRows = Object.entries(d.staff.reduce((a: Record<string, number>, e) => { if (e.status === 'Active') a[e.title] = (a[e.title] || 0) + 1; return a; }, {})) as [string, number][];
   const inM = (s: string) => s?.startsWith(month);
   const facts: [string, any][] = [
     ['Students on roll', act.length], ['Boys', act.filter((s) => s.gender === 'M').length], ['Girls', act.filter((s) => s.gender === 'F').length],

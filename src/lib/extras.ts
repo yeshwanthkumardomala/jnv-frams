@@ -1,7 +1,9 @@
 // Extra sample data for the wider modules. Fictional throughout.
 import { CLASSES, addDays, pad, schoolDays, today } from './data';
 
-export const SCHOOL = { id: 'jnvrr', name: 'Jawahar Navodaya Vidyalaya, Rangareddy', short: 'JNV Rangareddy', city: 'Rangareddy, Telangana' };
+import { schoolInfo } from './schools';
+// The current school (changes when the developer switches schools).
+export const SCHOOL = { get id() { return 'jnv' + schoolInfo().id; }, get name() { return schoolInfo().name; }, get short() { return schoolInfo().short; }, get city() { return schoolInfo().city; } };
 
 export const SUBJECTS = ['Mathematics', 'Science', 'English', 'Hindi', 'Social science', 'Computer science', 'Art', 'Physical education'];
 export const PERIODS = ['08:10', '09:00', '09:50', '11:00', '11:50', '13:30', '14:20'];
