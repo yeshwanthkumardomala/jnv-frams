@@ -326,4 +326,7 @@ Show all classes ¦ అన్ని తరగతులు చూపండి ¦ 
 Show first two classes ¦ మొదటి రెండు తరగతులు చూపండి ¦ पहली दो कक्षाएँ दिखाएँ
 Choose class leaders ¦ తరగతి నాయకులను ఎంచుకోండి ¦ कक्षा नायक चुनें
 A class leader signs in with their own student ID and can take that class's attendance. The class teacher can still correct it. ¦ తరగతి నాయకుడు తన విద్యార్థి ఐడీతో సైన్ ఇన్ చేసి ఆ తరగతి హాజరు వేయవచ్చు. తరగతి ఉపాధ్యాయుడు సరిదిద్దవచ్చు. ¦ कक्षा नायक अपनी छात्र आईडी से साइन इन करके उस कक्षा की उपस्थिति ले सकता है। कक्षा शिक्षक उसे सुधार सकते हैं।
+Mark your attendance ¦ మీ హాజరు నమోదు చేయండి ¦ अपनी उपस्थिति दर्ज करें
+Look at the camera to check in with your face. ¦ ముఖంతో చెక్ ఇన్ అవ్వడానికి కెమెరా వైపు చూడండి. ¦ चेहरे से चेक-इन करने के लिए कैमरे की ओर देखें।
+
 `;

@@ -64,6 +64,14 @@ function StaffHome() {
 
   return (
     <div className="dash">
+      {!['admin', 'principal', 'vp'].includes(role) && (
+        <section className="panel" id="home-face" aria-label="Face check-in">
+          <div className="toolrow" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
+            <div><b>Mark your attendance</b><div className="muted" style={{ fontSize: 13 }}>Look at the camera to check in with your face.</div></div>
+            <button id="home-face-go" className="btn btn-pri" onClick={() => go('face')}>Face check-in</button>
+          </div>
+        </section>
+      )}
       {isAdmin && <><AdminHome /><ClassLeaders /></>}
       {!isAdmin && <QuickPanel />}
       {isTeacher && <TeacherClass />}
