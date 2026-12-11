@@ -84,7 +84,7 @@ export default function Face() {
     stream.current?.getTracks().forEach((t) => t.stop());
     setState('Opening the camera…');
     try {
-      const s = await navigator.mediaDevices.getUserMedia({ video: deviceId ? { deviceId: { exact: deviceId }, width: 640, height: 480 } : { facingMode: face, width: 640, height: 480 }, audio: false });
+      const s = await navigator.mediaDevices.getUserMedia({ video: deviceId ? { deviceId: { exact: deviceId }, width: { ideal: 1280 }, height: { ideal: 720 } } : { facingMode: face, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
       stream.current = s;
       if (vid.current) { vid.current.srcObject = s; await vid.current.play(); }
       setCamOn(true); setState('Ready. Look at the camera.');
@@ -100,17 +100,28 @@ export default function Face() {
         setState('Loading the face model (one time, about 6 MB)…');
         const fa = await load();
         await startCam();
-        const opts = new fa.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.5 });
+        const near = new fa.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: 0.4 });
+        const far = new fa.TinyFaceDetectorOptions({ inputSize: 608, scoreThreshold: 0.35 });
+        let lastWide = 0;
+        // Works from about 25 cm to 1 m: a normal pass first; when nothing is found, a wider, finer search for small (far) faces.
+        const look = async () => {
+          let r = await fa.detectSingleFace(vid.current, near).withFaceLandmarks(true).withFaceDescriptor();
+          if (!r && Date.now() - lastWide > 250) { lastWide = Date.now(); r = await fa.detectSingleFace(vid.current, far).withFaceLandmarks(true).withFaceDescriptor(); }
+          return r;
+        };
         const tick = async () => {
           if (stop.current) return;
           if (!vid.current || !stream.current) { setTimeout(tick, 800); return; }
           try {
-            const r = await fa.detectSingleFace(vid.current, opts).withFaceLandmarks(true).withFaceDescriptor();
-            if (!r) { setFound(''); setLiveMsg(''); streak.current = { id: '', n: 0 }; }
+            const r = await look();
+            if (!r) { setFound(''); setLiveMsg('No face seen. Stay about 30 cm to 1 m from the camera, with light on your face.'); streak.current = { id: '', n: 0 }; }
             else {
               const desc: number[] = Array.from(r.descriptor);
               (window as any).__lastDesc = desc; (window as any).__lastAt = Date.now();
-              if (tabRef.current === 'enroll') { setFound('Face seen'); }
+              const vw = vid.current?.videoWidth || 640; const fw = r.detection.box.width / vw;
+              const range = fw < 0.09 ? 'far' : fw > 0.75 ? 'near' : 'ok';
+              if (range !== 'ok') setLiveMsg(range === 'far' ? 'A little closer, please' : 'Move back a little'); else if (tabRef.current === 'enroll') setLiveMsg('');
+              if (tabRef.current === 'enroll') { setFound(range === 'ok' ? 'Face seen' : range === 'far' ? 'Face seen, a little closer please' : 'Face seen, move back a little'); }
               else {
                 let best = '', bd = 9;
                 Object.entries(sigsRef.current).forEach(([id, v]: any) => { const dd = dist(desc, v.desc); if (dd < bd) { bd = dd; best = id; } });
