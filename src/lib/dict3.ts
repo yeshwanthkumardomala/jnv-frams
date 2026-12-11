@@ -295,4 +295,10 @@ A backup was saved in the last 3 days ¦ గత 3 రోజుల్లో బ�
 Everyone has changed the starting password ¦ అందరూ ప్రారంభ పాస్‌వర్డ్ మార్చారు ¦ सभी ने शुरुआती पासवर्ड बदल लिया है
 Faces enrolled (only with school and parent consent) ¦ ముఖాలు నమోదయ్యాయి (పాఠశాల, తల్లిదండ్రుల సమ్మతితో మాత్రమే) ¦ चेहरे पंजीकृत (केवल विद्यालय और अभिभावक की सहमति से)
 Class leaders chosen ¦ తరగతి నాయకులను ఎంచుకున్నారు ¦ कक्षा नायक चुने गए
+Take attendance (roll grid) ¦ హాజరు వేయండి (హాజరు గ్రిడ్) ¦ उपस्थिति लें (ग्रिड)
+Attendance by class ¦ తరగతి వారీ హాజరు ¦ कक्षा-वार उपस्थिति
+Attendance not submitted yet ¦ హాజరు ఇంకా సమర్పించలేదు ¦ उपस्थिति अभी जमा नहीं हुई
+Submitted by the class leader. Check it. ¦ తరగతి నాయకుడు సమర్పించారు. పరిశీలించండి. ¦ कक्षा नायक ने जमा की। कृपया जाँचें।
+Submitted by leader ¦ నాయకుడు సమర్పించారు ¦ नायक द्वारा जमा
+Not yet ¦ ఇంకా లేదు ¦ अभी नहीं
 `;

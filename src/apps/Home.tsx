@@ -12,6 +12,10 @@ export default function Home() {
   const { d, me, role, activeStudents, unaccounted, can, emp } = useStore();
   const { go } = useNav();
   const T = today();
+  const isAdmin = role === 'admin', isTeacher = role === 'teacher', isTop = ['principal', 'vp', 'office'].includes(role);
+  const showHead = !isTeacher && role !== 'staff';
+  const showHostel = isTop || role === 'warden';
+  const showNeeds = !isTeacher && role !== 'staff';
   const out = d.passes.filter((p) => p.status === 'Out');
   const sick = d.health.filter((h) => !h.out);
   const missing = unaccounted();
@@ -50,8 +54,9 @@ export default function Home() {
 
   return (
     <div className="dash">
-      {role === 'admin' && <AdminHome />}
-      <QuickPanel />
+      {isAdmin && <AdminHome />}
+      {!isAdmin && <QuickPanel />}
+      {isTeacher && <TeacherClass />}
       <div className="dash-h">
         <div>
           <h1>{`Good ${new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 17 ? 'afternoon' : 'evening'}, ${(me?.name || '').split(' ').find((w: string) => !w.endsWith('.') && w.length > 2) || me?.name}`}</h1>
@@ -67,9 +72,10 @@ export default function Home() {
         </div>
       </div>
 
-      <MyDay />
+      {!isAdmin && <MyDay />}
+      {isTop && <ClassTable />}
 
-      <section className="panel headcount" aria-label="Where students are right now">
+      {showHead && !isAdmin && <section className="panel headcount" aria-label="Where students are right now">
         <div className="panel-h">
           <h2>Where students are right now</h2>
           <span className="muted" style={{ fontSize: 13 }}>Updates with every pass, check-in and admission</span>
@@ -91,11 +97,11 @@ export default function Home() {
           <span>0</span>
           <span>{total} students</span>
         </div>
-      </section>
+      </section>}
 
-      <div className="dash-grid">
+      {!isAdmin && <div className="dash-grid">
         <div className="dash-col">
-          <section className="panel">
+          {showNeeds && <section className="panel">
             <div className="panel-h">
               <h2>Needs attention</h2>
               <span className="muted" style={{ fontSize: 13 }}>{todo.length} items</span>
@@ -118,9 +124,9 @@ export default function Home() {
                 ))}
               </ul>
             )}
-          </section>
+          </section>}
 
-          <section className="panel">
+          {showHostel && <section className="panel">
             <div className="panel-h">
               <h2>Hostel check-ins today</h2>
               <button className="link" onClick={() => go('hostel')}>Open hostel</button>
@@ -146,7 +152,7 @@ export default function Home() {
                 </Fragment>
               ))}
             </div>
-          </section>
+          </section>}
         </div>
 
         <div className="dash-col">
@@ -186,7 +192,7 @@ export default function Home() {
             </ul>
           </section>
 
-          <section className="panel">
+          {isTop && <section className="panel">
             <div className="panel-h">
               <h2>Recent activity</h2>
               {can('audit') && <button className="link" onClick={() => go('audit')}>Audit trail</button>}
@@ -202,9 +208,9 @@ export default function Home() {
                 </li>
               ))}
             </ul>
-          </section>
+          </section>}
         </div>
-      </div>
+      </div>}
     </div>
   );
 }
@@ -247,6 +253,59 @@ function MyDay() {
             <em>{c.cta} →</em>
           </button>
         ))}
+      </div>
+    </section>
+  );
+}
+
+/** Class teacher's own panel: today's class numbers, quick ways to take attendance, and who the class leader is (changeable any time). */
+function TeacherClass() {
+  const { d, me, activeStudents, update } = useStore();
+  const { go } = useNav();
+  const T = today(); const cls = me?.classOf;
+  if (!cls) return null;
+  const rec = d.att[`${cls}|${T}`]; const kids = activeStudents.filter((s: any) => s.cls === cls).sort((a: any, b: any) => a.roll - b.roll);
+  const v = Object.values(rec?.marks || {}); const n = (m: string) => v.filter((x) => x === m).length;
+  const ld = ((d as any).classLeaders || []).find((l: any) => l.cls === cls);
+  return (
+    <section className="panel" aria-label="My class">
+      <div className="panel-h"><h2>Class {cls}</h2><span className="muted" style={{ fontSize: 13 }}>{rec?.submitted ? (rec.byLeader ? 'Submitted by the class leader. Check it.' : 'Attendance submitted') : 'Attendance not submitted yet'}</span></div>
+      <div className="ah-grid">
+        <div className="ah-tile"><b>{rec ? n('P') : '–'}</b><span>Present</span></div>
+        <div className="ah-tile"><b style={{ color: 'var(--bad)' }}>{rec ? n('A') : '–'}</b><span>Absent</span></div>
+        <div className="ah-tile"><b>{kids.length}</b><span>Students</span></div>
+      </div>
+      <div className="toolrow" style={{ marginTop: 10, flexWrap: 'wrap' }}>
+        <button className="btn btn-pri" onClick={() => go('attendance')}>Take attendance (roll grid)</button>
+        <button className="btn" onClick={() => go('attendance', { deck: true })}>Swipe cards</button>
+        <label className="toolrow" style={{ gap: 6 }}>Class leader
+          <select id="home-leader" className="input" style={{ height: 36 }} value={ld?.sid || ''} aria-label="Class leader" onChange={(e) => update((x: any) => { x.classLeaders = (x.classLeaders || []).filter((l: any) => l.cls !== cls); if (e.target.value) x.classLeaders.push({ id: cls, cls, sid: e.target.value }); }, { area: 'Attendance', what: `Class leader for ${cls}` })}>
+            <option value="">None</option>
+            {kids.map((k: any) => <option key={k.id} value={k.id}>{k.roll}. {k.name}</option>)}
+          </select>
+        </label>
+      </div>
+    </section>
+  );
+}
+
+/** Whole-school attendance by class, for the principal, vice principal and office. */
+function ClassTable() {
+  const { d } = useStore();
+  const { go } = useNav();
+  const T = today();
+  return (
+    <section className="panel" aria-label="Attendance by class">
+      <div className="panel-h"><h2>Attendance by class</h2><button className="link" onClick={() => go('attrep')}>Reports</button></div>
+      <div style={{ overflowX: 'auto' }}>
+        <table className="tbl" style={{ width: '100%', fontSize: 13.5 }}>
+          <thead><tr><th align="left">Class</th><th>Present</th><th>Absent</th><th>Late</th><th>%</th><th align="left">Status</th></tr></thead>
+          <tbody>{CLASSES.map((c) => {
+            const r = d.att[`${c}|${T}`]; const v = Object.values(r?.marks || {}); const n = (m: string) => v.filter((x) => x === m).length;
+            const pct = v.length ? Math.round(((v.length - n('A')) / v.length) * 100) : null;
+            return <tr key={c} onClick={() => go('attendance')} style={{ cursor: 'pointer' }}><td>{c}</td><td align="center">{n('P')}</td><td align="center" style={{ color: n('A') ? 'var(--bad)' : undefined }}>{n('A')}</td><td align="center">{n('L')}</td><td align="center">{pct ?? '–'}</td><td>{r?.submitted ? (r.byLeader ? 'Submitted by leader' : 'Submitted') : 'Not yet'}</td></tr>;
+          })}</tbody>
+        </table>
       </div>
     </section>
   );

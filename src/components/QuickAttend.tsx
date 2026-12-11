@@ -6,7 +6,7 @@ import Scanner from '@/components/Scanner';
 import Icon from '@/components/Icon';
 import { markPresentIn, periodNow } from '@/lib/mark';
 
-const BLOCKED = ['parent', 'student'];
+const ALLOWED = ['teacher', 'warden', 'gate'];
 
 /** One place for every way of taking attendance. Used on the Home page and as a floating button everywhere. */
 function useOptions() {
@@ -24,7 +24,7 @@ function useOptions() {
     { k: 'qr', icon: 'card', label: 'QR card', sub: 'Scan with camera', on: true, run: () => setScan(true) },
   ].filter((o) => o.on);
   const modal = scan ? <Scanner title={`QR card attendance · ${periodNow().label}`} people={people} onFound={(p) => { update((x: any) => { markPresentIn(x, p.id, 'QR card', me?.id); }, { area: 'Attendance', what: `QR card: ${p.name}` }); showToast(`${p.name} marked present`); }} onClose={() => setScan(false)} /> : null;
-  return { opts, modal, show: !BLOCKED.includes(role) && !(d as any).cloudGuest };
+  return { opts, modal, show: ALLOWED.includes(role) && !(d as any).cloudGuest };
 }
 
 export function QuickPanel() {

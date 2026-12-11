@@ -113,6 +113,8 @@ export default function AdminHome() {
           <button className="btn" onClick={() => go('face', { face: 'enroll' })}>Enrol a face</button>
           <button className="btn" onClick={() => go('attendance', { deck: true })}>Swipe cards</button>
           <button className="btn" onClick={() => go('attrep')}>Make a report now</button>
+          <button className="btn" onClick={() => go('audit')}>Audit trail</button>
+          <button className="btn" onClick={() => go('admin')}>Edit any record</button>
           <button className="btn" onClick={() => go('people', { import: 'students', folder: 'students' })}>Import students</button>
         </div>
       </div>
