@@ -103,4 +103,13 @@ Face check-in ¦ ముఖ హాజరు ¦ चेहरा उपस्थि
 Quiet hours ¦ నిశ్శబ్ద గంటలు ¦ शांत घंटे
 Locked ¦ లాక్ చేయబడింది ¦ लॉक है
 One campus. One workspace. Every day, running smoothly. ¦ ఒక క్యాంపస్. ఒక వర్క్‌స్పేస్. ప్రతి రోజూ సాఫీగా. ¦ एक परिसर। एक कार्यक्षेत्र। हर दिन सुचारु रूप से।
+Good morning, * ¦ శుభోదయం, * ¦ सुप्रभात, *
+Good afternoon, * ¦ శుభ మధ్యాహ్నం, * ¦ शुभ दोपहर, *
+Good evening, * ¦ శుభ సాయంత్రం, * ¦ शुभ संध्या, *
+Good night, * ¦ శుభ రాత్రి, * ¦ शुभ रात्रि, *
+Good morning ¦ శుభోదయం ¦ सुप्रभात
+Good afternoon ¦ శుభ మధ్యాహ్నం ¦ शुभ दोपहर
+Good evening ¦ శుభ సాయంత్రం ¦ शुभ संध्या
+Good night ¦ శుభ రాత్రి ¦ शुभ रात्रि
+No account with that staff ID. ¦ ఆ స్టాఫ్ IDతో ఖాతా లేదు. ¦ इस स्टाफ ID से कोई खाता नहीं है।
 `;

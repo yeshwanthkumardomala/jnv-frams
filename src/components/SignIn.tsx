@@ -87,7 +87,7 @@ export default function SignIn() {
         </div>
         <label className="field" style={{ marginTop: 16 }}>
           <span>Staff ID</span>
-          <input id="si-login" className="input" value={login} onChange={(e) => setLogin(e.target.value)} placeholder="For example RR-PGT01" autoComplete="username" autoCapitalize="characters" spellCheck={false} />
+          <input id="si-login" className="input" value={login} onChange={(e) => setLogin(e.target.value)} placeholder="For example RR-ADM01" autoComplete="username" autoCapitalize="characters" spellCheck={false} />
         </label>
         <label className="field" style={{ marginTop: 12 }}>
           <span>Password</span>

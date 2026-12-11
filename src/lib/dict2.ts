@@ -719,7 +719,7 @@ Waiting for teacher check ¦ ఉపాధ్యాయుని తనిఖీ �
 export const D3 = `
 The all-in-one campus workspace. Duties, MOD register, hostel, mess, attendance, passes, health and the staff room in one place. ¦ అన్నీ ఒకే చోట ఉన్న క్యాంపస్ వర్క్‌స్పేస్. విధులు, MOD రిజిస్టర్, హాస్టల్, మెస్, హాజరు, పాస్‌లు, ఆరోగ్యం, స్టాఫ్ రూమ్. ¦ सब कुछ एक जगह परिसर कार्यक्षेत्र। ड्यूटी, MOD रजिस्टर, छात्रावास, मेस, उपस्थिति, पास, स्वास्थ्य और स्टाफ रूम।
 Sign in to continue ¦ కొనసాగడానికి సైన్ ఇన్ చేయండి ¦ जारी रखने के लिए साइन इन करें
-Welcome back ¦ మళ్లీ స్వాగతం ¦ फिर से स्वागत है
+Welcome back ¦ తిరిగి స్వాగతం ¦ आपका पुनः स्वागत है
 Staff ID or Parent ID ¦ స్టాఫ్ ID లేదా తల్లిదండ్రుల ID ¦ स्टाफ ID या अभिभावक ID
 Sample records ¦ నమూనా రికార్డులు ¦ नमूना रिकॉर्ड
 `;
@@ -793,7 +793,7 @@ Canteen ¦ క్యాంటీన్ ¦ कैंटीन
 Sports ¦ క్రీడలు ¦ खेल-कूद
 Active ¦ క్రియాశీలం ¦ सक्रिय
 Draft ¦ డ్రాఫ్ట్ ¦ मसौदा
-Good ¦ మంచిది ¦ अच्छा
+Good ¦ బాగుంది ¦ अच्छा
 Fair ¦ సగటు ¦ ठीक-ठाक
 Written off ¦ రద్దు చేయబడింది ¦ बट्टे खाते
 Resting ¦ విశ్రాంతి ¦ विश्राम

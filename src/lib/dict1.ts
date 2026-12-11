@@ -339,7 +339,7 @@ Follow the device, or pick one ¦ పరికరాన్ని అనుసర
 Food wastage ¦ ఆహార వృథా ¦ भोजन की बर्बादी
 For ¦ కోసం ¦ के लिए
 For an emergency, call the school office. This page is not watched all day. ¦ అత్యవసరమైతే పాఠశాల కార్యాలయానికి ఫోన్ చేయండి. ఈ పేజీని రోజంతా చూడరు. ¦ आपातकाल में विद्यालय कार्यालय को फ़ोन करें। यह पृष्ठ पूरे दिन नहीं देखा जाता।
-For example RR-PGT01 ¦ ఉదాహరణ: RR-PGT01 ¦ उदाहरण: RR-PGT01
+For example RR-ADM01 ¦ ఉదాహరణ: RR-ADM01 ¦ उदाहरण: RR-ADM01
 For example: Quiz on the solar system, grade 7 ¦ ఉదాహరణ: సౌర వ్యవస్థపై క్విజ్, 7వ తరగతి ¦ उदाहरण: सौर मंडल पर प्रश्नोत्तरी, कक्षा 7
 Forgot password? ¦ పాస్‌వర్డ్ మర్చిపోయారా? ¦ पासवर्ड भूल गए?
 Found ¦ దొరికింది ¦ मिला
