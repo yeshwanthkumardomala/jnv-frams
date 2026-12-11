@@ -6,6 +6,8 @@ Nivas is an all-in-one operations platform for a single residential school, buil
 
 Developed by **Sidya.works**.
 
+> **Proprietary software. All rights reserved.** Copying, cloning, forking, viewing the source, hosting or using Nivas without written permission from Sidya.works is not allowed. See [LICENSE](LICENSE).
+
 ## Live versions
 
 | Version | Purpose |
