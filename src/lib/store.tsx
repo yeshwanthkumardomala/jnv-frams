@@ -52,6 +52,7 @@ type Ctx = {
   hasOwnPassword: (id: string) => boolean;
 };
 
+export const leaderRef = { cls: '' };
 export type Prefs = { theme: 'system' | 'light' | 'dark'; accent: string; size: 'sm' | 'md' | 'lg'; density: 'comfortable' | 'compact'; motion: boolean; toasts: boolean; start: string; sound: boolean; lang: 'en' | 'te' | 'hi'; quiet: boolean; qFrom: string; qTo: string; custom: string };
 const DEFAULT_PREFS: Prefs = { theme: 'system', accent: 'sunset', size: 'md', density: 'comfortable', motion: true, toasts: true, start: 'home', sound: false, lang: 'en', custom: '#d9480f', quiet: false, qFrom: '21:30', qTo: '06:00' };
 // Demo only: one shared password for every account. The real backend must force each person to set their own at first sign-in.
@@ -189,6 +190,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const pool: any[] = useMemo(() => [...d.staff, ...((d as any).guardians || []), ...studentAccounts(d.students)], [d.staff, (d as any).guardians, d.students]);
   const realMe = useMemo(() => pool.find((e) => e.id === userId) || d.staff[0], [pool, userId]);
   roleRef.current = userId ? (realMe?.role || '') : '';
+  leaderRef.cls = realMe?.role === 'student' ? (((d as any).classLeaders || []).find((l: any) => l.sid === realMe.sid)?.cls || '') : '';
+  useEffect(() => {
+    if (!['admin', 'principal', 'vp', 'office'].includes(roleRef.current)) return;
+    const want = d.students.map((x: any) => ({ id: x.id, name: x.name, roll: x.roll, cls: x.cls, house: x.house, status: x.status }));
+    if (JSON.stringify(want) !== JSON.stringify((d as any).roster || [])) update((x: any) => { x.roster = want; });
+  }, [d.students, userId]);
   const me = useMemo(() => (viewId && pool.find((e) => e.id === viewId)) || realMe, [pool, viewId, realMe]);
   const viewRef = useRef<string | null>(null);
   viewRef.current = viewId;

@@ -119,3 +119,5 @@ Owner decisions (10 Dec 2026): no SMS/WhatsApp (parents log in on this platform)
 - Language: greeting is one string so it translates whole (శుభోదయం / सुप्रभात); about 140 more Telugu/Hindi entries (face, attendance, routine, notices).
 
 - Swipe cards attendance (Attendance page tab and Home shortcut): one card per student; drag right = present, left = absent, up = late; buttons, arrow keys and undo. Only class teacher / principal (classAtt) can use it.
+
+- Roll grid (Attendance, default tab): all students shown present; tap = absent, again = late, again = undo; "Confirm and submit" shows counts and names, then marks the rest present and submits at once. Class leader: chosen per class (Attendance, reading pane) and stored in `classLeaders`; that student signs in with their student ID, sees only Attendance for their class, and the class teacher can still correct it. Cloud: `can_access` extended, plus `classLeaders` and `roster` (minimal name/roll/house list kept in sync by admin/principal/VP/office devices) in collection_perms.

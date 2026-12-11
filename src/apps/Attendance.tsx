@@ -1,8 +1,8 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { useStore } from '@/lib/store';
+import { useStore, leaderRef } from '@/lib/store';
 import { Avatar, Chip, Ribbon, Seg, Workspace, Meter } from '@/components/ui';
-import { queueReport, visibleClasses } from '@/lib/attreport';
+import { queueReport, visibleClasses, isLeader as isLeaderRole } from '@/lib/attreport';
 import Icon from '@/components/Icon';
 import { useNav, appsFor } from '@/components/Shell';
 import { CLASSES, GRADES, HOUSE_COLOR, fmtDate, schoolDays, today, addDays } from '@/lib/data';
@@ -16,7 +16,11 @@ export default function Attendance() {
   const T = today();
   const { go } = useNav();
   const mine = appsFor(role, (d as any).appOverrides, (d as any).userApps?.[me?.id]).map((a: any) => a.id);
-  const [cls, setCls] = useState<string>(() => (role === 'teacher' && me?.classOf ? me.classOf : visibleClasses(d, me, role, CLASSES)[0] || '6A'));
+  const isStu = role === 'student';
+  const [cls, setCls] = useState<string>(() => isStu ? leaderRef.cls : (role === 'teacher' && me?.classOf ? me.classOf : visibleClasses(d, me, role, CLASSES)[0] || '6A'));
+  const [layout, setLayout] = useState<'grid' | 'list'>('grid');
+  const [confirm, setConfirm] = useState(false);
+  const [draft, setDraft] = useState<Record<string, string>>({});
   const [date, setDate] = useState(T);
   const [period, setPeriod] = useState('Day');
   const [view, setView] = useState<'mark' | 'register'>('mark');
@@ -24,14 +28,18 @@ export default function Attendance() {
   const [deck, setDeck] = useState(false);
   const { intent, clearIntent } = useNav();
   useEffect(() => { if (intent?.deck) { setDeck(true); clearIntent(); } }, [intent]);
+  useEffect(() => { setDraft({}); }, [cls, date, period]);
   const key = period === 'Day' ? `${cls}|${date}` : `${cls}|${date}|${period}`;
   const rec = d.att[key];
-  const kids = activeStudents.filter((s) => s.cls === cls).sort((a, b) => a.roll - b.roll);
-  const locked = rec?.submitted && role !== 'principal';
-  const editable = can('classAtt') && !locked;
+  const kidsFull = activeStudents.filter((s) => s.cls === cls);
+  const kids = (kidsFull.length ? kidsFull : ((d as any).roster || []).filter((s: any) => s.cls === cls && s.status === 'Active')).sort((a: any, b: any) => a.roll - b.roll);
+  const leaderOf = (c: string) => ((d as any).classLeaders || []).find((l: any) => l.cls === c);
+  const iLead = isStu && leaderRef.cls === cls;
+  const locked = rec?.submitted && role !== 'principal' && !(role === 'teacher' && rec?.byLeader);
+  const editable = (can('classAtt') || iLead) && !locked;
   const days = [...schoolDays(9), T];
 
-  const allowedCls = visibleClasses(d, me, role, CLASSES);
+  const allowedCls = isStu ? [leaderRef.cls] : visibleClasses(d, me, role, CLASSES);
   const folders = allowedCls.map((c) => ({
     id: c,
     label: `Grade ${c}`,
@@ -43,16 +51,29 @@ export default function Attendance() {
     update((x) => {
       x.att[key] ||= { marks: {}, by: me.id, submitted: false };
       x.att[key].marks[sid] = v;
+      if (isStu) x.att[key].byLeader = true;
     });
   const allPresent = () =>
     update((x) => {
       x.att[key] ||= { marks: {}, by: me.id, submitted: false };
       kids.forEach((k) => { if (!x.att[key].marks[k.id]) x.att[key].marks[k.id] = 'P'; });
     });
+  // Roll grid: everyone is present unless tapped. Confirm fills the rest in and submits at once.
+  const gridMarks = () => Object.fromEntries(kids.map((k: any) => [k.id, draft[k.id] || rec?.marks?.[k.id] || 'P']));
+  const tap = (id: string) => setDraft((m) => { const cur = m[id] || rec?.marks?.[id] || 'P'; return { ...m, [id]: cur === 'P' ? 'A' : cur === 'A' ? 'L' : 'P' }; });
+  const confirmNow = () => {
+    const marks = gridMarks();
+    update((x: any) => {
+      x.att[key] ||= { marks: {}, by: me.id, submitted: false };
+      x.att[key].marks = marks; x.att[key].submitted = true; x.att[key].by = me.id; x.att[key].byLeader = isStu || undefined;
+      queueReport(x, { kind: 'class', scope: cls, title: `Class ${cls} attendance · ${date}`, date, marks, how: x.att[key].how, by: me.id });
+    }, { area: 'Attendance', what: `Roll grid submitted · ${cls} · ${date}` });
+    setConfirm(false); setDraft({}); showToast(`Attendance for ${cls} submitted`);
+  };
   const submit = () => {
-    const missing = kids.filter((k) => !rec?.marks?.[k.id]).length;
+    const missing = kids.filter((k: any) => !rec?.marks?.[k.id]).length;
     if (missing) return showToast(`Mark ${missing} more student${missing > 1 ? 's' : ''} first`);
-    update((x: any) => { x.att[key].submitted = true; x.att[key].by = me.id; queueReport(x, { kind: 'class', scope: cls, title: `Class ${cls} attendance · ${date}`, date, marks: x.att[key].marks, how: x.att[key].how, by: me.id }); }, { area: 'Attendance', what: `Submitted attendance · ${cls} · ${date}` });
+    update((x: any) => { x.att[key].submitted = true; x.att[key].by = me.id; x.att[key].byLeader = isStu || undefined; queueReport(x, { kind: 'class', scope: cls, title: `Class ${cls} attendance · ${date}`, date, marks: x.att[key].marks, how: x.att[key].how, by: me.id }); }, { area: 'Attendance', what: `Submitted attendance · ${cls} · ${date}` });
     showToast(`Attendance for ${cls} submitted`);
   };
 
@@ -71,11 +92,49 @@ export default function Attendance() {
     return v.length ? Math.round((v.filter((m) => m !== 'A').length / v.length) * 100) : null;
   };
 
+  function RollGrid() {
+    const mk = gridMarks();
+    const n = (v: string) => kids.filter((k: any) => mk[k.id] === v).length;
+    return (
+      <div className="roll">
+        <p className="muted roll-hint">{editable ? 'Everyone is shown present. Tap a name to mark absent, tap again for late, once more to undo.' : 'Attendance is locked.'}</p>
+        <div className="roll-grid">
+          {kids.map((k: any) => (
+            <button key={k.id} id={`roll-${k.roll}`} className={`roll-tile t-${mk[k.id]}`} disabled={!editable} onClick={() => tap(k.id)} aria-label={`${k.name}, ${mk[k.id] === 'P' ? 'present' : mk[k.id] === 'A' ? 'absent' : 'late'}`}>
+              <b>{k.roll}</b><span>{String(k.name).split(' ').filter((w: string) => w.length > 2)[0] || k.name}</span><em>{mk[k.id]}</em>
+            </button>
+          ))}
+        </div>
+        <div className="roll-foot"><span><b>{n('P')}</b> present · <b style={{ color: 'var(--bad)' }}>{n('A')}</b> absent · <b style={{ color: 'var(--accent)' }}>{n('L')}</b> late</span></div>
+      </div>
+    );
+  }
+  const mkAll = gridMarks();
+  const absent = kids.filter((k: any) => mkAll[k.id] === 'A'); const late = kids.filter((k: any) => mkAll[k.id] === 'L');
+
   return (
     <div className="page">
+      {confirm && (
+        <div className="deck-back" role="dialog" aria-modal="true" aria-label="Confirm attendance">
+          <div className="deck" style={{ gap: 12 }}>
+            <h2 style={{ margin: 0 }}>Confirm attendance</h2>
+            <p style={{ margin: 0 }}>Grade {cls} · {fmtDate(date)}{period !== 'Day' ? ` · Period ${period.slice(1)}` : ''}</p>
+            <div className="statrow">
+              <div className="stat"><b>{kids.length - absent.length - late.length}</b><span>Present</span></div>
+              <div className="stat"><b style={{ color: 'var(--bad)' }}>{absent.length}</b><span>Absent</span></div>
+              <div className="stat"><b style={{ color: 'var(--accent)' }}>{late.length}</b><span>Late</span></div>
+            </div>
+            {absent.length > 0 && <p style={{ margin: 0 }}><b>Absent:</b> {absent.map((k: any) => `${k.roll}. ${k.name}`).join(', ')}</p>}
+            {late.length > 0 && <p style={{ margin: 0 }}><b>Late:</b> {late.map((k: any) => `${k.roll}. ${k.name}`).join(', ')}</p>}
+            <p className="muted" style={{ margin: 0 }}>Everyone else is marked present.</p>
+            <div className="toolrow"><button className="btn" onClick={() => setConfirm(false)}>Go back</button><button id="att-confirm" className="btn btn-pri" onClick={confirmNow}>Confirm and submit</button></div>
+          </div>
+        </div>
+      )}
       {deck && <SwipeDeck kids={kids} marks={rec?.marks || {}} onMark={mark} onClose={() => setDeck(false)} title={`Grade ${cls} · ${fmtDate(date)}${period !== 'Day' ? ` · Period ${period.slice(1)}` : ''}`} pct={pct} />}
       <div className="att-modes" role="tablist" aria-label="Attendance method">
-        <button className="on" role="tab" aria-selected="true"><Icon n="attendance" s={18} />Manual</button>
+        <button id="att-grid" className={layout === 'grid' ? 'on' : ''} role="tab" aria-selected={layout === 'grid'} onClick={() => { setLayout('grid'); setView('mark'); }}><Icon n="attendance" s={18} />Roll grid</button>
+        <button id="att-list" className={layout === 'list' ? 'on' : ''} role="tab" aria-selected={layout === 'list'} onClick={() => { setLayout('list'); setView('mark'); }}><Icon n="attendance" s={18} />Manual list</button>
         {editable && <button id="att-deck" role="tab" onClick={() => setDeck(true)}><Icon n="attendance" s={18} />Swipe cards</button>}
         {mine.includes('board') && <button role="tab" onClick={() => go('board')}><Icon n="attendance" s={18} />Swipe board</button>}
         {mine.includes('rfid') && <button role="tab" onClick={() => go('rfid')}><Icon n="card" s={18} />RFID card</button>}
@@ -84,9 +143,9 @@ export default function Attendance() {
       <Ribbon
         actions={[
           { label: view === 'mark' ? 'Monthly register' : 'Back to marking', icon: 'calendar', onClick: () => setView(view === 'mark' ? 'register' : 'mark') },
-          { label: 'Scan cards', icon: 'card', onClick: () => setScan(true), disabled: !editable || view !== 'mark' },
-          { label: 'Mark rest present', icon: 'check', onClick: allPresent, disabled: !editable || view !== 'mark' },
-          { label: rec?.submitted ? 'Submitted' : 'Submit attendance', icon: 'shield', primary: !rec?.submitted, onClick: submit, disabled: !editable || rec?.submitted },
+          { label: 'Scan cards', icon: 'card', onClick: () => setScan(true), disabled: !editable || view !== 'mark' || isStu },
+          { label: 'Mark rest present', icon: 'check', onClick: allPresent, disabled: !editable || view !== 'mark' || layout === 'grid' },
+          { label: rec?.submitted ? 'Submitted' : layout === 'grid' ? 'Confirm and submit' : 'Submit attendance', icon: 'shield', primary: !rec?.submitted, onClick: layout === 'grid' && view === 'mark' ? () => setConfirm(true) : submit, disabled: !editable || rec?.submitted },
         ]}
         right={
           <span className="toolrow">
@@ -104,8 +163,8 @@ export default function Attendance() {
         onFolder={(f) => setCls(f)}
         hasSelection={view === 'register'}
         onBack={() => setView('mark')}
-        listTitle={<>Grade {cls}<small>{fmtDate(date)} · {kids.length} students · {rec?.submitted ? `submitted by ${emp(rec.by)?.name}` : 'not submitted'}</small></>}
-        list={view === 'register' ? null : kids.map((k) => {
+        listTitle={<>Grade {cls}<small>{fmtDate(date)} · {kids.length} students · {rec?.submitted ? `submitted by ${rec.byLeader ? 'class leader' : emp(rec.by)?.name}` : 'not submitted'}</small></>}
+        list={view === 'register' ? null : layout === 'grid' ? <RollGrid /> : kids.map((k: any) => {
           const m = rec?.marks?.[k.id] || '';
           return (
             <div key={k.id} className="item" style={{ alignItems: 'center' }}>
@@ -126,6 +185,22 @@ export default function Attendance() {
           <div className="read">
             <h2>Grade {cls}{period !== 'Day' ? ` · Period ${period.slice(1)}` : ''}</h2>
             <p className="read-sub" style={{ marginBottom: 18 }}>Class teacher {d.staff.find((e) => e.classOf === cls)?.name}</p>
+            {(() => {
+              const ld = leaderOf(cls); const ldKid: any = ld && ((d as any).roster || d.students).find((q: any) => q.id === ld.sid);
+              const canSet = !isStu && (isLeaderRole(role) || (role === 'teacher' && me?.classOf === cls));
+              return (
+                <div className="sect" style={{ marginBottom: 14 }}>
+                  <h3>Class leader</h3>
+                  <p className="muted" style={{ marginBottom: 8 }}>{ldKid ? `${ldKid.name} can sign in with their student ID and take this class's attendance. The class teacher can still correct it.` : 'No leader chosen. A class leader can mark this class when the teacher is away.'}</p>
+                  {canSet && (
+                    <select id="att-leader" className="input" value={ld?.sid || ''} aria-label="Class leader" onChange={(e) => update((x: any) => { x.classLeaders = (x.classLeaders || []).filter((l: any) => l.cls !== cls); if (e.target.value) x.classLeaders.push({ id: cls, cls, sid: e.target.value }); }, { area: 'Attendance', what: `Class leader for ${cls}` })}>
+                      <option value="">No class leader</option>
+                      {kids.map((k: any) => <option key={k.id} value={k.id}>{k.roll}. {k.name}</option>)}
+                    </select>
+                  )}
+                </div>
+              );
+            })()}
             <div className="statrow">
               <div className="stat"><b>{c.P}</b><span>Present</span></div>
               <div className="stat"><b style={{ color: 'var(--bad)' }}>{c.A}</b><span>Absent</span></div>

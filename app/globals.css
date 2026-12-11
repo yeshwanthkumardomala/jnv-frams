@@ -777,3 +777,12 @@ html[lang="hi"] *:not(svg):not(svg *){font-family:'Noto Sans Devanagari','Plus J
 .deck-b small { font-size: 10px; margin-top: 2px; color: var(--ink-3); } .deck-b:disabled { opacity: .4; }
 .b-p { color: var(--ok); border-color: var(--ok); } .b-a { color: var(--bad); border-color: var(--bad); } .b-l { color: var(--accent); border-color: var(--accent); }
 .deck-done { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 10px; }
+
+/* Roll grid */
+.roll-hint { margin: 0 0 10px; font-size: 13px; }
+.roll-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+.roll-tile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 8px 4px 7px; border-radius: 12px; border: 2px solid var(--ok); background: var(--ok-soft); color: var(--ink); min-width: 0; }
+.roll-tile b { font-size: 18px; line-height: 1.1; } .roll-tile span { font-size: 12px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .roll-tile em { font: 700 10px var(--text); font-style: normal; opacity: .7; }
+.roll-tile.t-A { border-color: var(--bad); background: var(--bad-soft); } .roll-tile.t-L { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--pane)); }
+.roll-tile:disabled { opacity: .75; }
+.roll-foot { position: sticky; bottom: 0; margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--pane); border: 1px solid var(--line); font-size: 14px; }

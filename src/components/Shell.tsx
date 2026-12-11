@@ -5,7 +5,7 @@ import { QuickFab } from './QuickAttend';
 import Icon from './Icon';
 import { Avatar, Chip } from './ui';
 import SignIn from './SignIn';
-import { useStore, demoRef } from '@/lib/store';
+import { useStore, demoRef, leaderRef } from '@/lib/store';
 import { ROLES, Role, fmtStamp, HOUSE_COLOR, today } from '@/lib/data';
 import { tr, LANGS } from '@/lib/i18n';
 import { BUILD } from '@/lib/build';
@@ -63,7 +63,7 @@ export const APPS = [
 ];
 // The administrator sees every app. The principal or administrator can change which roles see which apps (Super admin → Permissions).
 export const appsFor = (role: string, overrides?: Record<string, string[]>, personal?: string[]) =>
-  (role === 'admin' ? APPS : APPS.filter((a) => a.id === 'home' || (personal ? personal.includes(a.id) : (overrides?.[a.id] ?? a.roles).includes(role)))).filter((a) => !demoRef.apps || demoRef.apps.includes(a.id));
+  (role === 'admin' ? APPS : APPS.filter((a) => a.id === 'home' || (personal ? personal.includes(a.id) : (overrides?.[a.id] ?? a.roles).includes(role)) || (role === 'student' && a.id === 'attendance' && !!leaderRef.cls))).filter((a) => !demoRef.apps || demoRef.apps.includes(a.id));
 
 type Intent = { sel?: string; folder?: string; compose?: boolean; scan?: boolean; meal?: string; face?: 'enroll' | 'idtype'; deck?: boolean; assign?: boolean; import?: 'students' | 'staff' } | null;
 type Nav = { app: string; intent: Intent; go: (app: string, intent?: Intent) => void; clearIntent: () => void };
@@ -246,7 +246,7 @@ export default function Shell({ children }: { children: ReactNode }) {
       </div>
 
       <nav className="mobilebar" aria-label="Apps">
-        {((role === 'parent' || role === 'student') ? ['parent', 'settings'] : ['home', 'duties', 'staffroom', 'desk']).map((id) => {
+        {((role === 'parent' || role === 'student') ? (leaderRef.cls ? ['parent', 'attendance', 'settings'] : ['parent', 'settings']) : ['home', 'duties', 'staffroom', 'desk']).map((id) => {
           const a = APPS.find((x) => x.id === id)!;
           return (
             <button key={id} className={app === id ? 'on' : ''} onClick={() => go(id)}>

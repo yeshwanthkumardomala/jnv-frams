@@ -380,6 +380,8 @@ export function makeSeed() {
     rfidLog: [] as any[],
     duties,
     school: { id: 'jnvrr', name: 'Jawahar Navodaya Vidyalaya, Rangareddy', short: 'JNV Rangareddy', year: '2026–27', city: 'Rangareddy, Telangana' },
+    classLeaders: [] as any[],
+    roster: students.map((x: any) => ({ id: x.id, name: x.name, roll: x.roll, cls: x.cls, house: x.house, status: x.status })),
     students, staff, roleUser, att, passes, health, checkins, cards, staffAtt, leaves, duty, events, audit, notifs,
     ...more, notices: [...notices, ...more.parentNotices],
     ...makeExtras(staff, active),
