@@ -158,3 +158,4 @@ Owner decisions (10 Dec 2026): no SMS/WhatsApp (parents log in on this platform)
 - Visitor QR: office/principal/VP/admin approve a visit (valid 1 hour, today or 3 days, default today); gate scans or types the code; code works once and expires.
 - Backup "Test restore (no changes)": edge function `admin-users` v4 action `verify` (dry run, Super admin only).
 - Domain: nivas.v05.in added to the Vercel project; DNS record at GoDaddy needed (CNAME nivas to the value Vercel shows). The app and install mode use relative paths so they work on any domain; installed copies from the old address must be reinstalled.
+- Server code is now kept in `supabase/functions/admin-users/index.ts` and matches the deployed version 4.
