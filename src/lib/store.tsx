@@ -18,7 +18,7 @@ type Ctx = {
   me: any;
   can: (perm: string) => boolean;
   update: (fn: (d: Data) => void, log?: { area: string; what: string }) => void;
-  notify: (text: string) => void;
+  notify: (text: string, roles?: string[]) => void;
   reset: () => void;
   toast: string;
   showToast: (t: string) => void;
@@ -322,9 +322,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const demoSignIn = (r: string) => { demoRef.on = true; demoRef.apps = DEMO_APPS[r] || ['home', 'profile']; const t = trimForDemo(d, r); setD(t); dRef.current = t; setDemo(true); setUserId(d.roleUser[r as Role] || 'EM001'); setViewId(null); setSignedIn(true); };
   const signOut = () => { if (cloud.on) { const snap = dRef.current; const out = () => cl.client().auth.signOut(); const wipe = () => { out(); cl.clearSyncState(); const fresh = makeSeed(); setD(fresh); idbSet(KEY, JSON.stringify(fresh)); }; if (cloud.guest) wipe(); else cl.push(snap).then((r) => { if (!r.error && r.pending === 0) wipe(); else { out(); showToastRef.fn?.('Some changes could not be sent yet. They stay safe on this phone and send when you sign in again online.'); } }).catch(() => { out(); }); setCloud((c) => ({ ...c, on: false, guest: false, profile: null, status: 'off' })); } if (demo) { location.reload(); return; } setViewId(null); setSignedIn(false); try { localStorage.removeItem(KEY + ':user'); sessionStorage.removeItem(KEY + ':user'); } catch {} };
 
-  const notify = (text: string) =>
+  const notify = (text: string, roles?: string[]) =>
     update((x) => {
-      x.notifs.unshift({ id: 'N' + Date.now(), at: nowStamp(), text, read: false });
+      x.notifs.unshift({ id: 'N' + Date.now(), at: nowStamp(), text, read: false, ...(roles ? { roles } : {}) });
     });
 
   const showToast = (t: string) => {

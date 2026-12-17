@@ -15,7 +15,7 @@ export default function Parent() {
   const T = today();
   const [f, setF] = useState({ reason: PASS_REASONS[0], out: addDays(T, 3), outT: '09:00', ret: addDays(T, 3), retT: '17:00', escort: me?.name || '', relation: s?.relation || 'Father' });
   const [msg, setMsg] = useState({ cat: 'Food', text: '' });
-  if (!s) return <Page title="My child"><p className="muted">No student is linked to this account.</p></Page>;
+  if (!s) return <Page title={me?.role === 'student' ? 'My page' : 'My child'}><p className="muted">No student is linked to this account.</p></Page>;
 
   const keys = Object.keys(d.att).filter((k) => k.startsWith(s.cls + '|') && k.split('|').length === 2).sort().slice(-10);
   const days = keys.map((k) => ({ date: k.split('|')[1], m: d.att[k].marks?.[s.id] }));

@@ -82,7 +82,7 @@ export default function Hostel() {
       },
       { area: 'Hostel', what: `Closed ${session} check-in · ${house}${missing ? ` · ${missing} missing` : ''}` },
     );
-    if (missing) notify(`${session} check-in, ${house}: ${missing} student${missing > 1 ? 's' : ''} not accounted for`);
+    if (missing) notify(`${session} check-in, ${house}: ${missing} student${missing > 1 ? 's' : ''} not accounted for`, ['principal', 'vp', 'warden']);
     showToast(missing ? `Closed with ${missing} not accounted for` : 'Closed: everyone accounted for');
   };
 

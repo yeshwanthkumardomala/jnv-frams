@@ -8,7 +8,7 @@ import { HOUSE_COLOR, fmtDay, fmtStamp, nowStamp, today, pad } from '@/lib/data'
 
 // One inbox for everything that needs a person's decision or attention.
 export default function Desk() {
-  const { d, update, can, stu, emp, me, showToast, attest, notify } = useStore();
+  const { d, update, can, stu, emp, me, role, showToast, attest, notify } = useStore();
   const [range, setRange] = useState('all');
   const [pw, setPw] = useState('');
   const [pwErr, setPwErr] = useState('');
@@ -38,7 +38,7 @@ export default function Desk() {
     return true;
   };
   const notices = d.notices.filter((n) => inRange(n.date)).map((n) => ({ key: 'n:' + n.id, kind: 'notice', at: n.date + 'T09:00', title: (n.confirm ? '🔒 ' : '') + n.title, sub: `${emp(n.by)?.name} · ${n.audience}`, unread: !n.reads.includes(me?.id), ref: n }));
-  const updates = d.notifs.map((n) => ({ key: 'u:' + n.id, kind: 'update', at: n.at, title: n.text, sub: fmtStamp(n.at), unread: !n.read, ref: n }));
+  const updates = d.notifs.filter((n: any) => !n.roles || n.roles.includes(role) || role === 'admin' || role === 'schooladmin').map((n) => ({ key: 'u:' + n.id, kind: 'update', at: n.at, title: n.text, sub: fmtStamp(n.at), unread: !n.read, ref: n }));
   const done = [
     ...d.passes.filter((p) => ['Approved', 'Declined', 'Out', 'Returned'].includes(p.status)).map((p) => ({ key: 'p:' + p.id, kind: 'pass', at: p.history[p.history.length - 1].at, title: `Campus pass · ${stu(p.sid)?.name}`, sub: `${p.status} · ${p.reason}`, ref: p })),
     ...d.leaves.filter((l) => l.status !== 'Pending').map((l) => ({ key: 'l:' + l.id, kind: 'leave', at: l.from + 'T08:00', title: `Leave · ${emp(l.eid)?.name}`, sub: `${l.status} · ${l.type}`, ref: l })),

@@ -370,10 +370,10 @@ function seedFor(sid: string) {
     { at: `${addDays(T, -1)}T21:40`, by: 'EM003', role: 'warden', area: 'Hostel', what: 'Closed Night check-in · Aravali' },
   ];
 
-  const notifs = [
-    { id: 'N1', at: `${T}T06:21`, text: 'Wake-up roll call, Udaygiri: 1 student not accounted for', read: false },
-    { id: 'N2', at: `${T}T08:42`, text: 'Health room admission recorded', read: false },
-    { id: 'N3', at: `${addDays(T, -1)}T18:10`, text: 'Three campus passes waiting for approval', read: true },
+  const notifs: any[] = [
+    { id: 'N1', at: `${T}T06:21`, text: 'Wake-up roll call, Udaygiri: 1 student not accounted for', read: false, roles: ['principal', 'vp', 'warden'] },
+    { id: 'N2', at: `${T}T08:42`, text: 'Health room admission recorded', read: false, roles: ['principal', 'vp', 'warden', 'nurse'] },
+    { id: 'N3', at: `${addDays(T, -1)}T18:10`, text: 'Three campus passes waiting for approval', read: true, roles: ['principal', 'vp', 'office', 'warden', 'gate'] },
   ];
 
   const more = makeMore(students, staff, active);

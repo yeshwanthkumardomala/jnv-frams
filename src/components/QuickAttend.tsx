@@ -6,7 +6,7 @@ import Scanner from '@/components/Scanner';
 import Icon from '@/components/Icon';
 import { markPresentIn, periodNow } from '@/lib/mark';
 
-const ALLOWED = ['teacher', 'warden', 'gate'];
+const ALLOWED = ['teacher', 'warden'];
 
 /** One place for every way of taking attendance. Used on the Home page and as a floating button everywhere. */
 function useOptions() {

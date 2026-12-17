@@ -19,12 +19,12 @@ export default function Home() {
 }
 
 function StaffHome() {
-  const { d, me, role, activeStudents, unaccounted, can, emp } = useStore();
+  const { d, me, role, activeStudents, unaccounted, can, emp, stu } = useStore();
   const { go } = useNav();
   const T = today();
   const isAdmin = role === 'admin' || role === 'schooladmin', isTeacher = role === 'teacher', isTop = ['principal', 'vp', 'office'].includes(role);
-  const showHead = !isTeacher && role !== 'staff';
-  const showHostel = isTop || role === 'warden';
+  const showHead = !isTeacher && role !== 'staff' && role !== 'office';
+  const showHostel = role === 'principal' || role === 'vp' || role === 'warden';
   const showNeeds = !isTeacher && role !== 'staff';
   const out = d.passes.filter((p) => p.status === 'Out');
   const sick = d.health.filter((h) => !h.out);
@@ -50,8 +50,9 @@ function StaffHome() {
     overdue.length > 0 && { icon: 'passes', tone: 'bad', title: `${overdue.length} campus pass overdue`, sub: 'Expected back earlier today', act: () => go('passes', { folder: 'overdue' }) },
     can('approvePass') && reqPasses.length > 0 && { icon: 'passes', tone: 'warn', title: `${reqPasses.length} campus passes to approve`, sub: 'Requested by house masters', act: () => go('desk', { folder: 'action' }) },
     can('approveLeave') && reqLeave.length > 0 && { icon: 'calendar', tone: 'warn', title: `${reqLeave.length} leave requests`, sub: 'Staff leave waiting for a decision', act: () => go('desk', { folder: 'action' }) },
-    pendingClasses.length > 0 && { icon: 'attendance', tone: 'info', title: `${pendingClasses.length} classes yet to mark attendance`, sub: pendingClasses.slice(0, 6).join(', ') + (pendingClasses.length > 6 ? '…' : ''), act: () => go('attendance') },
-    dutyToday && dutyToday.status === 'Draft' && { icon: 'dutylog', tone: 'info', title: 'MOD register in progress', sub: `${emp(dutyToday.officer)?.name} · ${Object.values(dutyToday.checks).filter((c: any) => c.done).length} of 14 items`, act: () => go('dutylog') },
+    role === 'nurse' && sick.length > 0 && { icon: 'health', tone: 'info', title: `${sick.length} student${sick.length > 1 ? 's' : ''} in the health room`, sub: sick.map((h: any) => stu(h.sid)?.name).join(', '), act: () => go('health') },
+    ['principal', 'vp', 'admin', 'schooladmin'].includes(role) && pendingClasses.length > 0 && { icon: 'attendance', tone: 'info', title: `${pendingClasses.length} classes yet to mark attendance`, sub: pendingClasses.slice(0, 6).join(', ') + (pendingClasses.length > 6 ? '…' : ''), act: () => go('attendance') },
+    ['principal', 'vp', 'warden', 'admin', 'schooladmin'].includes(role) && dutyToday && dutyToday.status === 'Draft' && { icon: 'dutylog', tone: 'info', title: 'MOD register in progress', sub: `${emp(dutyToday.officer)?.name} · ${Object.values(dutyToday.checks).filter((c: any) => c.done).length} of 14 items`, act: () => go('dutylog') },
   ].filter(Boolean) as any[];
 
   const agenda = [
@@ -210,7 +211,7 @@ function StaffHome() {
             </ul>
           </section>
 
-          {isTop && <section className="panel">
+          {(role === 'principal' || role === 'vp') && <section className="panel">
             <div className="panel-h">
               <h2>Recent activity</h2>
               {can('audit') && <button className="link" onClick={() => go('audit')}>Audit trail</button>}

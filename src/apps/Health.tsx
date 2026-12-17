@@ -100,7 +100,7 @@ export default function Health() {
         if (!sid) return showToast('Choose a student');
         const id = `HR-${pad(d.health.length + 1, 3)}`;
         update((x) => { x.health.push({ id, sid, in: nowStamp(), out: null, note: note || 'Under observation.', by: x.roleUser.nurse }); }, { area: 'Health', what: `Admitted ${id}` });
-        notify(`Health room: ${stu(sid)?.name} admitted`);
+        notify(`Health room: ${stu(sid)?.name} admitted`, ['principal', 'vp', 'warden', 'nurse']);
         showToast('Admitted');
         onDone(id);
       }}>

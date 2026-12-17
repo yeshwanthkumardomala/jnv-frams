@@ -64,8 +64,25 @@ export const APPS = [
   { id: 'profile', label: 'My profile', icon: 'people', group: 'Oversight', roles: EVERYONE },
 ];
 // The administrator sees every app. The principal or administrator can change which roles see which apps (Super admin → Permissions).
+// Pages pinned in the left rail for each role. Everything else is still reachable from "All apps".
+const PINS: Record<string, string[]> = {
+  principal: ['home', 'desk', 'duties', 'staffroom', 'dutylog', 'people', 'attendance', 'hostel', 'passes'],
+  vp: ['home', 'desk', 'duties', 'staffroom', 'dutylog', 'people', 'attendance', 'hostel', 'passes'],
+  admin: ['home', 'desk', 'duties', 'staffroom', 'dutylog', 'people', 'attendance', 'hostel', 'passes'],
+  schooladmin: ['home', 'desk', 'duties', 'staffroom', 'dutylog', 'people', 'attendance', 'hostel', 'passes'],
+  office: ['home', 'desk', 'duties', 'staffroom', 'people', 'passes', 'requests', 'cards', 'returns'],
+  nurse: ['home', 'desk', 'duties', 'staffroom', 'health', 'medical', 'people', 'emergency'],
+  gate: ['home', 'desk', 'staffroom', 'passes', 'visitors', 'hostel', 'face'],
+  teacher: ['home', 'desk', 'duties', 'staffroom', 'attendance', 'classroom', 'academics', 'timetable', 'people'],
+  warden: ['home', 'desk', 'duties', 'staffroom', 'hostel', 'attendance', 'passes', 'people', 'health'],
+  staff: ['home', 'desk', 'duties', 'staffroom', 'maintenance', 'staffhr'],
+  parent: ['home', 'parent'],
+  student: ['home', 'parent'],
+  commissioner: ['home'],
+};
+export const isPinned = (role: string, id: string) => (PINS[role] ? PINS[role].includes(id) : !!APPS.find((a) => a.id === id)?.pin);
 export const appsFor = (role: string, overrides?: Record<string, string[]>, personal?: string[]) =>
-  (role === 'commissioner' ? APPS.filter((a) => ['home', 'settings', 'profile'].includes(a.id)) : role === 'admin' || role === 'schooladmin' ? APPS : APPS.filter((a) => a.id === 'home' || (personal ? personal.includes(a.id) : (overrides?.[a.id] ?? a.roles).includes(role)) || (role === 'student' && a.id === 'attendance' && !!leaderRef.cls))).filter((a) => !demoRef.apps || demoRef.apps.includes(a.id));
+  (role === 'commissioner' ? APPS.filter((a) => ['home', 'settings', 'profile'].includes(a.id)) : role === 'admin' || role === 'schooladmin' ? APPS.filter((a) => a.id !== 'parent') : APPS.filter((a) => a.id === 'home' || (personal ? personal.includes(a.id) : (overrides?.[a.id] ?? a.roles).includes(role)) || (role === 'student' && a.id === 'attendance' && !!leaderRef.cls))).filter((a) => !demoRef.apps || demoRef.apps.includes(a.id)).map((a) => (role === 'student' && a.id === 'parent' ? { ...a, label: 'My page' } : a));
 
 type Intent = { sel?: string; folder?: string; compose?: boolean; scan?: boolean; meal?: string; face?: 'enroll' | 'idtype'; deck?: boolean; assign?: boolean; import?: 'students' | 'staff' } | null;
 type Nav = { app: string; intent: Intent; go: (app: string, intent?: Intent) => void; clearIntent: () => void };
@@ -139,7 +156,8 @@ export default function Shell({ children }: { children: ReactNode }) {
     return () => { clearInterval(t); document.removeEventListener('visibilitychange', vis); };
   }, []);
   const applyUpdate = async () => { try { const r = await navigator.serviceWorker?.getRegistration(); await r?.update(); const ks = await caches.keys(); await Promise.all(ks.map((k) => caches.delete(k))); } catch {} location.reload(); };
-  const unreadNotifs = d.notifs.filter((n) => !n.read).length;
+  const myNotifs = d.notifs.filter((n: any) => !n.roles || n.roles.includes(role) || role === 'admin' || role === 'schooladmin');
+  const unreadNotifs = myNotifs.filter((n) => !n.read).length;
   const L = (x: string) => tr(prefs.lang, x);
   const emg = (d as any).emergency?.active;
 
@@ -172,7 +190,7 @@ export default function Shell({ children }: { children: ReactNode }) {
         <div className="brand-mark" title={d.school.name}>
           <img src="mark.png" alt="Nivas" />
         </div>
-        {myApps.filter((a) => a.pin || a.id === app).map((a) => (
+        {myApps.filter((a) => isPinned(role, a.id) || a.id === app).map((a) => (
           <button key={a.id} className={`appbtn ${app === a.id ? 'on' : ''}`} onClick={() => go(a.id)} title={L(a.label)} aria-label={a.label}>
             <Icon n={a.icon} s={21} />
             <span>{L(a.label)}</span>
@@ -253,7 +271,7 @@ export default function Shell({ children }: { children: ReactNode }) {
           return (
             <button key={id} className={app === id ? 'on' : ''} onClick={() => go(id)}>
               <Icon n={a.icon} s={22} />
-              <span>{a.label}</span>
+              <span>{role === 'student' && id === 'parent' ? 'My page' : a.label}</span>
               {badges[id] > 0 && <em>{badges[id]}</em>}
             </button>
           );
@@ -302,7 +320,7 @@ export default function Shell({ children }: { children: ReactNode }) {
               </button>
             </div>
             <div className="notif-list">
-              {d.notifs.slice(0, 20).map((n) => (
+              {myNotifs.slice(0, 20).map((n) => (
                 <div key={n.id} className={`notif ${n.read ? '' : 'unread'}`}>
                   <i />
                   <div>

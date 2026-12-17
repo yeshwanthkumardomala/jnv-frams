@@ -142,3 +142,10 @@ Owner decisions (10 Dec 2026): no SMS/WhatsApp (parents log in on this platform)
 - Shared previews: Super admin home → "Share a preview" (`SharePreview`) makes a time-limited link `?pass=CODE` (sample data only, role view incl. "Overall view", 1 h to 7 days, stop any time). Visitors can use "Request a preview" on the sign-in page; Super admin approves/declines. DB: `preview_passes`, `preview_requests` (admin-only tables) and three anon-callable functions `preview_check`, `preview_request`, `preview_request_status`. Visitor side: `previewSignIn` in the store, countdown in `DemoBanner`, re-checked every 30 s. The site code itself is still public; a pass only gates the demo experience.
 - Later: a packaged app version (the site is already installable as an app on phones).
 - 'Share a preview' is now its own page (app id 'share', Super admin only), opened from a Quick action on the Super admin home and from All apps.
+
+## Role rails and data per profile (Dec 2026)
+- Left rail is now per role (`PINS` in `Shell.tsx`): office, nurse, gate, teacher, warden, staff, parent, student each pin their own pages; everything else stays in All apps.
+- Admin and school admin no longer see the parent page ("My child"); students see "My page".
+- Gate no longer gets the attendance shortcuts card; office no longer gets the principal's hostel/headcount/activity panels.
+- Updates (bell and Desk) are targeted by role (`roles` on a notification); Needs attention is role-aware (nurse sees health room; class and MOD reminders only for leadership/wardens).
+- Role check: sign in as each role in both schools and compare rail and home sections (kept outside the repo).

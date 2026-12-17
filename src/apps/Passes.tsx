@@ -213,7 +213,7 @@ export default function Passes() {
         },
         { area: 'Passes', what: `Requested ${id}` },
       );
-      notify(`New campus pass ${id} waiting for approval`);
+      notify(`New campus pass ${id} waiting for approval`, ['principal', 'vp', 'office', 'warden', 'gate']);
       showToast(`${id} sent for approval`);
       onDone(id);
     };
