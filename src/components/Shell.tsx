@@ -10,6 +10,7 @@ import { ROLES, Role, fmtStamp, HOUSE_COLOR, today } from '@/lib/data';
 import { tr, LANGS } from '@/lib/i18n';
 import { SCHOOLS } from '@/lib/schools';
 import { BUILD } from '@/lib/build';
+import { countUse } from '@/lib/usage';
 
 const EVERYONE = ['principal', 'vp', 'teacher', 'warden', 'gate', 'office', 'nurse', 'staff'];
 const ACADEMIC = ['principal', 'vp', 'teacher', 'warden', 'office', 'nurse'];
@@ -84,7 +85,7 @@ export const isPinned = (role: string, id: string) => (PINS[role] ? PINS[role].i
 export const appsFor = (role: string, overrides?: Record<string, string[]>, personal?: string[]) =>
   (role === 'commissioner' ? APPS.filter((a) => ['home', 'settings', 'profile'].includes(a.id)) : role === 'admin' || role === 'schooladmin' ? APPS.filter((a) => a.id !== 'parent') : APPS.filter((a) => a.id === 'home' || (personal ? personal.includes(a.id) : (overrides?.[a.id] ?? a.roles).includes(role)) || (role === 'student' && a.id === 'attendance' && !!leaderRef.cls))).filter((a) => !demoRef.apps || demoRef.apps.includes(a.id)).map((a) => (role === 'student' && a.id === 'parent' ? { ...a, label: 'My page' } : a));
 
-type Intent = { sel?: string; folder?: string; compose?: boolean; scan?: boolean; meal?: string; face?: 'enroll' | 'idtype'; deck?: boolean; assign?: boolean; import?: 'students' | 'staff' } | null;
+type Intent = { pack?: boolean; sel?: string; folder?: string; compose?: boolean; scan?: boolean; meal?: string; face?: 'enroll' | 'idtype'; deck?: boolean; assign?: boolean; import?: 'students' | 'staff' } | null;
 type Nav = { app: string; intent: Intent; go: (app: string, intent?: Intent) => void; clearIntent: () => void };
 const NavC = createContext<Nav>(null as any);
 export const useNav = () => useContext(NavC);
@@ -178,6 +179,7 @@ export default function Shell({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('keydown', k);
   }, []);
 
+  useEffect(() => { if (signedIn && role) countUse(role, app); }, [signedIn, role, app]);
   const current = APPS.find((a) => a.id === app);
   useEffect(() => {
     if (signedIn && !myApps.some((a) => a.id === app)) go(myApps.some((a) => a.id === prefs.start) ? prefs.start : myApps[0]?.id || 'home');

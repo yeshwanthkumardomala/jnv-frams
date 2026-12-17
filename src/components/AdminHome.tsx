@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { useStore } from '@/lib/store';
 import { useNav } from '@/components/Shell';
+import UsagePanel from './UsagePanel';
 import Icon from '@/components/Icon';
 import { CLASSES, today, fmtStamp } from '@/lib/data';
 import * as cl from '@/lib/cloud';
@@ -50,6 +51,15 @@ export default function AdminHome() {
     setBusy(false);
     if (r?.error) return showToast('Backup failed: ' + r.error);
     showToast('Backup saved'); load();
+  };
+
+  const [vr, setVr] = useState<any>(null);
+  const verifyNow = async () => {
+    setBusy(true);
+    const r = await cl.adminCall({ action: 'verify' });
+    setBusy(false);
+    if (r?.error) return showToast('Check failed: ' + r.error);
+    setVr(r);
   };
 
   const locked = [...d.staff].filter((e: any) => ['Locked'].includes(e.status)).length;
@@ -119,7 +129,8 @@ export default function AdminHome() {
           <Tile icon="people" label={live ? 'Cloud accounts' : 'Staff accounts'} value={live ? cloudInfo?.profiles ?? '…' : d.staff.length} sub={`${locked} locked · ${mustChange} on starting password`} act={() => go('admin')} />
           <Tile icon="desk" label="Waiting for you" value={live ? (cloudInfo ? cloudInfo.helps + cloudInfo.reqs + cloudInfo.signups : '…') : 0} sub={live ? `${cloudInfo?.helps ?? 0} help · ${cloudInfo?.reqs ?? 0} requests · ${cloudInfo?.signups ?? 0} sign-ups` : 'Cloud needed'} act={() => go('admin')} />
         </div>
-        <div className="toolrow" style={{ marginTop: 10 }}><button id="ah-backup" className="btn" disabled={!live || busy} onClick={backupNow}>{busy ? 'Saving…' : 'Back up now'}</button></div>
+        <div className="toolrow" style={{ marginTop: 10 }}><button id="ah-backup" className="btn" disabled={!live || busy} onClick={backupNow}>{busy ? 'Saving…' : 'Back up now'}</button>{dev && <button id="ah-verify" className="btn" disabled={!live || busy} onClick={verifyNow}>Test restore (no changes)</button>}</div>
+        {vr && <div id="ah-verify-out" className="muted" style={{ fontSize: 13, marginTop: 8 }}><b style={{ color: vr.ok ? 'var(--ok, #0a7)' : 'var(--bad)' }}>{vr.ok ? 'Backup can be restored' : `${vr.malformed} rows are damaged`}</b> · saved {new Date(vr.backup_at).toLocaleString()} · {vr.total_in_backup} records. Nothing was changed.{vr.rows?.some((x: any) => x.backup !== x.live) && <span> Some sets differ from live data because changes were made after the backup.</span>}</div>}
       </div>
 
       <div className="panel">
@@ -156,11 +167,13 @@ export default function AdminHome() {
           <button className="btn" onClick={() => go('face', { face: 'enroll' })}>Enrol a face</button>
           <button className="btn" onClick={() => go('attendance', { deck: true })}>Swipe cards</button>
           <button className="btn" onClick={() => go('attrep')}>Make a report now</button>
+          <button id="ah-pack" className="btn" onClick={() => go('reports', { pack: true })}>Inspection pack</button>
           <button className="btn" onClick={() => go('audit')}>Audit trail</button>
           <button className="btn" onClick={() => go('admin')}>Edit any record</button>
           <button className="btn" onClick={() => go('people', { import: 'students', folder: 'students' })}>Import students</button>
         </div>
       </div>
+      {dev && <UsagePanel />}
 
       <div className="panel">
         <div className="panel-h"><h2>Recent changes</h2><button className="link" onClick={() => go('audit')}>Open audit trail</button></div>

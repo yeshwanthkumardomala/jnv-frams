@@ -1,11 +1,13 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useNav } from '@/components/Shell';
 import { useStore } from '@/lib/store';
 import { downloadXlsx } from '@/lib/io';
 import { CLASSES, HOUSES, HOUSE_COLOR, PASS_REASONS, fmtDate, schoolDays, today } from '@/lib/data';
 
 export default function Reports() {
   const { d, activeStudents, emp, can, showToast } = useStore();
+  const { intent, clearIntent } = useNav();
   const T = today();
   const [span, setSpan] = useState(10);
   const [grade, setGrade] = useState('');
@@ -57,9 +59,16 @@ export default function Reports() {
     downloadXlsx(`inspection-pack-${T}.xlsx`, [
       { name: 'Strength', rows: strength }, { name: 'Class attendance', rows: att }, { name: 'Hostel roll call', rows: roll },
       { name: 'Campus passes', rows: passes }, { name: 'Health room', rows: health }, { name: 'Duties', rows: duties }, { name: 'MOD register', rows: mod },
+      { name: 'Students', rows: [['ID', 'Name', 'Grade', 'House', 'Status'], ...d.students.map((x: any) => [x.id, x.name, x.cls, x.house, x.status])] },
+      { name: 'Staff', rows: [['ID', 'Name', 'Title', 'Role', 'Status'], ...d.staff.map((x: any) => [x.id, x.name, x.title, x.role, x.status])] },
+      { name: 'Maintenance', rows: [['Job', 'Issue', 'Area', 'Priority', 'Status'], ...(((d as any).tickets || []) as any[]).map((x) => [x.id, x.title || '', x.area || '', x.priority || '', x.status || ''])] },
+      { name: 'Assets', rows: [['ID', 'Item', 'Category', 'Location', 'Qty', 'Condition', 'Value'], ...(((d as any).assets || []) as any[]).map((x) => [x.id, x.name, x.cat, x.loc, x.qty, x.cond, x.value])] },
+      { name: 'Left out', rows: [['Not included in this pack'], ['Photos and face data'], ['Medical notes and medicine records'], ['Safeguarding log and complaints'], ['Pocket money ledger'], ['Parent and guardian contact details'], ['Passwords and sign-in data']] },
     ]);
     showToast('Inspection pack downloaded');
   }
+
+  useEffect(() => { if ((intent as any)?.pack) { inspection(); clearIntent(); } }, []);
 
   return (
     <div className="dash">

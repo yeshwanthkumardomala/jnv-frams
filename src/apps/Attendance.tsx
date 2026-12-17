@@ -13,7 +13,7 @@ import { PERIODS } from '@/lib/extras';
 import { downloadXlsx } from '@/lib/io';
 
 export default function Attendance() {
-  const { d, me, role, update, can, emp, activeStudents, showToast } = useStore();
+  const { d, me, role, update, can, emp, activeStudents, showToast, online, queue } = useStore();
   const T = today();
   const { go } = useNav();
   const mine = appsFor(role, (d as any).appOverrides, (d as any).userApps?.[me?.id]).map((a: any) => a.id);
@@ -115,6 +115,7 @@ export default function Attendance() {
 
   return (
     <div className="page">
+      {(!online || queue.length > 0) && <div id="att-offline" className="panel" role="status" style={{ borderColor: 'var(--accent)' }}><b>{online ? `Syncing ${queue.length} saved change${queue.length > 1 ? 's' : ''}` : 'You are offline'}</b><div className="muted" style={{ fontSize: 13 }}>{online ? 'Your marks are safe and are being sent now.' : 'Marks are saved on this phone and will be sent when the connection returns.'}</div></div>}
       {confirm && (
         <div className="deck-back" role="dialog" aria-modal="true" aria-label="Confirm attendance">
           <div className="deck" style={{ gap: 12 }}>

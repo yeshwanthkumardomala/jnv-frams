@@ -99,6 +99,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   demoRef.on = demo;
   const [online, setOnlineState] = useState(true);
   const [queue, setQueue] = useState<any[]>([]);
+  // Follow the real connection, so a phone that loses signal says so and keeps saving on the device.
+  useEffect(() => { const off = () => setOnlineState(false); const on = () => setOnlineState(true); if (typeof navigator !== 'undefined' && navigator.onLine === false) off(); window.addEventListener('offline', off); window.addEventListener('online', on); return () => { window.removeEventListener('offline', off); window.removeEventListener('online', on); }; }, []);
   // Each school keeps its own data on this device. The other schools' data is loaded so a sign-in to another school is instant.
   const [school, setSchoolState] = useState(getSchool());
   const othersRef = useRef<Record<string, any>>({});

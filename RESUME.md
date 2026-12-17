@@ -149,3 +149,12 @@ Owner decisions (10 Dec 2026): no SMS/WhatsApp (parents log in on this platform)
 - Gate no longer gets the attendance shortcuts card; office no longer gets the principal's hostel/headcount/activity panels.
 - Updates (bell and Desk) are targeted by role (`roles` on a notification); Needs attention is role-aware (nurse sees health room; class and MOD reminders only for leadership/wardens).
 - Role check: sign in as each role in both schools and compare rail and home sections (kept outside the repo).
+
+## Upgrades (Dec 2026)
+- Daily digest card on principal and VP Home (`DailyDigest.tsx`) with a one-page printout.
+- Inspection pack (Reports, also a Super admin quick action) now has Students, Staff, Maintenance, Assets and a "Left out" sheet (no photos, medical, safeguarding, money, guardian contacts, passwords).
+- Usage report (`UsagePanel.tsx`, `usage.ts`): Super admin only, off by default, counts page opens per role on this device, no names.
+- Offline: app now follows the real connection; Attendance shows "You are offline / saved on this phone"; existing queue syncs on reconnect.
+- Visitor QR: office/principal/VP/admin approve a visit (valid 1 hour, today or 3 days, default today); gate scans or types the code; code works once and expires.
+- Backup "Test restore (no changes)": edge function `admin-users` v4 action `verify` (dry run, Super admin only).
+- Domain: nivas.v05.in added to the Vercel project; DNS record at GoDaddy needed (CNAME nivas to the value Vercel shows). The app and install mode use relative paths so they work on any domain; installed copies from the old address must be reinstalled.
