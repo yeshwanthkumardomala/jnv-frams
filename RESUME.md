@@ -179,3 +179,8 @@ Owner decisions (10 Dec 2026): no SMS/WhatsApp (parents log in on this platform)
 - #12: migration `supabase/migrations/20261218_login_attempt_limit.sql` (applied). Tables `login_attempts`, `login_failures` (auth-admin only), hook `public.hook_password_attempt`, admin RPCs `recent_failures()` and `unlock_login(text)`. 5 wrong passwords in 15 min => 15 min lock (also blocks the correct password), covers the Super admin too (self-expires). Tested in SQL with a dummy user id.
 - **Hook is OFF until switched on in the Supabase dashboard:** Authentication > Auth Hooks > Password verification > Postgres > `public.hook_password_attempt`. If the free plan refuses it, nothing else changes; do not replace it with a client-side counter (bypassable).
 - Super/school admin home has a "Sign-in problems" panel (cloud only) with Unlock.
+
+## Dec 18 – sign-in screen
+- Sign-in tidied for phones (compact hero, two side-by-side buttons: "Don't know your staff ID?" and "Request a preview", centred footer links).
+- Demo mode removed entirely from sign-in (only "Request a preview" remains). Install moved from sign-in to the All apps sheet (`InstallCard.tsx`).
+- "Don't know your staff ID?" now needs a code. Cloud: RPCs `find_login(code, query, school)` (anon, throttled: 10 wrong codes / 10 min) and `set_lookup_code(code)` (Super admin). Code is salted+hashed in `app_settings`, starts as 0410. Results exclude admin, commissioner, parents, students. Sandbox (no cloud) uses `d.lookupCode` (default 0410). Super admin changes it under "Staff ID search code" on the Super admin home.

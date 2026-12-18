@@ -6,30 +6,12 @@ import { SCHOOL } from '@/lib/extras';
 import Icon from './Icon';
 import { LANGS } from '@/lib/i18n';
 import { BUILD } from '@/lib/build';
-import { DemoPopup } from './Extras';
 import RequestPreview from './RequestPreview';
 import { checkPass } from '@/lib/preview';
-import { REQUIRE_CLOUD, guestSignUp } from '@/lib/cloud';
+import { REQUIRE_CLOUD, guestSignUp, client } from '@/lib/cloud';
+import { getSchool } from '@/lib/schools';
 
 const SWATCH = [['sunset', '#d9480f'], ['pine', '#127a57'], ['teal', '#0b7285'], ['indigo', '#3b5bdb'], ['plum', '#7b3fa8'], ['ruby', '#b3263a']];
-
-function InstallBox({ onHelp }: { onHelp: () => void }) {
-  const [ev, setEv] = useState(false);
-  const [standalone, setStandalone] = useState(false);
-  useEffect(() => {
-    const f = () => setEv(!!(window as any).__nivasInstall);
-    f(); window.addEventListener('nivas-install', f);
-    try { setStandalone(matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone === true); } catch {}
-    return () => window.removeEventListener('nivas-install', f);
-  }, []);
-  if (standalone) return null;
-  return (
-    <div className="si-install">
-      <span>Install Nivas on this phone</span>
-      <button id="si-install" type="button" className="btn btn-pri" onClick={async () => { const e = (window as any).__nivasInstall; if (!e) return onHelp(); e.prompt(); await e.userChoice; (window as any).__nivasInstall = null; setEv(false); }}>{ev ? 'Install' : 'How'}</button>
-    </div>
-  );
-}
 
 export default function SignIn() {
   const { signIn, cloudSignIn, cloudMfa, d, prefs, setPref } = useStore();
@@ -43,7 +25,6 @@ export default function SignIn() {
   const [q, setQ] = useState('');
   const [remember, setRemember] = useState(true);
   const [forgot, setForgot] = useState(false);
-  const [demoOpen, setDemoOpen] = useState(false);
   const [reqOpen, setReqOpen] = useState(false);
   const [pvMsg, setPvMsg] = useState('');
   const { previewSignIn } = useStore();
@@ -66,9 +47,28 @@ export default function SignIn() {
       location.reload();
     }).catch(() => {});
   }, []);
-  useEffect(() => { try { if (/[?&]demo=1/.test(location.search) || (!navigator.webdriver && !localStorage.getItem('nivas-demo-seen'))) setDemoOpen(true); } catch {} }, []);
-  const [page, setPage] = useState<'' | 'help' | 'privacy' | 'install' | 'signup'>('');
-  const matches = q.trim().length < 2 ? [] : d.staff.filter((e) => (e.name + ' ' + e.title).toLowerCase().includes(q.toLowerCase())).slice(0, 8);
+  const [page, setPage] = useState<'' | 'help' | 'privacy' | 'signup'>('');
+  const [unlocked, setUnlocked] = useState(false);
+  const [lcode, setLcode] = useState('');
+  const [lerr, setLerr] = useState('');
+  const [hits, setHits] = useState<{ name: string; title: string; login: string }[]>([]);
+  const lookup = async (code: string, query: string) => {
+    if (!REQUIRE_CLOUD) {
+      if (code !== String((d as any).lookupCode ?? '0410')) throw new Error('wrong_code');
+      const ql = query.trim().toLowerCase();
+      return ql.length < 2 ? [] : d.staff.filter((e) => !['admin', 'commissioner'].includes(e.role) && (e.name + ' ' + e.title).toLowerCase().includes(ql)).slice(0, 8).map((e) => ({ name: e.name, title: e.title, login: e.login }));
+    }
+    const r: any = await client().rpc('find_login', { p_code: code, p_query: query, p_school: getSchool() });
+    if (r.error) throw new Error(/too_many/.test(r.error.message) ? 'too_many' : /wrong_code/.test(r.error.message) ? 'wrong_code' : 'net');
+    return (r.data || []) as any[];
+  };
+  const lmsg = (e: any) => (e?.message === 'wrong_code' ? 'That code is not right. Ask the school office.' : e?.message === 'too_many' ? 'Too many tries. Please wait a few minutes.' : 'Could not check. Connect to the internet and try again.');
+  const unlockFind = async () => { setLerr(''); try { await lookup(lcode, ''); setUnlocked(true); } catch (e: any) { setLerr(lmsg(e)); } };
+  useEffect(() => {
+    if (!unlocked || q.trim().length < 2) { setHits([]); return; }
+    const t = setTimeout(() => { lookup(lcode, q).then(setHits).catch((e) => { setHits([]); setLerr(lmsg(e)); if (e?.message === 'wrong_code') setUnlocked(false); }); }, 250);
+    return () => clearTimeout(t);
+  }, [q, unlocked]);
 
   return (
     <div className="signin">
@@ -121,45 +121,46 @@ export default function SignIn() {
         {mfa && <label className="field" style={{ marginTop: 12 }}><span>6-digit code from your authenticator app</span><input id="si-mfa" className="input" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} /></label>}
         {err && <p style={{ color: 'var(--bad)', fontSize: 14, marginTop: 10 }}>{err}</p>}
         <button className="btn btn-pri" style={{ width: '100%', height: 44, marginTop: 18, fontSize: 15 }}>Sign in</button>
-        <div className="si-links">
-          <button type="button" className="link" onClick={() => setFind(!find)}>{find ? 'Hide' : "Don't know your staff ID?"}</button>
-          <button type="button" className="link" onClick={() => setDemoOpen(true)}>Try demo mode</button>
-          <button id="si-request" type="button" className="link" onClick={() => setReqOpen(true)}>Request a preview</button>
+        <div className="si-actions">
+          <button id="si-find" type="button" className="btn" onClick={() => setFind(!find)}>{find ? 'Hide' : "Don't know your staff ID?"}</button>
+          <button id="si-request" type="button" className="btn" onClick={() => setReqOpen(true)}>Request a preview</button>
         </div>
         {find && (
-          <div style={{ marginTop: 10, display: 'grid', gap: 8 }}>
-            <input className="input" placeholder="Type your name or post" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search staff by name" />
-            {matches.map((e) => (
-              <button type="button" key={e.id} className="si-find" onClick={() => { setLogin(e.login); setFind(false); setQ(''); }}>
-                <span><b>{e.name}</b><small>{e.title}</small></span>
-                <code>{e.login}</code>
-              </button>
-            ))}
+          <div className="si-findbox">
+            {!unlocked ? (
+              <>
+                <label className="field"><span>Code from the school office</span>
+                  <input id="si-lcode" className="input" type="password" inputMode="numeric" autoComplete="off" value={lcode} onChange={(e) => setLcode(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); unlockFind(); } }} /></label>
+                <button id="si-lunlock" type="button" className="btn btn-pri" onClick={unlockFind}>Continue</button>
+              </>
+            ) : (
+              <>
+                <input id="si-lq" className="input" placeholder="Type your name or post" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search staff by name" />
+                {hits.map((e) => (
+                  <button type="button" key={e.login} className="si-find" onClick={() => { setLogin(e.login); setFind(false); setQ(''); }}>
+                    <span><b>{e.name}</b><small>{e.title}</small></span>
+                    <code>{e.login}</code>
+                  </button>
+                ))}
+              </>
+            )}
+            {lerr && <p role="alert" style={{ color: 'var(--bad)', fontSize: 13.5, margin: 0 }}>{lerr}</p>}
           </div>
         )}
-        <InstallBox onHelp={() => setPage('install')} />
         {pvMsg && <p id="si-pvmsg" role="status" style={{ margin: '10px 0', padding: '10px 12px', background: 'var(--pane-2)', borderRadius: 10, fontSize: 14 }}>{pvMsg}</p>}
         {reqOpen && <RequestPreview onClose={() => setReqOpen(false)} />}
-        {demoOpen && <DemoPopup onClose={() => { setDemoOpen(false); try { localStorage.setItem('nivas-demo-seen', '1'); } catch {} }} />}
-        <p className="muted si-credit">Developed by Sidya.works</p>
-        <p style={{ fontSize: 13, marginTop: 10, display: 'flex', gap: 14 }}>
+        <p className="si-foot">
           <button type="button" className="link" onClick={() => setPage('signup')}>Request an account</button>
           <button type="button" className="link" onClick={() => setPage('help')}>Help</button>
           <button type="button" className="link" onClick={() => setPage('privacy')}>Privacy</button>
         </p>
+        <p className="muted si-credit">Developed by Sidya.works</p>
         {page && (
           <div className="scrim" onClick={() => setPage('')}>
-            <div className="palette" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={page === 'help' ? 'Help' : page === 'install' ? 'Install' : page === 'signup' ? 'Request an account' : 'Privacy'}>
-              <div className="sheet-h"><b>{page === 'help' ? 'Help' : page === 'install' ? 'Install the app' : page === 'signup' ? 'Request an account' : 'Privacy'}</b><button type="button" className="icon-btn" onClick={() => setPage('')} aria-label="Close"><Icon n="x" /></button></div>
+            <div className="palette" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={page === 'help' ? 'Help' : page === 'signup' ? 'Request an account' : 'Privacy'}>
+              <div className="sheet-h"><b>{page === 'help' ? 'Help' : page === 'signup' ? 'Request an account' : 'Privacy'}</b><button type="button" className="icon-btn" onClick={() => setPage('')} aria-label="Close"><Icon n="x" /></button></div>
               <div className="pad" style={{ display: 'grid', gap: 10, fontSize: 14.5, lineHeight: 1.55 }}>
-                {page === 'signup' ? <SignUp onDone={() => setPage('')} /> : page === 'install' ? (
-                  <>
-                    <p><b>Android.</b> Open this page in <b>Chrome</b> itself, not inside another app (in a chat or social app, tap ⋮ then <b>Open in Chrome</b>). Then tap ⋮ and choose <b>Install app</b> or <b>Add to Home screen</b>.</p>
-                    <p><b>iPhone (Safari).</b> Tap Share, then Add to Home Screen.</p>
-                    <p><b>Computer (Chrome or Edge).</b> Use the install icon at the right end of the address bar.</p>
-                    <p>The app opens full screen and keeps working without a connection. When a new version is published, a bar at the top asks you to update.</p>
-                  </>
-                ) : page === 'help' ? (
+                {page === 'signup' ? <SignUp onDone={() => setPage('')} /> : page === 'help' ? (
                   <>
                     <p><b>Signing in.</b> Use the staff ID given to you by the office (for example RR-SC01 or RR-6A01 for a student) and your password. If you don't know your ID, use “Don't know your staff ID?” and search your name.</p>
                     <p><b>Moving around.</b> Your apps are on the left (on a phone, at the bottom). Press Ctrl K or the search box to jump anywhere or start an action.</p>

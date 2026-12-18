@@ -814,3 +814,23 @@ html[lang="hi"] *:not(svg):not(svg *){font-family:'Noto Sans Devanagari','Plus J
 }
 .intro .link { white-space: nowrap; flex: none; }
 #home-digest .stats-grid > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+
+/* Sign-in tidy-up and install card */
+.si-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+.si-actions .btn { height: 44px; padding: 0 10px; font-size: 14px; white-space: normal; line-height: 1.2; }
+.si-findbox { margin-top: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--pane-2); display: grid; gap: 10px; }
+.si-foot { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px 18px; margin: 18px 0 0; font-size: 14px; }
+.si-credit { margin-top: 10px; }
+.install-card { margin: 14px; padding: 12px 14px; border-radius: 14px; background: var(--brand-soft); border: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.install-card > div:first-child { display: grid; gap: 2px; min-width: 0; flex: 1 1 200px; }
+.install-card small { color: var(--ink-2); font-size: 13px; }
+.install-how { flex: 1 0 100%; font-size: 14px; line-height: 1.5; display: grid; gap: 6px; padding-top: 6px; border-top: 1px solid var(--line); }
+.install-how p { margin: 0; }
+@media (max-width: 760px) {
+  .si-side { padding: 22px 20px 18px; gap: 10px; }
+  .si-side .si-logo { width: 150px; }
+  .si-side p { font-size: 15px; }
+  .si-lang { margin-top: 6px; }
+  .si-card { margin: 12px; padding: 18px; }
+  .si-card h2 { font-size: 24px; }
+}

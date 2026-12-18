@@ -3,6 +3,7 @@ import { createContext, Fragment, ReactNode, useContext, useEffect, useMemo, use
 import { AppIntro, DemoBanner, HelpDialog, Tour } from './Extras';
 import { QuickFab } from './QuickAttend';
 import IdleGuard from './IdleGuard';
+import InstallCard from './InstallCard';
 import Icon from './Icon';
 import { Avatar, Chip } from './ui';
 import SignIn from './SignIn';
@@ -309,6 +310,7 @@ export default function Shell({ children }: { children: ReactNode }) {
                   </div>
                 </div>
               ))}
+              <InstallCard />
             </div>
           </div>
         </div>

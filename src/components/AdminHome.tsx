@@ -1,6 +1,7 @@
 'use client';
 import DataCheck from './DataCheck';
 import SignInIssues from './SignInIssues';
+import LookupCode from './LookupCode';
 import PermMatrix from './PermMatrix';
 import { useEffect, useState } from 'react';
 import { useStore } from '@/lib/store';
@@ -177,6 +178,7 @@ export default function AdminHome() {
         </div>
       </div>
       <SignInIssues />
+      {dev && <LookupCode />}
       <DataCheck />
       <PermMatrix />
       {dev && <UsagePanel />}
