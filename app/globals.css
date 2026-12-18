@@ -834,3 +834,4 @@ html[lang="hi"] *:not(svg):not(svg *){font-family:'Noto Sans Devanagari','Plus J
   .si-card { margin: 12px; padding: 18px; }
   .si-card h2 { font-size: 24px; }
 }
+.roll-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }

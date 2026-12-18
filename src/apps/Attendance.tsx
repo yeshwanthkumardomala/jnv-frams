@@ -112,7 +112,7 @@ export default function Attendance() {
             </button>
           ))}
         </div>
-        <div className="roll-foot"><span><b>{n('P')}</b> present · <b style={{ color: 'var(--bad)' }}>{n('A')}</b> absent · <b style={{ color: 'var(--accent)' }}>{n('L')}</b> late</span></div>
+        <div className="roll-foot"><span><b>{n('P')}</b> present · <b style={{ color: 'var(--bad)' }}>{n('A')}</b> absent · <b style={{ color: 'var(--accent)' }}>{n('L')}</b> late</span>{editable && <button id="roll-submit" className="btn btn-pri" onClick={() => setConfirm(true)}>{rec?.submitted ? 'Save correction' : 'Submit'}</button>}</div>
       </div>
     );
   }
