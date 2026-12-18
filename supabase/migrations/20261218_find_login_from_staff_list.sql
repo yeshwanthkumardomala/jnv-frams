@@ -1,0 +1,3 @@
+-- find_login now reads the school's staff list (records, collection 'staff') instead of cloud accounts,
+-- so people can find their ID before their account is created. Same code check and throttle as before.
+-- (Full function body is in the project's migration history: find_login_from_staff_list.)
