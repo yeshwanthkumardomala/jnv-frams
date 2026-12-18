@@ -9,6 +9,7 @@ import { HOUSES, SESSIONS, SESSION_TIME, CLASSES, today, fmtDay, fmtStamp } from
 import { QuickPanel } from '@/components/QuickAttend';
 import AdminHome from '@/components/AdminHome';
 import DailyDigest from '@/components/DailyDigest';
+import CoverToday from '@/components/CoverToday';
 import ClassLeaders from '@/components/ClassLeaders';
 import { leadersOf, setLeader } from '@/lib/leaders';
 import CommissionerHome from '@/components/CommissionerHome';
@@ -93,6 +94,7 @@ function StaffHome() {
       </div>
 
       {(role === 'principal' || role === 'vp') && <DailyDigest />}
+      {!isAdmin && <CoverToday />}
       {!isAdmin && <MyDay />}
       {isTop && <><ClassTable /><ClassLeaders /></>}
 

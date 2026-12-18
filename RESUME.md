@@ -166,3 +166,10 @@ Owner decisions (10 Dec 2026): no SMS/WhatsApp (parents log in on this platform)
 - Floating Attendance button hidden on Home/Attendance/Board/RFID/Face pages.
 - Phone: wrapped attendance method tabs, padded roll grid, fixed chart bars, 4-in-a-row stats, digest odd tile spans full width, "Got it" no longer wraps.
 - tsconfig now excludes `supabase/` (the server function source broke the Vercel build for commit bf4748a).
+
+## Dec 18 – upgrades batch 1 (client side)
+- Idle log-out: `src/components/IdleGuard.tsx`, 30 min, 1-minute warning, cloud (non-preview) logins only. Not testable from the sandbox; test on nivas.v05.in.
+- Data check panel (`DataCheck.tsx`) and Who-can-do-what matrix (`PermMatrix.tsx`, read-only, Excel + print) on the Super admin / school admin home.
+- Report cards: `src/lib/reportcard.ts`; teacher and principal remarks (`d.remarks[sid] = {t,p}`), print/save as PDF for one student or whole class (Academics).
+- Cover today panel (`CoverToday.tsx`) on Home: teachers see periods they cover; office/principal see open periods. Cover assignment itself already lived in Leave and training + Timetable.
+- NOT built yet (need DB/server change, awaiting approval): #12 login attempt limit, #15 weekly commissioner summary.

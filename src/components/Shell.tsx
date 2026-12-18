@@ -2,6 +2,7 @@
 import { createContext, Fragment, ReactNode, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AppIntro, DemoBanner, HelpDialog, Tour } from './Extras';
 import { QuickFab } from './QuickAttend';
+import IdleGuard from './IdleGuard';
 import Icon from './Icon';
 import { Avatar, Chip } from './ui';
 import SignIn from './SignIn';
@@ -251,6 +252,7 @@ export default function Shell({ children }: { children: ReactNode }) {
             </div>
           </div>
         </header>
+        <IdleGuard />
         <DemoBanner />
         <Tour />
         {!['attendance', 'home', 'board', 'rfid', 'face'].includes(app) && <QuickFab />}

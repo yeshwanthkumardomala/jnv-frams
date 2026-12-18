@@ -4,6 +4,7 @@ import { useStore } from '@/lib/store';
 import { Avatar, Chip, Meter, Ribbon, Workspace } from '@/components/ui';
 import { CLASSES, HOUSE_COLOR, fmtDate } from '@/lib/data';
 import { downloadXlsx } from '@/lib/io';
+import { printCards } from '@/lib/reportcard';
 
 const SUBS = ['Mathematics', 'Science', 'English', 'Social science'];
 const grade = (p: number) => (p >= 91 ? 'A1' : p >= 81 ? 'A2' : p >= 71 ? 'B1' : p >= 61 ? 'B2' : p >= 51 ? 'C1' : p >= 41 ? 'C2' : p >= 33 ? 'D' : 'E');
@@ -29,7 +30,7 @@ export default function Academics() {
   return (
     <div className="page">
       <Ribbon
-        actions={[...d.exams.map((e) => ({ label: e.name, icon: 'reports', primary: e.id === exam, onClick: () => setExam(e.id) })), ...((d as any).assessment ? [{ label: 'Level-2 assessment', icon: 'attendance', onClick: () => setAssess(true) }] : [])]}
+        actions={[...d.exams.map((e) => ({ label: e.name, icon: 'reports', primary: e.id === exam, onClick: () => setExam(e.id) })), { label: 'Class report cards', icon: 'reports', onClick: () => printCards(d, kids, kids, showToast) }, ...((d as any).assessment ? [{ label: 'Level-2 assessment', icon: 'attendance', onClick: () => setAssess(true) }] : [])]}
         right={<select value={sub} onChange={(e) => setSub(e.target.value)} style={{ height: 34 }} aria-label="Subject">{SUBS.map((s) => <option key={s}>{s}</option>)}</select>}
       />
       <Workspace
@@ -88,6 +89,15 @@ export default function Academics() {
               })}
             </tbody>
           </table>
+        </div>
+        <div className="sect"><h3>Remarks</h3>
+          {(['t', 'p'] as const).map((k) => {
+            const canEdit = k === 't' ? (can('marks') && (role !== 'teacher' || me?.classOf === s.cls)) : ['principal', 'vp', 'admin', 'schooladmin'].includes(role);
+            const val = ((d as any).remarks || {})[s.id]?.[k] || '';
+            return <label key={k} style={{ display: 'grid', gap: 4, marginBottom: 8, fontSize: 13 }}>{k === 't' ? "Class teacher's remark" : "Principal's remark"}
+              <textarea id={`rem-${k}`} className="input" rows={2} maxLength={240} disabled={!canEdit} value={val} placeholder={canEdit ? 'Write a short remark' : 'Not written yet'} onChange={(e) => update((x: any) => { x.remarks ||= {}; x.remarks[s.id] = { ...(x.remarks[s.id] || {}), [k]: e.target.value }; }, { area: 'Academics', what: `Remark for ${s.name}` })} /></label>;
+          })}
+          <button id="rc-print" className="btn" onClick={() => printCards(d, kids, [s], showToast)}>Print or save as PDF</button>
         </div>
         <div className="sect"><h3>Overall</h3>{(() => {
           let t = 0, n = 0;
