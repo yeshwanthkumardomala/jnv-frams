@@ -185,3 +185,10 @@ Owner decisions (10 Dec 2026): no SMS/WhatsApp (parents log in on this platform)
 - Demo mode removed entirely from sign-in (only "Request a preview" remains). Install moved from sign-in to the All apps sheet (`InstallCard.tsx`).
 - "Don't know your staff ID?" now needs a code. Cloud: RPCs `find_login(code, query, school)` (anon, throttled: 10 wrong codes / 10 min) and `set_lookup_code(code)` (Super admin). Code is salted+hashed in `app_settings`, starts as 0410. Results exclude admin, commissioner, parents, students. Sandbox (no cloud) uses `d.lookupCode` (default 0410). Super admin changes it under "Staff ID search code" on the Super admin home.
 - Fix (same day): the ID search read `profiles`, which only held the Super admin, so it found nobody. It now reads the staff list in `records` (rr has 47). Medchal staff appear once a Medchal admin has signed in and synced. Signing in itself still needs each person's cloud account (Admin > Cloud accounts > Create all).
+
+## Dec 18 – Wave 1 (client side, no database change needed)
+- New pages: **House points** (`housepoints`), **Conduct** (`conduct`), **Certificates** (`certs`), **Lost and found** (`lostfound`), **Completion report** (`completion`, principal/VP). New Home panel `CompletionToday`; Super admin **Who has access** (`AccessReport`, Excel + print, no passwords); **Study hour 1/2** periods (`S1`,`S2`) in Attendance; role tours for teacher, warden, principal, office.
+- Scoping (`src/lib/scope.ts`): principal/VP/admins everyone; teacher own class (and shared classes); warden own house; teachers cannot award whole-house points.
+- Cloud safety: new records use the field `pupil`, never `sid`, so `can_access` keeps parents and students out. They carry `cls`/`house`, so teachers/wardens are limited by the database too. Collections: `housePoints`, `conduct`, `certs`, `lostFound`.
+- Known limits: in the cloud a teacher's house-points board only counts their own class (needs a `house_board` RPC later); certificate QR holds the serial only (public verify page needs a table + RPC, not built); conduct is not shared with parents.
+- Tests: `scratchpad/t/w1.py`–`w5.py`; role regression 0 failures.

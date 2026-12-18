@@ -83,6 +83,29 @@ const SLIDES: Record<string, [string, string][]> = {
     ['Passes and visiting day', 'Ask for a home pass and book a visiting slot. The school answers here.'],
     ['Private details', 'Health details ask for your password again, to keep them safe.'],
   ],
+  teacher: [
+    ['Welcome to Nivas', 'Your class, your marks and your timetable in one place.'],
+    ['Attendance', 'Open Attendance to mark your class. Study hours can be marked from the period list. Class leaders can help you.'],
+    ['Marks and report cards', 'Enter marks, write your remark, then print report cards from Academics.'],
+    ['House points and conduct', 'Give house points and note good conduct or incidents for your own pupils. These notes are private.'],
+  ],
+  warden: [
+    ['Welcome to Nivas', 'Your house, roll calls and passes in one place.'],
+    ['Roll call', 'Run the check-in for your house in Hostel. Missing children are listed straight away.'],
+    ['House points and conduct', 'Give house points and keep private conduct notes for the children in your house.'],
+    ['Lost and found', 'Log things found in the hostel and note who they went back to.'],
+  ],
+  principal: [
+    ['Welcome to Nivas', 'The whole school at a glance.'],
+    ['Completion report', 'See which classes still need attendance taken or marks entered.'],
+    ['Conduct and certificates', 'Review conduct notes, follow up open incidents and issue certificates with a serial number.'],
+    ['Who can do what', 'In Super admin you can see exactly who can open which page, and print it.'],
+  ],
+  office: [
+    ['Welcome to Nivas', 'Records, passes and certificates for the office.'],
+    ['Certificates', 'Issue bonafide, character, transfer and migration certificates. Every one is kept in the register.'],
+    ['Lost and found', 'Log found items and note who took them back.'],
+  ],
   default: [
     ['Welcome to Nivas', 'Your campus workspace for duties, students, hostel and the staff room.'],
     ['Your apps', 'Apps for your role are on the left (at the bottom on a phone). Press Ctrl K to search.'],

@@ -1,4 +1,9 @@
 'use client';
+import HousePoints from '@/apps/HousePoints';
+import Conduct from '@/apps/Conduct';
+import Certificates from '@/apps/Certificates';
+import LostFound from '@/apps/LostFound';
+import Completion from '@/apps/Completion';
 import type React from 'react';
 import { StoreProvider } from '@/lib/store';
 import Shell, { NavProvider, useNav, appsFor } from '@/components/Shell';
@@ -103,6 +108,11 @@ const VIEWS: Record<string, React.ComponentType> = {
   staffhr: StaffHr,
   returns: Returns,
   share: ShareApp,
+  housepoints: HousePoints,
+  conduct: Conduct,
+  certs: Certificates,
+  lostfound: LostFound,
+  completion: Completion,
 };
 
 function Router() {

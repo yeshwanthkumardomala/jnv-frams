@@ -12,6 +12,7 @@ import SwipeDeck from '@/components/SwipeDeck';
 import { PERIODS } from '@/lib/extras';
 import { downloadXlsx } from '@/lib/io';
 
+const plabel = (p: string) => (p[0] === 'S' ? `Study hour ${p.slice(1)}` : `Period ${p.slice(1)}`);
 export default function Attendance() {
   const { d, me, role, update, can, emp, activeStudents, showToast, online, queue } = useStore();
   const T = today();
@@ -125,7 +126,7 @@ export default function Attendance() {
         <div className="deck-back" role="dialog" aria-modal="true" aria-label="Confirm attendance">
           <div className="deck" style={{ gap: 12 }}>
             <h2 style={{ margin: 0 }}>{rec?.submitted ? 'Correct attendance' : 'Confirm attendance'}</h2>
-            <p style={{ margin: 0 }}>Grade {cls} · {fmtDate(date)}{period !== 'Day' ? ` · Period ${period.slice(1)}` : ''}</p>
+            <p style={{ margin: 0 }}>Grade {cls} · {fmtDate(date)}{period !== 'Day' ? ` · ${plabel(period)}` : ''}</p>
             <div className="statrow">
               <div className="stat"><b>{kids.length - absent.length - late.length}</b><span>Present</span></div>
               <div className="stat"><b style={{ color: 'var(--bad)' }}>{absent.length}</b><span>Absent</span></div>
@@ -138,7 +139,7 @@ export default function Attendance() {
           </div>
         </div>
       )}
-      {deck && <SwipeDeck kids={kids} marks={rec?.marks || {}} onMark={mark} onClose={() => setDeck(false)} title={`Grade ${cls} · ${fmtDate(date)}${period !== 'Day' ? ` · Period ${period.slice(1)}` : ''}`} pct={pct} />}
+      {deck && <SwipeDeck kids={kids} marks={rec?.marks || {}} onMark={mark} onClose={() => setDeck(false)} title={`Grade ${cls} · ${fmtDate(date)}${period !== 'Day' ? ` · ${plabel(period)}` : ''}`} pct={pct} />}
       <div className="att-modes" role="tablist" aria-label="Attendance method">
         <button id="att-grid" className={layout === 'grid' ? 'on' : ''} role="tab" aria-selected={layout === 'grid'} onClick={() => { setLayout('grid'); setView('mark'); }}><Icon n="attendance" s={18} />Roll grid</button>
         <button id="att-list" className={layout === 'list' ? 'on' : ''} role="tab" aria-selected={layout === 'list'} onClick={() => { setLayout('list'); setView('mark'); }}><Icon n="attendance" s={18} />Manual list</button>
@@ -159,6 +160,7 @@ export default function Attendance() {
             <select value={period} onChange={(e) => setPeriod(e.target.value)} aria-label="Period" style={{ height: 34 }}>
               <option value="Day">Whole day</option>
               {PERIODS.map((p, i) => <option key={p} value={`P${i + 1}`}>Period {i + 1} · {p}</option>)}
+              {['teacher', 'warden', 'principal', 'vp', 'admin', 'schooladmin'].includes(role) && <><option value="S1">Study hour 1 (evening)</option><option value="S2">Study hour 2 (night)</option></>}
             </select>
             <input id="att-date" type="date" className="input" style={{ height: 34, width: 160 }} value={date} max={T} onChange={(e) => setDate(e.target.value || T)} aria-label="Date" />
           </span>
@@ -190,7 +192,7 @@ export default function Attendance() {
         })}
         reading={view === 'register' ? <Register /> : (
           <div className="read">
-            <h2>Grade {cls}{period !== 'Day' ? ` · Period ${period.slice(1)}` : ''}</h2>
+            <h2>Grade {cls}{period !== 'Day' ? ` · ${plabel(period)}` : ''}</h2>
             <p className="read-sub" style={{ marginBottom: 18 }}>Class teacher {d.staff.find((e) => e.classOf === cls)?.name}</p>
             {(() => {
               const lds = leadersOf(d, cls); const nm = (l: any) => l && ((d as any).roster || d.students).find((q: any) => q.id === l.sid)?.name; const ldKid = [nm(lds.M), nm(lds.F)].filter(Boolean).join(' and ');

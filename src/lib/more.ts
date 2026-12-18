@@ -16,6 +16,9 @@ export const MORE_PERMS: Record<string, { label: string; roles: string[] }> = {
   classroom: { label: 'Homework, lesson plans, question bank', roles: ['teacher', 'principal'] },
   exams: { label: 'Plan exams and seating', roles: ['principal', 'office'] },
   hr: { label: 'See everyone’s leave and training', roles: ['principal', 'office'] },
+  housePts: { label: 'Give house points', roles: ['principal', 'vp', 'teacher', 'warden'] },
+  conduct: { label: 'Write conduct notes', roles: ['principal', 'vp', 'teacher', 'warden'] },
+  certs: { label: 'Issue certificates', roles: ['principal', 'vp', 'office'] },
 };
 
 export function makeMore(students: any[], staff: any[], active: any[]) {

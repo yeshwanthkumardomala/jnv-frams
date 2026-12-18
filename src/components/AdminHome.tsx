@@ -3,6 +3,7 @@ import DataCheck from './DataCheck';
 import SignInIssues from './SignInIssues';
 import LookupCode from './LookupCode';
 import PermMatrix from './PermMatrix';
+import AccessReport from './AccessReport';
 import { useEffect, useState } from 'react';
 import { useStore } from '@/lib/store';
 import { useNav } from '@/components/Shell';
@@ -181,6 +182,7 @@ export default function AdminHome() {
       {dev && <LookupCode />}
       <DataCheck />
       <PermMatrix />
+      <AccessReport />
       {dev && <UsagePanel />}
 
       <div className="panel">
