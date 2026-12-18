@@ -1,5 +1,6 @@
 'use client';
 import DataCheck from './DataCheck';
+import SignInIssues from './SignInIssues';
 import PermMatrix from './PermMatrix';
 import { useEffect, useState } from 'react';
 import { useStore } from '@/lib/store';
@@ -175,6 +176,7 @@ export default function AdminHome() {
           <button className="btn" onClick={() => go('people', { import: 'students', folder: 'students' })}>Import students</button>
         </div>
       </div>
+      <SignInIssues />
       <DataCheck />
       <PermMatrix />
       {dev && <UsagePanel />}

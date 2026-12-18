@@ -179,7 +179,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const cloudSignIn = async (login: string, password: string) => {
     if (!onlineRef.online) return 'You are offline. Connect once to sign in with a cloud account.';
     const { data, error } = await cl.client().auth.signInWithPassword({ email: cl.emailOf(login), password });
-    if (error || !data.user) return /banned|locked/i.test(error?.message || '') ? 'This account is locked or closed.' : 'Wrong ID or password.';
+    if (error || !data.user) { const m = error?.message || ''; return /too many wrong passwords/i.test(m) ? m : /banned|locked/i.test(m) ? 'This account is locked or closed.' : 'Wrong ID or password.'; }
     const aal = await cl.client().auth.mfa.getAuthenticatorAssuranceLevel();
     if (aal.data?.nextLevel === 'aal2' && aal.data.currentLevel !== 'aal2') return 'MFA';
     try { await attach(data.user.id); } catch (e: any) { return e.message; }
@@ -195,7 +195,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const unlock = async (pw: string) => {
     if (!navigator.onLine) return 'Connect to the internet to unlock.';
     const { error } = await cl.client().auth.signInWithPassword({ email: cl.emailOf(cloud.profile?.login || ''), password: pw });
-    if (error) return 'Wrong password.';
+    if (error) return /too many wrong passwords/i.test(error.message || '') ? error.message : 'Wrong password.';
     setLocked(false); return '';
   };
   const cloudMfa = async (code: string) => {
@@ -230,7 +230,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const t = totalsOf(d, getSchool());
     const cur = ((d as any).schoolStats || []).find((x: any) => x.id === t.id);
     if (!sameTotals(cur, t)) update((x: any) => { x.schoolStats = [...(x.schoolStats || []).filter((s: any) => s.id !== t.id), t]; });
-  }, [d.students, d.att, d.passes, d.health, d.staff, userId, school]);
+  }, [d.students, d.att, d.passes, d.health, d.staff, (d as any).tickets, userId, school]);
   const me = useMemo(() => (viewId && pool.find((e) => e.id === viewId)) || realMe, [pool, viewId, realMe]);
   const viewRef = useRef<string | null>(null);
   viewRef.current = viewId;

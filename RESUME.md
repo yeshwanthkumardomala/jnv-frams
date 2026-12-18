@@ -173,3 +173,9 @@ Owner decisions (10 Dec 2026): no SMS/WhatsApp (parents log in on this platform)
 - Report cards: `src/lib/reportcard.ts`; teacher and principal remarks (`d.remarks[sid] = {t,p}`), print/save as PDF for one student or whole class (Academics).
 - Cover today panel (`CoverToday.tsx`) on Home: teachers see periods they cover; office/principal see open periods. Cover assignment itself already lived in Leave and training + Timetable.
 - NOT built yet (need DB/server change, awaiting approval): #12 login attempt limit, #15 weekly commissioner summary.
+
+## Dec 18 – login attempt limit and weekly commissioner summary
+- #15 needed no database change: each school's published totals (`schoolStats`) now carry a `week` block (7-day attendance by day, passes, health-room admissions, maintenance opened/closed/open). Commissioner Home has a "Last 7 days" panel + Excel export. Totals only.
+- #12: migration `supabase/migrations/20261218_login_attempt_limit.sql` (applied). Tables `login_attempts`, `login_failures` (auth-admin only), hook `public.hook_password_attempt`, admin RPCs `recent_failures()` and `unlock_login(text)`. 5 wrong passwords in 15 min => 15 min lock (also blocks the correct password), covers the Super admin too (self-expires). Tested in SQL with a dummy user id.
+- **Hook is OFF until switched on in the Supabase dashboard:** Authentication > Auth Hooks > Password verification > Postgres > `public.hook_password_attempt`. If the free plan refuses it, nothing else changes; do not replace it with a client-side counter (bypassable).
+- Super/school admin home has a "Sign-in problems" panel (cloud only) with Unlock.
