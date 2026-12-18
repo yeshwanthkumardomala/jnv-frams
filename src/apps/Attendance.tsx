@@ -36,7 +36,8 @@ export default function Attendance() {
   const kids = (kidsFull.length ? kidsFull : ((d as any).roster || []).filter((s: any) => s.cls === cls && s.status === 'Active')).sort((a: any, b: any) => a.roll - b.roll);
   const leaderOf = (c: string) => ((d as any).classLeaders || []).find((l: any) => l.cls === c);
   const iLead = isStu && leaderRef.cls === cls;
-  const locked = rec?.submitted && role !== 'principal' && !(role === 'teacher' && rec?.byLeader);
+  const canCorrect = ['principal', 'vp', 'schooladmin', 'admin'].includes(role);
+  const locked = rec?.submitted && !canCorrect && !(role === 'teacher' && rec?.byLeader);
   const editable = (can('classAtt') || iLead) && !locked;
   const days = [...schoolDays(9), T];
 
@@ -52,6 +53,7 @@ export default function Attendance() {
     update((x) => {
       x.att[key] ||= { marks: {}, by: me.id, submitted: false };
       x.att[key].marks[sid] = v;
+      if (x.att[key].submitted && !isStu) { x.att[key].editedBy = me.id; x.att[key].editedAt = new Date().toISOString(); }
       if (isStu) x.att[key].byLeader = true;
     });
   const allPresent = () =>
@@ -66,10 +68,13 @@ export default function Attendance() {
     const marks = gridMarks();
     update((x: any) => {
       x.att[key] ||= { marks: {}, by: me.id, submitted: false };
-      x.att[key].marks = marks; x.att[key].submitted = true; x.att[key].by = me.id; x.att[key].byLeader = isStu || undefined;
+      const was = x.att[key].submitted;
+      x.att[key].marks = marks; x.att[key].submitted = true;
+      if (was) { x.att[key].editedBy = me.id; x.att[key].editedAt = new Date().toISOString(); }
+      else { x.att[key].by = me.id; x.att[key].byLeader = isStu || undefined; }
       queueReport(x, { kind: 'class', scope: cls, title: `Class ${cls} attendance · ${date}`, date, marks, how: x.att[key].how, by: me.id });
-    }, { area: 'Attendance', what: `Roll grid submitted · ${cls} · ${date}` });
-    setConfirm(false); setDraft({}); showToast(`Attendance for ${cls} submitted`);
+    }, { area: 'Attendance', what: `${rec?.submitted ? 'Roll grid corrected' : 'Roll grid submitted'} · ${cls} · ${date}` });
+    setConfirm(false); setDraft({}); showToast(rec?.submitted ? `Attendance for ${cls} corrected` : `Attendance for ${cls} submitted`);
   };
   const submit = () => {
     const missing = kids.filter((k: any) => !rec?.marks?.[k.id]).length;
@@ -119,7 +124,7 @@ export default function Attendance() {
       {confirm && (
         <div className="deck-back" role="dialog" aria-modal="true" aria-label="Confirm attendance">
           <div className="deck" style={{ gap: 12 }}>
-            <h2 style={{ margin: 0 }}>Confirm attendance</h2>
+            <h2 style={{ margin: 0 }}>{rec?.submitted ? 'Correct attendance' : 'Confirm attendance'}</h2>
             <p style={{ margin: 0 }}>Grade {cls} · {fmtDate(date)}{period !== 'Day' ? ` · Period ${period.slice(1)}` : ''}</p>
             <div className="statrow">
               <div className="stat"><b>{kids.length - absent.length - late.length}</b><span>Present</span></div>
@@ -129,7 +134,7 @@ export default function Attendance() {
             {absent.length > 0 && <p style={{ margin: 0 }}><b>Absent:</b> {absent.map((k: any) => `${k.roll}. ${k.name}`).join(', ')}</p>}
             {late.length > 0 && <p style={{ margin: 0 }}><b>Late:</b> {late.map((k: any) => `${k.roll}. ${k.name}`).join(', ')}</p>}
             <p className="muted" style={{ margin: 0 }}>Everyone else is marked present.</p>
-            <div className="toolrow"><button className="btn" onClick={() => setConfirm(false)}>Go back</button><button id="att-confirm" className="btn btn-pri" onClick={confirmNow}>Confirm and submit</button></div>
+            <div className="toolrow"><button className="btn" onClick={() => setConfirm(false)}>Go back</button><button id="att-confirm" className="btn btn-pri" onClick={confirmNow}>{rec?.submitted ? 'Save correction' : 'Confirm and submit'}</button></div>
           </div>
         </div>
       )}
@@ -147,7 +152,7 @@ export default function Attendance() {
           { label: view === 'mark' ? 'Monthly register' : 'Back to marking', icon: 'calendar', onClick: () => setView(view === 'mark' ? 'register' : 'mark') },
           { label: 'Scan cards', icon: 'card', onClick: () => setScan(true), disabled: !editable || view !== 'mark' || isStu },
           { label: 'Mark rest present', icon: 'check', onClick: allPresent, disabled: !editable || view !== 'mark' || layout === 'grid' },
-          { label: rec?.submitted ? 'Submitted' : layout === 'grid' ? 'Confirm and submit' : 'Submit attendance', icon: 'shield', primary: !rec?.submitted, onClick: layout === 'grid' && view === 'mark' ? () => setConfirm(true) : submit, disabled: !editable || rec?.submitted },
+          { label: rec?.submitted ? (editable && layout === 'grid' ? 'Save correction' : 'Submitted') : layout === 'grid' ? 'Confirm and submit' : 'Submit attendance', icon: 'shield', primary: !rec?.submitted || (editable && layout === 'grid'), onClick: layout === 'grid' && view === 'mark' ? () => setConfirm(true) : submit, disabled: !editable || (rec?.submitted && layout !== 'grid') },
         ]}
         right={
           <span className="toolrow">
@@ -165,7 +170,7 @@ export default function Attendance() {
         onFolder={(f) => setCls(f)}
         hasSelection={view === 'register'}
         onBack={() => setView('mark')}
-        listTitle={<>Grade {cls}<small>{fmtDate(date)} · {kids.length} students · {rec?.submitted ? `submitted by ${rec.byLeader ? 'class leader' : emp(rec.by)?.name}` : 'not submitted'}</small></>}
+        listTitle={<>Grade {cls}<small>{fmtDate(date)} · {kids.length} students · {rec?.submitted ? `submitted by ${rec.byLeader ? 'class leader' : emp(rec.by)?.name}${rec.editedBy ? ` · corrected by ${emp(rec.editedBy)?.name || 'staff'}` : ''}` : 'not submitted'}</small></>}
         list={view === 'register' ? null : layout === 'grid' ? <RollGrid /> : kids.map((k: any) => {
           const m = rec?.marks?.[k.id] || '';
           return (
@@ -194,14 +199,14 @@ export default function Attendance() {
                 <div className="sect" style={{ marginBottom: 14 }}>
                   <h3>Class leader</h3>
                   <p className="muted" style={{ marginBottom: 8 }}>{ldKid ? `${ldKid} can sign in with their student ID and take this class's attendance. The class teacher can still correct it.` : 'No leaders chosen. Choose one boy and one girl; they can mark this class when the teacher is away.'}</p>
-                  {canSet && (['M', 'F'] as const).map((g) => (
-                    <label key={g} className="toolrow" style={{ gap: 6, marginBottom: 6 }}>{g === 'M' ? 'Boys leader' : 'Girls leader'}
+                  {canSet && <div className="leader-pick">{(['M', 'F'] as const).map((g) => (
+                    <label key={g} className="toolrow" style={{ gap: 6 }}>{g === 'M' ? 'Boys leader' : 'Girls leader'}
                       <select id={`att-leader-${g}`} className="input" value={leadersOf(d, cls)[g]?.sid || ''} aria-label={g === 'M' ? 'Boys class leader' : 'Girls class leader'} onChange={(e) => update((x: any) => setLeader(x, cls, g, e.target.value), { area: 'Attendance', what: `${g === 'M' ? 'Boys' : 'Girls'} class leader for ${cls}` })}>
                         <option value="">None</option>
                         {kids.filter((k: any) => k.gender === g).map((k: any) => <option key={k.id} value={k.id}>{k.roll}. {k.name}</option>)}
                       </select>
                     </label>
-                  ))}
+                  ))}</div>}
                 </div>
               );
             })()}

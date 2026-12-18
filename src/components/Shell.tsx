@@ -253,7 +253,7 @@ export default function Shell({ children }: { children: ReactNode }) {
         </header>
         <DemoBanner />
         <Tour />
-        <QuickFab />
+        {!['attendance', 'home', 'board', 'rfid', 'face'].includes(app) && <QuickFab />}
         {helpOpen && <HelpDialog onClose={() => setHelpOpen(false)} />}
         {fresh && <div className="upd-bar" role="status"><b>A new version of Nivas is ready.</b><span>Your work is saved. Update to get the latest features.</span><button className="btn btn-pri" onClick={applyUpdate}>Update now</button><button className="link" onClick={() => setFresh(false)}>Later</button></div>}
         {emg && <div className="emg-bar" role="alert"><b>{emg.kind} in progress</b><span>Started {fmtStamp(emg.at)}. Follow the plan and count your students.</span>{role !== 'parent' && role !== 'student' && <button className="btn" onClick={() => go('emergency')}>Open emergency page</button>}</div>}

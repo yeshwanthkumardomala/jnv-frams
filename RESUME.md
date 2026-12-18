@@ -159,3 +159,10 @@ Owner decisions (10 Dec 2026): no SMS/WhatsApp (parents log in on this platform)
 - Backup "Test restore (no changes)": edge function `admin-users` v4 action `verify` (dry run, Super admin only).
 - Domain: nivas.v05.in added to the Vercel project; DNS record at GoDaddy needed (CNAME nivas to the value Vercel shows). The app and install mode use relative paths so they work on any domain; installed copies from the old address must be reinstalled.
 - Server code is now kept in `supabase/functions/admin-users/index.ts` and matches the deployed version 4.
+
+## Dec 18 – attendance corrections and layout polish
+- Principal, VP, school admin and super admin can correct a submitted register (roll grid shows "Save correction"; list shows "corrected by"). Class teacher can still correct a class leader's submission. Office/nurse/gate cannot mark.
+- Boy and girl class leaders verified (mark + submit on an open day).
+- Floating Attendance button hidden on Home/Attendance/Board/RFID/Face pages.
+- Phone: wrapped attendance method tabs, padded roll grid, fixed chart bars, 4-in-a-row stats, digest odd tile spans full width, "Got it" no longer wraps.
+- tsconfig now excludes `supabase/` (the server function source broke the Vercel build for commit bf4748a).
