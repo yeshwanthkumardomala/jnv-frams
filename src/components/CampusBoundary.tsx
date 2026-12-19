@@ -1,23 +1,47 @@
 'use client';
 // Super admin → School and lists → Campus boundary. The Super admin or the school admin walks the
 // campus fence with a phone and adds each corner. Staff check-ins and duty photos are then checked against it.
-import { useMemo, useState } from 'react';
+import { Component, ReactNode, useMemo, useState, useSyncExternalStore } from 'react';
 import { useStore } from '@/lib/store';
 import { Chip, Confirm, Field } from '@/components/ui';
 import { Campus, DEFAULT_BUFFER, Fix, Pt, UNCLEAR_M, classify, geoLabel, geoTone, getFix, hasCampus, isGeoTeam, mapLink } from '@/lib/geo';
 import { nowStamp } from '@/lib/data';
 
-export default function CampusBoundary() {
+// The draft (corners added but not saved yet) lives outside the component. The Super admin page can redraw this
+// section from scratch while a location reading is still running (for example when a sync finishes), and the
+// corners added so far must not be lost when that happens.
+type Draft = { pts: Pt[]; buffer: number; busy: string; here: Fix | null; msg: string; school: string };
+let draft: Draft | null = null;
+const subs = new Set<() => void>();
+const setDraft = (patch: Partial<Draft>) => { if (!draft) return; draft = { ...draft, ...patch }; subs.forEach((f) => f()); };
+const subscribe = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
+
+/** Shows an error inside this section instead of letting it take down the whole Super admin page. */
+class Guard extends Component<{ children: ReactNode }, { err: string }> {
+  state = { err: '' };
+  static getDerivedStateFromError(e: any) { return { err: String(e?.message || e) }; }
+  render() {
+    if (!this.state.err) return this.props.children;
+    return <div className="panel" style={{ padding: 16, marginTop: 20 }}><b>Campus boundary hit a problem.</b><p style={{ fontSize: 14 }}>{this.state.err}</p><button className="btn" onClick={() => this.setState({ err: '' })}>Try again</button></div>;
+  }
+}
+export default function CampusBoundaryGuarded() { return <Guard><CampusBoundary /></Guard>; }
+
+function CampusBoundary() {
   const { d, realMe, update, showToast } = useStore();
   const saved: Campus | undefined = (d as any).campus;
   const canEdit = realMe?.role === 'admin' || realMe?.role === 'schooladmin';
   const team = isGeoTeam(realMe?.role, realMe?.roles);
-  const [pts, setPts] = useState<Pt[]>(() => (saved?.points || []).map((p) => [p[0], p[1]] as Pt));
-  const [buffer, setBuffer] = useState<number>(saved?.buffer ?? DEFAULT_BUFFER);
-  const [busy, setBusy] = useState('');
-  const [here, setHere] = useState<Fix | null>(null);
+  const school = String((d as any).school?.short || (d as any).school?.name || '');
+  if (!draft || draft.school !== school) draft = { pts: (saved?.points || []).map((p) => [p[0], p[1]] as Pt), buffer: saved?.buffer ?? DEFAULT_BUFFER, busy: '', here: null, msg: '', school };
+  const cur = useSyncExternalStore(subscribe, () => draft as Draft, () => draft as Draft);
+  const { pts, buffer, busy, here, msg } = cur;
+  const setPts = (f: (p: Pt[]) => Pt[]) => setDraft({ pts: f(draft!.pts) });
+  const setBuffer = (b: number) => setDraft({ buffer: b });
+  const setBusy = (b: string) => setDraft({ busy: b });
+  const setHere = (h: Fix | null) => setDraft({ here: h });
+  const setMsg = (m: string) => setDraft({ msg: m });
   const [typed, setTyped] = useState('');
-  const [msg, setMsg] = useState('');
   const changed = JSON.stringify(pts) !== JSON.stringify(saved?.points || []) || buffer !== (saved?.buffer ?? DEFAULT_BUFFER);
 
   const addCorner = async () => {
@@ -44,11 +68,12 @@ export default function CampusBoundary() {
   const save = () => {
     if (pts.length < 3) return showToast('Add at least 3 corners');
     update((x: any) => { x.campus = { points: pts, buffer, by: realMe?.id, at: nowStamp() }; }, { area: 'Campus', what: `Saved campus boundary (${pts.length} corners, ${buffer} m margin)` });
+    setMsg('Boundary saved.');
     showToast('Campus boundary saved');
   };
   const clear = () => {
     update((x: any) => { delete x.campus; }, { area: 'Campus', what: 'Removed campus boundary' });
-    setPts([]); showToast('Campus boundary removed');
+    setPts(() => []); showToast('Campus boundary removed');
   };
 
   return (
