@@ -62,7 +62,8 @@ export async function push(d: any, by?: string): Promise<{ sent: number; pending
   }
   if (!err) for (const k of gone) { const [collection, ...rest] = k.split('/'); const { error } = await c.from('records').update({ deleted: true, updated_at: new Date().toISOString() }).eq('school_id', SCH).eq('collection', collection).eq('id', rest.join('/')); if (error) { err = error.message; break; } delete next[k]; }
   saveMap(next);
-  return { sent, pending: Math.max(0, todo.length + geo.length - sent) + (err ? gone.length : 0), error: err || geoErr || undefined };
+  if (geoErr) console.warn(geoErr); // readings wait on this device and are sent once the server step exists; not shown as a sync error
+  return { sent, pending: Math.max(0, todo.length + geo.length - sent) + (err ? gone.length : 0), error: err || undefined };
 }
 
 // Downloads rows changed since last pull and merges them into the data (newest write wins).
