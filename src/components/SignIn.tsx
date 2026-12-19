@@ -60,7 +60,10 @@ export default function SignIn() {
     }
     const r: any = await client().rpc('find_login', { p_code: code, p_query: query, p_school: getSchool() });
     if (r.error) throw new Error(/too_many/.test(r.error.message) ? 'too_many' : /wrong_code/.test(r.error.message) ? 'wrong_code' : 'net');
-    return (r.data || []) as any[];
+    // The database now answers { error } or { hits } so a wrong code is counted (an exception would undo the count).
+    if (Array.isArray(r.data)) return r.data as any[];
+    if (r.data?.error) throw new Error(r.data.error === 'too_many' ? 'too_many' : r.data.error === 'wrong_code' ? 'wrong_code' : 'net');
+    return (r.data?.hits || []) as any[];
   };
   const lmsg = (e: any) => (e?.message === 'wrong_code' ? 'That code is not right. Ask the school office.' : e?.message === 'too_many' ? 'Too many tries. Please wait a few minutes.' : 'Could not check. Connect to the internet and try again.');
   const unlockFind = async () => { setLerr(''); try { await lookup(lcode, ''); setUnlocked(true); } catch (e: any) { setLerr(lmsg(e)); } };

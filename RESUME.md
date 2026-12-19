@@ -183,7 +183,7 @@ Owner decisions (10 Dec 2026): no SMS/WhatsApp (parents log in on this platform)
 ## Dec 18 – sign-in screen
 - Sign-in tidied for phones (compact hero, two side-by-side buttons: "Don't know your staff ID?" and "Request a preview", centred footer links).
 - Demo mode removed entirely from sign-in (only "Request a preview" remains). Install moved from sign-in to the All apps sheet (`InstallCard.tsx`).
-- "Don't know your staff ID?" now needs a code. Cloud: RPCs `find_login(code, query, school)` (anon, throttled: 10 wrong codes / 10 min) and `set_lookup_code(code)` (Super admin). Code is salted+hashed in `app_settings`, starts as 0410. Results exclude admin, commissioner, parents, students. Sandbox (no cloud) uses `d.lookupCode` (default 0410). Super admin changes it under "Staff ID search code" on the Super admin home.
+- "Don't know your staff ID?" now needs a code. Cloud: RPCs `find_login(code, query, school)` (anon, throttled: 10 wrong codes / 10 min across everyone; since 19 Dec it answers `{error}` or `{hits}` instead of raising, so wrong codes are really counted) and `set_lookup_code(code)` (Super admin). Code is salted+hashed in `app_settings`, starts as 0410. Results exclude admin, commissioner, parents, students. Sandbox (no cloud) uses `d.lookupCode` (default 0410). Super admin changes it under "Staff ID search code" on the Super admin home.
 - Fix (same day): the ID search read `profiles`, which only held the Super admin, so it found nobody. It now reads the staff list in `records` (rr has 47). Medchal staff appear once a Medchal admin has signed in and synced. Signing in itself still needs each person's cloud account (Admin > Cloud accounts > Create all).
 
 ## Dec 18 – Wave 1 (client side, no database change needed)
@@ -192,3 +192,10 @@ Owner decisions (10 Dec 2026): no SMS/WhatsApp (parents log in on this platform)
 - Cloud safety: new records use the field `pupil`, never `sid`, so `can_access` keeps parents and students out. They carry `cls`/`house`, so teachers/wardens are limited by the database too. Collections: `housePoints`, `conduct`, `certs`, `lostFound`.
 - Known limits: in the cloud a teacher's house-points board only counts their own class (needs a `house_board` RPC later); certificate QR holds the serial only (public verify page needs a table + RPC, not built); conduct is not shared with parents.
 - Tests: `scratchpad/t/w1.py`–`w5.py`; role regression 0 failures.
+
+## Update 19 Dec: database security fixes
+- Staff ID lookup: wrong codes are now counted (find_login returns `{error}`/`{hits}`), so the 10-per-10-minutes limit works. Change the search code from the default 0410 on the Super admin home.
+- Guests: media files readable by staff roles only; activity-log entries always carry the signed-in writer, and guests cannot add any.
+- Signed-out visitors: no table rights, no access to can_access / is_face_manager / is_face_staff; all row rules apply to signed-in users only. Public functions left on purpose: find_login, preview_check, preview_request, preview_request_status.
+- Speed: auth.uid() wrapped in rules, six foreign-key indexes added.
+- SQL in supabase/migrations/20261219_*.sql.
