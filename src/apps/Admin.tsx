@@ -12,6 +12,7 @@ import Icon from '@/components/Icon';
 import { Chip, Confirm, Empty, Field, Workspace } from '@/components/ui';
 import { deptCode, HOUSES, PERMS, ROLES, SESSIONS, fmtStamp, nowStamp, pad, today, studentAccounts } from '@/lib/data';
 import { downloadXlsx } from '@/lib/io';
+import CampusBoundary from '@/components/CampusBoundary';
 
 // Super admin console: the IT administrator (and the principal) can see and change everything.
 const PREFIX: Record<string, string> = { admin: 'ADM', principal: 'PRN', vp: 'VP', teacher: 'TCH', warden: 'HM', gate: 'CW', office: 'OFF', nurse: 'SN', staff: 'ST' };
@@ -477,6 +478,7 @@ export default function Admin() {
           <Field label="Emergency contact"><input className="input" value={s.emergency || ''} onChange={(e) => set('emergency', e.target.value)} /></Field>
         </div>
         <p className="muted" style={{ fontSize: 13, marginTop: 12 }}>Houses ({HOUSES.join(', ')}), roll-call sessions and duty types are fixed in this version; to change them, edit the records under "Edit any record".</p>
+        <CampusBoundary />
       </div>
     );
   }

@@ -8,6 +8,8 @@ import { today, nowStamp, studentLogin } from '@/lib/data';
 import { periodNow, markPresentIn } from '@/lib/mark';
 import * as cl from '@/lib/cloud';
 import { useNav } from '@/components/Shell';
+import CampusNote, { CampusCheck } from '@/components/CampusNote';
+import { checkInGeo } from '@/lib/geo';
 
 // Face check-in for staff and students. The camera and matching run on this phone or computer. With a cloud login, the enrolment photo goes to a
 // private Supabase bucket (staff only) and the numeric face signature is shared so every device can recognise the person.
@@ -166,6 +168,11 @@ export default function Face() {
     let pr: any;
     update((x: any) => { pr = markPresentIn(x, id, how, me?.id); }, { area: 'Face check-in', what: `${how} check-in: ${nameOf(id)}` });
     showToast(`${nameOf(id)} marked present · ${periodNow().label}`);
+    // Staff only: check where this check-in happened against the campus boundary. Students are never checked.
+    if (emp(id) && campusRef.current) {
+      setCampus({ who: id, name: nameOf(id), res: null });
+      checkInGeo(update as any, campusRef.current, id, how, me?.id).then((res) => setCampus((c) => (c && c.who === id ? { ...c, res } : c)));
+    }
   };
   const byCard = () => {
     const q = cardNo.trim().toLowerCase(); if (!q) return;
@@ -177,6 +184,9 @@ export default function Face() {
     pendRef.current = { id, at: Date.now() }; setPendId(id); setCardNo(''); showToast(`${nameOf(id)}: now look at the camera.`);
   };
   const [busy, setBusy] = useState(false);
+  const [campus, setCampus] = useState<CampusCheck | null>(null);
+  const campusRef = useRef<any>(null);
+  campusRef.current = (d as any).campus; // the camera loop keeps its first copy of mark(), so read the boundary through a ref
   const [capMsg, setCapMsg] = useState('');
   const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
   /** One tap: takes three samples about a second apart (look straight, then turn a little), then saves. */
@@ -231,6 +241,7 @@ export default function Face() {
           <p className="muted" style={{ fontSize: 13 }}>Now: {pn.label}{pn.from ? ` (${pn.from} to ${pn.to})` : ''}. A match marks the person present for the day and for this period, with the time.</p>
           {tab === 'in' && (
             <>
+            <CampusNote c={campus} />
             {pendId && <p id="face-pend" style={{ fontWeight: 600 }}>Waiting for the face of {nameOf(pendId)} ({cardOf(pendId)})…</p>}
             <div className="toolrow"><input id="face-card" className="input" placeholder="Or type the ID number (RR-6A01)" value={cardNo} onChange={(e) => setCardNo(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && byCard()} style={{ maxWidth: 260 }} /><button id="face-card-go" className="btn" onClick={byCard}>Check face</button></div>
             </>

@@ -43,9 +43,17 @@ export const clearSyncState = () => { try { localStorage.removeItem(MAP()); loca
 export async function push(d: any, by?: string): Promise<{ sent: number; pending: number; error?: string }> {
   const map = loadMap(); const rows = rowsOf(d); const todo: Row[] = []; const next = { ...map };
   rows.forEach((r, k) => { const h = hash(JSON.stringify(r.data)); if (map[k] !== h) todo.push(r); });
-  const gone = Object.keys(map).filter((k) => !rows.has(k));
-  let sent = 0, err = '';
+  // Exact location readings (geoLog) are only readable by the location team, so they go through a server step that adds new
+  // ones and never edits or deletes. The server drops them after 30 days.
+  const geo = todo.filter((r) => r.collection === 'geoLog');
+  const gone = Object.keys(map).filter((k) => !rows.has(k) && !k.startsWith('geoLog/'));
+  let sent = 0, err = '', geoErr = '';
   const c = client();
+  if (geo.length) { // a failure here keeps the readings waiting but never holds up the rest of the sync
+    const { error } = await c.rpc('log_geo', { p_school: SCH, p_rows: geo.map((r) => r.data) });
+    if (error) geoErr = 'Location readings: ' + error.message; else { geo.forEach((r) => (next[r.collection + '/' + r.id] = hash(JSON.stringify(r.data)))); sent += geo.length; }
+    todo.splice(0, todo.length, ...todo.filter((r) => r.collection !== 'geoLog'));
+  }
   for (let i = 0; i < todo.length; i += 200) {
     const chunk = todo.slice(i, i + 200);
     const { error } = await c.from('records').upsert(chunk.map((r) => ({ ...r, school_id: SCH, deleted: false, updated_by: by ?? null, updated_at: new Date().toISOString() })), { onConflict: 'school_id,collection,id' });
@@ -54,7 +62,7 @@ export async function push(d: any, by?: string): Promise<{ sent: number; pending
   }
   if (!err) for (const k of gone) { const [collection, ...rest] = k.split('/'); const { error } = await c.from('records').update({ deleted: true, updated_at: new Date().toISOString() }).eq('school_id', SCH).eq('collection', collection).eq('id', rest.join('/')); if (error) { err = error.message; break; } delete next[k]; }
   saveMap(next);
-  return { sent, pending: todo.length - sent + (err ? gone.length : 0), error: err || undefined };
+  return { sent, pending: Math.max(0, todo.length + geo.length - sent) + (err ? gone.length : 0), error: err || geoErr || undefined };
 }
 
 // Downloads rows changed since last pull and merges them into the data (newest write wins).

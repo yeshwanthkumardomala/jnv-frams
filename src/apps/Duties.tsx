@@ -8,11 +8,13 @@ import { downloadXlsx } from '@/lib/io';
 import { addDays, fmtDay, fmtDate, nowStamp, hm, today, pad } from '@/lib/data';
 import { DUTY_TYPES, SOPS, typeOf } from '@/lib/duties';
 import { DAYS, PERIODS } from '@/lib/extras';
+import { OFF_CAMPUS_DUTIES, classify, geoLabel, geoTone, getFix, isGeoTeam, logGeo, mapLink } from '@/lib/geo';
 
 const TONE: Record<string, string> = { Scheduled: 'muted', 'In progress': 'info', Submitted: 'warn', Returned: 'bad', Approved: 'ok', Missed: 'bad', 'Swap requested': 'warn' };
 
 export default function Duties() {
-  const { d, me, role, update, can, emp, showToast, notify, attest } = useStore();
+  const { d, me, realMe, role, update, can, emp, showToast, notify, attest } = useStore();
+  const team = isGeoTeam(realMe?.role, realMe?.roles);
   const { go, intent, clearIntent } = useNav();
   const T = today();
   const reviewer = can('assignTasks') || me?.title?.startsWith('Catering');
@@ -82,10 +84,22 @@ export default function Duties() {
     downloadXlsx(`duty-roster-${T}.xlsx`, [{ name: 'Duties', rows }]);
     showToast('Roster exported to Excel');
   };
-  const geo = () => new Promise<string>((res) => {
-    if (!navigator.geolocation) return res('');
-    navigator.geolocation.getCurrentPosition((p) => res(`${p.coords.latitude.toFixed(5)}, ${p.coords.longitude.toFixed(5)} (±${Math.round(p.coords.accuracy)} m)`), () => res(''), { timeout: 5000, maximumAge: 60000 });
-  });
+  // A fresh location reading for each batch of photos, checked against the campus boundary.
+  const geo = () => getFix(15000, 0);
+  /** One photo's caption: time and inside/outside. The location team also gets a link to the exact place. */
+  const evCaption = (m: any) => {
+    if (!m) return null;
+    const g = m.geo && typeof m.geo === 'string' && m.geo.startsWith('GL-') ? ((d as any).geoLog || []).find((q: any) => q.id === m.geo) : null;
+    const old = m.geo && typeof m.geo === 'string' && !m.geo.startsWith('GL-') ? m.geo : ''; // photos saved before the boundary existed
+    return (
+      <figcaption>
+        {m.at.slice(11, 16)}
+        {m.status && m.status !== 'none' ? <> · <Chip tone={geoTone(m.status)}>{geoLabel(m)}</Chip></> : m.geo ? ' · location saved' : ' · location not shared'}
+        {team && g ? <> · <a href={mapLink(g.lat, g.lng)} target="_blank" rel="noreferrer">map ±{g.acc} m</a></> : null}
+        {team && old ? ` · 📍 ${old}` : null}
+      </figcaption>
+    );
+  };
   const days7 = Array.from({ length: 7 }, (_, i) => addDays(T, i - 3));
   const dayPicker = (
     <div className="toolrow" style={{ gap: 4 }}>
@@ -176,7 +190,7 @@ export default function Duties() {
                 {cur.evidence.map((src: string, i: number) => (
                   <figure key={i} className="ev">
                     {src.startsWith('data:') ? <img src={src} alt={`Evidence ${i + 1}`} /> : <span className="ph-file">{src}</span>}
-                    {cur.evMeta?.[i] && <figcaption>{cur.evMeta[i].at.slice(11, 16)}{cur.evMeta[i].geo ? ` · 📍 ${cur.evMeta[i].geo}` : ' · location not shared'}</figcaption>}
+                    {evCaption(cur.evMeta?.[i])}
                   </figure>
                 ))}
                 {cur.evidence.length === 0 && <span className="muted">No photos yet.</span>}
@@ -186,13 +200,19 @@ export default function Duties() {
                   <Icon n="plus" s={16} /> Add photo
                   <input type="file" accept="image/*" multiple hidden onChange={async (e) => {
                     const files = Array.from(e.target.files || []).slice(0, 4);
-                    const [urls, where] = await Promise.all([Promise.all(files.map((f) => readPhoto(f, 640).catch(() => f.name))), geo()]);
-                    update((x) => {
-                      const t = x.duties.find((v) => v.id === cur.id);
+                    const [urls, fix] = await Promise.all([Promise.all(files.map((f) => readPhoto(f, 640).catch(() => f.name))), geo()]);
+                    const campus = (d as any).campus;
+                    let res = classify(fix, campus);
+                    if (OFF_CAMPUS_DUTIES.includes(cur.type) && res.status === 'outside') res = { ...res, status: 'offduty' };
+                    update((x: any) => {
+                      const t = x.duties.find((v: any) => v.id === cur.id);
                       const meta = ((t as any).evMeta ||= t.evidence.map(() => null));
+                      // The exact place goes to the location team's log; the duty itself keeps only inside or outside.
+                      const g = fix ? logGeo(x, { who: me.id, kind: 'photo', ref: cur.id, fix, res }) : '';
                       t.evidence.push(...urls);
-                      urls.forEach(() => meta.push({ at: nowStamp(), geo: where }));
-                    }, { area: 'Duties', what: `Added ${urls.length} photo(s)${where ? ' with location' : ''} · ${cur.id}` });
+                      urls.forEach(() => meta.push({ at: nowStamp(), geo: g, status: res.status, dist: res.dist ?? null, acc: res.acc ?? null }));
+                    }, { area: 'Duties', what: `Added ${urls.length} photo(s)${fix ? ` · ${geoLabel(res) || 'location saved'}` : ''} · ${cur.id}` });
+                    if (res.status === 'outside' || res.status === 'unclear') showToast(`${geoLabel(res)}. The photo is saved and marked for review.`);
                   }} />
                 </label>
               )}
@@ -442,7 +462,7 @@ export default function Duties() {
         <p className="read-sub" style={{ marginBottom: 16 }}>Signed duties with their photos and checklists, newest first.</p>
         <div className="tbl">
           <table>
-            <thead><tr><th>Date</th><th>Duty</th><th>Staff</th><th className="num">Checklist</th><th className="num">Photos</th><th>Status</th></tr></thead>
+            <thead><tr><th>Date</th><th>Duty</th><th>Staff</th><th className="num">Checklist</th><th className="num">Photos</th><th>Location</th><th>Status</th></tr></thead>
             <tbody>
               {items.map((x) => (
                 <tr key={x.id} className="click" onClick={() => { setFolder('today'); setDay(x.date); setSel(x.id); }}>
@@ -451,6 +471,13 @@ export default function Duties() {
                   <td>{emp(x.assignee)?.name}</td>
                   <td className="num">{x.checklist.filter((c: any) => c[1]).length}/{x.checklist.length}</td>
                   <td className="num">{x.evidence.length}</td>
+                  <td>{(() => {
+                    const ms = ((x as any).evMeta || []).filter((m: any) => m && m.status && m.status !== 'none');
+                    if (!ms.length) return <span className="muted">—</span>;
+                    const bad = ms.find((m: any) => m.status === 'outside') || ms.find((m: any) => m.status === 'unclear');
+                    const m = bad || ms[0];
+                    return <Chip tone={geoTone(m.status)}>{geoLabel(m)}</Chip>;
+                  })()}</td>
                   <td><Chip tone={TONE[x.status]}>{x.status}</Chip></td>
                 </tr>
               ))}
