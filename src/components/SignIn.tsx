@@ -1,4 +1,5 @@
 'use client';
+import BrandImg from '@/components/BrandImg';
 import { useEffect, useState } from 'react';
 import { useStore } from '@/lib/store';
 import { code as schoolCode } from '@/lib/schools';
@@ -76,7 +77,7 @@ export default function SignIn() {
   return (
     <div className="signin">
       <div className="si-side">
-        <img src="logo.png" alt="Nivas" className="si-logo" />
+        <BrandImg file="logo.png" alt="Nivas" className="si-logo" />
         <h1 className="sr-only">Nivas</h1>
         <p>{'One campus. One workspace. Every day, running smoothly.'}</p>
         <div className="si-lang" data-notr>{LANGS.map((l) => <button key={l.id} type="button" className={`btn${prefs.lang === l.id ? ' primary' : ''}`} onClick={() => setPref('lang', l.id)}>{l.label}</button>)}</div>

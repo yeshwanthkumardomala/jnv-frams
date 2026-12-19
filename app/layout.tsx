@@ -28,6 +28,12 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-title" content="Nivas" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
+        {/* Test site only (testnivas.v05.in): its own name, icons and colour, so it is never mistaken for the live Nivas. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: "(function(){try{var h=location.hostname;if(!/^(testnivas\\.v05\\.in|nivas-jnvrr-git-test-[a-z0-9-]+\\.vercel\\.app)$/i.test(h))return;var d=document,q=function(s){return d.querySelector(s)};d.documentElement.classList.add('nivas-test');var m=q('link[rel=manifest]');if(m)m.href='manifest-test.webmanifest';var i=q('link[rel=icon]');if(i)i.href='test/favicon.png';var a=q('link[rel=apple-touch-icon]');if(a)a.href='test/apple-touch-icon.png';var t=q('meta[name=apple-mobile-web-app-title]');if(t)t.content='Nivas Test';var c=q('meta[name=theme-color]');if(c)c.content='#1565c0';d.title='Nivas Test';}catch(e){}})();",
+          }}
+        />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Sora:wght@500;600;700&display=swap" rel="stylesheet" />

@@ -1,4 +1,5 @@
 'use client';
+import BrandImg from '@/components/BrandImg';
 import { useEffect, useState } from 'react';
 import { useStore } from '@/lib/store';
 import { fmtLeft } from '@/lib/preview';
@@ -21,7 +22,7 @@ export function DemoPopup({ onClose }: { onClose: () => void }) {
   return (
     <div className="demo-pop" role="dialog" aria-label="Demo mode">
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <img src="logo.png" alt="Nivas" style={{ height: 22 }} />
+        <BrandImg file="logo.png" alt="Nivas" style={{ height: 22 }} />
         <b style={{ flex: 1 }}>Demo mode</b>
         <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">×</button>
       </div>
@@ -127,7 +128,7 @@ export function Tour() {
     <div className="scrim">
       <div className="palette tour" role="dialog" aria-label="Welcome tour">
         <div className="pad" style={{ display: 'grid', gap: 12, textAlign: 'center' }}>
-          <img src="logo.png" alt="" style={{ height: 40, justifySelf: 'center' }} />
+          <BrandImg file="logo.png" alt="" style={{ height: 40, justifySelf: 'center' }} />
           <h2>{sl[i][0]}</h2>
           <p style={{ fontSize: 15, lineHeight: 1.5 }}>{sl[i][1]}</p>
           <div className="tour-dots">{sl.map((_, k) => <span key={k} className={k === i ? 'on' : ''} />)}</div>
@@ -172,7 +173,7 @@ export function GuestHome() {
   return (
     <div className="signin" style={{ placeItems: 'center' }}>
       <div className="si-card" style={{ maxWidth: 460 }}>
-        <img src="logo.png" alt="Nivas" style={{ height: 36 }} />
+        <BrandImg file="logo.png" alt="Nivas" style={{ height: 36 }} />
         <h2 style={{ marginTop: 12 }}>Welcome, {cloud.profile?.name}</h2>
         <p className="muted" style={{ margin: '8px 0' }}>Your guest ID is <b>{cloud.profile?.login}</b>. The Super admin has not connected your account yet, so no school data is shown. Once they link you to your child or your role, sign in again to see more.</p>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
@@ -258,7 +259,7 @@ export function LockScreen() {
   return (
     <div className="signin" style={{ placeItems: 'center' }}>
       <form className="si-card" style={{ maxWidth: 380 }} onSubmit={async (e) => { e.preventDefault(); setErr(await unlock(pw)); setPw(''); }}>
-        <img src="logo.png" alt="Nivas" style={{ height: 34 }} />
+        <BrandImg file="logo.png" alt="Nivas" style={{ height: 34 }} />
         <h2 style={{ marginTop: 10 }}>Locked</h2>
         <p className="muted" style={{ margin: '6px 0 12px' }}>Locked after 10 minutes without use. Enter the password for {cloud.profile?.login} to continue.</p>
         <input id="lock-pw" className="input" type="password" value={pw} onChange={(e) => setPw(e.target.value)} autoFocus autoComplete="current-password" aria-label="Password" />

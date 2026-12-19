@@ -1,4 +1,5 @@
 'use client';
+import BrandImg from '@/components/BrandImg';
 import { createContext, Fragment, ReactNode, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AppIntro, DemoBanner, HelpDialog, Tour } from './Extras';
 import { QuickFab } from './QuickAttend';
@@ -197,7 +198,7 @@ export default function Shell({ children }: { children: ReactNode }) {
     <div className="shell">
       <aside className="appbar" aria-label="Apps">
         <div className="brand-mark" title={d.school.name}>
-          <img src="mark.png" alt="Nivas" />
+          <BrandImg file="mark.png" alt="Nivas" />
         </div>
         {myApps.filter((a) => isPinned(role, a.id) || a.id === app).map((a) => (
           <button key={a.id} className={`appbtn ${app === a.id ? 'on' : ''}`} onClick={() => go(a.id)} title={L(a.label)} aria-label={a.label}>
